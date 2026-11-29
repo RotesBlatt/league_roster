@@ -4,7 +4,9 @@
 `refetchOnWindowFocus` on, in `apps/web/src/lib/query/client.ts` with a unit test. The rest of Tier 0
 (reconnect/visibility refetch, optimistic writes, the matchday poll) and all of Tier 1 are still open;
 the remaining Tier 0 items are the list in §3 below (the `quick-wins` queue that carried this one is
-now in `../done/quick-wins.md`).
+now in `../done/quick-wins.md`). **A third consumer is named 2026-11-29:** the stats page's backfill
+progress (`useBackfillState`) polls at 3 s while a run walks — read-only page, one live widget, and
+the poll a `match:backfill` hint would replace (§2.1).
 **Answer up front:** not a break, and the cheap version is genuinely cheap — but only if it is built
 as *"a push that says 'refetch'"* and never as *"state sync over the wire"*. The schema does not
 change at all. The one recurring cost is per-route discipline (§6), and there is a structural way to
@@ -53,9 +55,32 @@ Six people, mostly idle, with **one bursty moment: during a scrim**.
 | Topics for the next meeting (§9 of `matchdays.md`… `team-home.md` §9) | rarely at the exact same second | nice, not needed |
 | Availability answers | different days | nice, not needed |
 | Roster / admin | captain alone | no |
-| Bilanz, archive, match history | read-only, changes after the fact | no |
+| Bilanz, archive, match history | read-only, changes after the fact — **except** the backfill's progress line while it walks (below) | no, with one named exception |
 
 That table is the honest scope: **one page + one list**. Everything else is a poll away.
+
+#### The one live thing on a read-only page: backfill progress
+
+The stats page is the app's largest read-only surface, so it is right not to be in the table above —
+the numbers change when a sync writes rows, minutes after a game, with nobody watching. Its
+**backfill panel** is the exception, and it is worth naming *before* Tier 1 is built, because it is
+already live and already polling:
+
+- `apps/web/src/api/hooks.ts` — `useBackfillState` sets `refetchInterval: 3_000` **while
+  `progress.status === 'running'`**, and `false` at any other time.
+- That is the correct Tier 0 answer for a surface that exists for a few minutes: bounded,
+  self-cancelling, no server work. It is also 20 requests a minute per open tab while a captain
+  backfills — invisible with six people, and precisely the kind of poll Tier 1 deletes.
+- **When Tier 1 lands, this is where a hint belongs.** The drain already knows when it finishes an
+  account (`recordBackfillAccount`), so a per-team `match:backfill` event replaces the interval with
+  one invalidation. The panel is written to allow exactly that: it renders from
+  `GET …/matches/backfill`, and an event is a refetch hint, never state (§4.2).
+- **This does not justify Tier 1.** A 3 s poll for a few minutes is fine, and the cost is honest.
+  It only means the poll has a named home to move out of — and that the stats page is a *consumer* to
+  check when the bus is built, not a page the idea forgot.
+
+Keeping these apart matters: a read-only page with one live widget is not a "realtime page", and
+treating it as one is how an idea quietly grows from one poll to a stream nobody needed.
 
 ## 3. Tier 0 — the free 80 % (do this regardless)
 
@@ -305,8 +330,9 @@ traps (§5.2, §5.4, §5.5, mobile sleep), which is where the days actually go.
 
 1. **Tier 0 now** — including turning `refetchOnWindowFocus` back on. One hour, no server change, and
    it is what "feels reactive" to a user.
-2. **Tier 1 only for `match:games` + `home`** if the 15 s poll is visibly annoying during a scrim.
-   Everything else keeps polling or focus refetch.
+2. **Tier 1 only for `match:games` + `home`** if the 15 s poll is visibly annoying during a scrim —
+   plus `match:backfill`, which replaces the 3 s poll in `useBackfillState` (§2.1). Everything else
+   keeps polling or focus refetch.
 3. **Use `LISTEN/NOTIFY`** for the bus if it stays under ~30 lines — it is the difference between "one
    replica or silence" and "just works".
 4. **Never** Tier 2 (§9) unless something here hurts for a reason this doc did not predict.
