@@ -30,6 +30,7 @@ export const RiotPaths = {
   summonerByPuuid: '/lol/summoner/v4/summoners/by-puuid/{encryptedPUUID}',
   leagueEntriesByPuuid: '/lol/league/v4/entries/by-puuid/{encryptedPUUID}',
   matchIdsByPuuid: '/lol/match/v5/matches/by-puuid/{puuid}/ids',
+  matchById: '/lol/match/v5/matches/{matchId}',
 } as const satisfies Record<string, keyof paths>
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

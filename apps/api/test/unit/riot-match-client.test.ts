@@ -134,3 +134,109 @@ describe('createFakeRiotClient — match ids', () => {
     expect(await createFakeRiotClient().getMatchIds(input)).toEqual({ ok: true, matchIds: [] })
   })
 })
+
+/** A payload just real enough to walk the whole path: parse → map → our shape. */
+const START_MS = 1795780800000 // 2026-11-27T12:00:00Z
+
+const matchDto = () => ({
+  metadata: { dataVersion: '2', matchId: 'EUW1_7123456789', participants: [] },
+  info: {
+    gameStartTimestamp: START_MS,
+    gameEndTimestamp: START_MS + 1_800_000,
+    gameDuration: 1800,
+    gameId: 7123456789,
+    queueId: 440,
+    gameType: 'MATCHED_GAME',
+    gameVersion: '16.21.1.1',
+    platformId: 'EUW1',
+    participants: Array.from({ length: 10 }, (_, index) => ({
+      puuid: `puuid-${index + 1}`,
+      teamId: index < 5 ? 100 : 200,
+      participantId: index + 1,
+      championId: 101 + index,
+      teamPosition: 'MIDDLE',
+      win: index < 5,
+      kills: 1,
+      deaths: 1,
+      assists: 2,
+      totalMinionsKilled: 100,
+      neutralMinionsKilled: 4,
+      goldEarned: 10_000,
+      visionScore: 20,
+    })),
+  },
+})
+
+const detail = { matchId: 'EUW1_7123456789', platform: 'euw1' as Platform }
+
+describe('createRiotClient.getMatch — the detail call', () => {
+  test('the regional host, the documented path, and our shape out of a Riot payload', async () => {
+    const { fetch, calls } = stubFetch(() => json(matchDto()))
+    const result = await client(fetch).getMatch(detail)
+
+    if (!result.ok) throw new Error(`expected a match, got ${result.error.kind}`)
+
+    expect(calls).toHaveLength(1)
+    expect(url(calls[0]!).host).toBe('europe.api.riotgames.com')
+    expect(url(calls[0]!).pathname).toBe('/lol/match/v5/matches/EUW1_7123456789')
+    expect(url(calls[0]!).search).toBe('')
+    expect(calls[0]!.headers['X-Riot-Token']).toBe('test-key')
+
+    // the parser and the mapper ran: a Riot payload never reaches a caller
+    expect(result.match.riotMatchId).toBe('EUW1_7123456789')
+    expect(result.match.gameStartAt.toISOString()).toBe('2026-11-27T12:00:00.000Z')
+    expect(result.match.participants).toHaveLength(10)
+    expect(result.match.participants[0]?.cs).toBe(104)
+    expect(result.match.participants[9]?.side).toBe(200)
+  })
+
+  test('404 is not_found — the one answer the loop records in `match_skip` and never retries', async () => {
+    const { fetch } = stubFetch(() => json({ status: 404 }, 404))
+    expect(await client(fetch).getMatch(detail)).toEqual({
+      ok: false,
+      error: { kind: 'not_found' },
+    })
+  })
+
+  test('429 honours Retry-After, so the cycle stops instead of paying for the retry', async () => {
+    const { fetch } = stubFetch(() => json({ status: 429 }, 429, { 'retry-after': '30' }))
+    expect(await client(fetch).getMatch(detail)).toEqual({
+      ok: false,
+      error: { kind: 'rate_limited', retryAfterSeconds: 30 },
+    })
+  })
+
+  test('a body that is JSON but not a storable match is unavailable, never a half-row', async () => {
+    const { fetch } = stubFetch(() => json({ info: { queueId: 440 } }))
+    expect(await client(fetch).getMatch(detail)).toEqual({
+      ok: false,
+      error: { kind: 'unavailable' },
+    })
+  })
+
+  test('no key means no call at all', async () => {
+    const { fetch, calls } = stubFetch()
+    expect(await client(fetch, '').getMatch(detail)).toEqual({
+      ok: false,
+      error: { kind: 'forbidden' },
+    })
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('createFakeRiotClient — one match', () => {
+  test('answers the detail call from a canned payload, and counts it', async () => {
+    const riot = createFakeRiotClient({ match: { body: matchDto() } })
+    const result = await riot.getMatch(detail)
+
+    expect(result.ok && result.match.riotMatchId).toBe('EUW1_7123456789')
+    expect(riot.calls).toHaveLength(1)
+  })
+
+  test('unconfigured is 404 — an unknown match is genuinely not found', async () => {
+    expect(await createFakeRiotClient().getMatch(detail)).toEqual({
+      ok: false,
+      error: { kind: 'not_found' },
+    })
+  })
+})

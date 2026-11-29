@@ -1,6 +1,20 @@
 import { type Platform, platformRegion } from '@lol/shared'
-import { type Ranks, type RiotError, toRanks, toRiotError } from './mappers.ts'
-import { parseAccount, parseLeague, parseMatchIds, parseSummoner, RiotPaths } from './wire.ts'
+import {
+  type Ranks,
+  type RiotError,
+  type RiotMatch,
+  toRanks,
+  toRiotError,
+  toRiotMatch,
+} from './mappers.ts'
+import {
+  parseAccount,
+  parseLeague,
+  parseMatch,
+  parseMatchIds,
+  parseSummoner,
+  RiotPaths,
+} from './wire.ts'
 
 /**
  * The only module that speaks Riot (riot-api.md §1). Everything Riot-shaped lives here: two host
@@ -52,9 +66,15 @@ export type MatchIdsInput = {
 
 export type MatchIdsResult = { ok: true; matchIds: string[] } | { ok: false; error: RiotError }
 
+/** The *detail* half of match-v5: one game, every participant, as our shape (§4.4, §5.1). */
+export type MatchInput = { matchId: string; platform: Platform }
+
+export type MatchResult = { ok: true; match: RiotMatch } | { ok: false; error: RiotError }
+
 export type RiotClient = {
   lookupAccount(input: LookupInput): Promise<LookupResult>
   getMatchIds(input: MatchIdsInput): Promise<MatchIdsResult>
+  getMatch(input: MatchInput): Promise<MatchResult>
 }
 
 export type RiotClientOptions = {
@@ -208,6 +228,28 @@ export function createRiotClient({
 
       return result.ok ? { ok: true, matchIds: result.value } : result
     },
+
+    /**
+     * One game by its Riot id (§4.4). The payload is parsed and mapped here, so the caller stores
+     * our shape and never sees a generated DTO — or half of one: a body we cannot parse is
+     * `unavailable`, not a partially-filled match.
+     *
+     * A 404 is `not_found` and means "Riot does not have this game" — the one answer that becomes a
+     * `match_skip` row instead of a retry (§4.3).
+     */
+    async getMatch({ matchId, platform }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+
+      const region = platformRegion(platform)
+      if (region === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const result = await request(region, fillPath(RiotPaths.matchById, { matchId }), (body) => {
+        const wire = parseMatch(body)
+        return wire === null ? null : toRiotMatch(wire)
+      })
+
+      return result.ok ? { ok: true, match: result.value } : result
+    },
   }
 }
 
@@ -226,6 +268,8 @@ export type FakeRiotOptions = {
   league?: FakeAnswer
   /** The match-v5 list call. Unconfigured answers `[]`: "nothing new" is the honest default. */
   matchIds?: FakeAnswer
+  /** One match by id. Unconfigured is 404 — an unknown match genuinely is not found. */
+  match?: FakeAnswer
 }
 
 export type FakeRiotClient = RiotClient & {
@@ -274,6 +318,10 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
     if (url.includes('/lol/summoner/v4/')) return answer(options.summoner, notFound)
     if (url.includes('/lol/match/v5/matches/by-puuid/')) {
       return answer(options.matchIds, () => new Response('[]', { status: 200 }))
+    }
+    // after by-puuid: `/matches/{matchId}` also matches the prefix, and the timeline is not ours
+    if (url.includes('/lol/match/v5/matches/') && !url.includes('/timeline')) {
+      return answer(options.match, notFound)
     }
 
     return answer(options.league, () => new Response('[]', { status: 200 }))
