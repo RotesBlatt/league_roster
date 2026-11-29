@@ -11,6 +11,7 @@ import { account, memberships, session, teams, user } from '../../src/db/schema.
 import { env } from '../../src/env.ts'
 import type { HexserveClient } from '../../src/hexserve/client.ts'
 import type { Logger } from '../../src/lib/log/logger.ts'
+import type { TokenBucket } from '../../src/riot/bucket.ts'
 import type { RiotClient } from '../../src/riot/client.ts'
 import type { Throttle } from '../../src/riot/throttle.ts'
 
@@ -188,11 +189,13 @@ export type TestAppOptions = {
   logger?: Logger
   riot?: RiotClient
   riotThrottle?: Throttle
+  /** a fast bucket: sync tests count requests, they must not wait for the real budget */
+  riotBucket?: TokenBucket
   hexserve?: HexserveClient
 }
 
 export function createTestApp(ctx: TestContext, options: TestAppOptions = {}): TestServer {
-  const app = createApp({ db: ctx.db, auth: ctx.auth, ...options })
+  const app = createApp({ db: ctx.db, auth: ctx.auth, client: ctx.client, ...options })
   app.listen(0)
 
   const port = (app.server as { port?: number } | undefined)?.port

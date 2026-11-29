@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 import { type Auth, auth as defaultAuth } from './auth.ts'
-import { type Db, db as defaultDb } from './db/index.ts'
+import { type Db, client as defaultClient, db as defaultDb } from './db/index.ts'
 import { env } from './env.ts'
 import { createHexserveClient, type HexserveClient } from './hexserve/client.ts'
 import { createRequestLog } from './lib/log/http.ts'
@@ -9,6 +9,7 @@ import { noopLogger } from './lib/log/noop.ts'
 import { createSpa } from './lib/spa.ts'
 import { forTeam } from './lib/team-db.ts'
 import { createAuthPlugin } from './plugins/auth.ts'
+import { createTokenBucket, type TokenBucket } from './riot/bucket.ts'
 import { createRiotClient, type RiotClient } from './riot/client.ts'
 import { createThrottle, type Throttle } from './riot/throttle.ts'
 import { createChampionRoutes } from './routes/champions.ts'
@@ -26,6 +27,9 @@ import { createStatsRoutes } from './routes/stats.ts'
 import { createTeamSettingsRoutes } from './routes/team-settings.ts'
 import { createTeamRoutes } from './routes/teams.ts'
 
+/** The postgres-js handle: only the sync lock needs it, for `reserve()`. */
+type Client = typeof defaultClient
+
 export type AppOptions = {
   /** inject a database (tests use a throwaway one) */
   db?: Db
@@ -42,6 +46,17 @@ export type AppOptions = {
   riot?: RiotClient
   /** per-user lookup budget; tests shrink it to one instead of looping eleven times */
   riotThrottle?: Throttle
+  /**
+   * The **shared** Riot budget the sync spends (§4.2). `index.ts` hands the app the same instance
+   * it gives the hourly loop — two buckets would mean two budgets pretending to be one, and a
+   * refresh click could burst past the hourly cycle's allowance.
+   */
+  riotBucket?: TokenBucket
+  /**
+   * The postgres-js handle, needed for the sync lock's `reserve()`. Defaults to the singleton, like
+   * `db`; tests pass the one their throwaway database owns.
+   */
+  client?: Client
   /**
    * inject the champion dump client. The default points at `HEXSERVE_BASE_URL`; tests answer from
    * a canned `fetch` so "the dump is down" is a real answer rather than a mock of our own code.
@@ -67,6 +82,8 @@ export function createApp(options: AppOptions = {}) {
   const authPlugin = createAuthPlugin({ auth, db, requestLogger })
   const riot = options.riot ?? createRiotClient({ apiKey: env.riot.apiKey })
   const riotThrottle = options.riotThrottle ?? createThrottle()
+  const riotBucket = options.riotBucket ?? createTokenBucket()
+  const client = options.client ?? defaultClient
   const hexserve = options.hexserve ?? createHexserveClient({ baseUrl: env.hexserve.baseUrl })
 
   return (
@@ -173,7 +190,7 @@ export function createApp(options: AppOptions = {}) {
               // champion pools: everyone reads the roster's columns, only the owner writes
               .use(createPoolRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // games: `match` has no teamId by design, so this one gets the plain db (§5.2)
-              .use(createMatchRoutes(db, authPlugin))
+              .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client }))
               // champion stats per player: same tenancy rule, no scope (§8)
               .use(createStatsRoutes(db, authPlugin))
               .use(createInviteRoutes((scoped) => forTeam(db, scoped), authPlugin, requestLogger))

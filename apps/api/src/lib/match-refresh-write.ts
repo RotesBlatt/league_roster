@@ -160,3 +160,44 @@ async function recordAttempt(
       set: { lastManualRefreshAt: now, lastManualRefreshBy: userId, lastOutcome: outcome },
     })
 }
+
+/** What the button shows on load (§9) — the server's view, not the UI's guess. */
+export type RefreshStateDto = {
+  refreshable: boolean
+  lastRefreshAt: Date | null
+  lastOutcome: string | null
+  /** Only present when refused; the same number the `429` would carry. */
+  retryAfterSeconds?: number
+}
+
+/**
+ * The cooldown as the client needs it: enough to render "Stand: vor 12 Minuten" and a countdown
+ * that agrees with the server.
+ *
+ * Read separately from the click so a page reload keeps counting down. A UI that derives the
+ * countdown from its own click timestamp resets on every refresh of the page, and then the button
+ * looks pressable while the server answers `429` — which reads as a bug, not as a rule.
+ */
+export async function refreshStateFor(
+  db: Db,
+  teamId: string,
+  now = new Date(),
+): Promise<RefreshStateDto> {
+  const [row] = await db
+    .select({
+      lastRefreshAt: matchRefreshes.lastManualRefreshAt,
+      lastOutcome: matchRefreshes.lastOutcome,
+    })
+    .from(matchRefreshes)
+    .where(eq(matchRefreshes.teamId, teamId))
+    .limit(1)
+
+  const decision = manualRefreshState(row?.lastRefreshAt ?? null, now)
+
+  return {
+    refreshable: decision.allowed,
+    lastRefreshAt: row?.lastRefreshAt ?? null,
+    lastOutcome: row?.lastOutcome ?? null,
+    ...(decision.allowed ? {} : { retryAfterSeconds: decision.retryAfterSeconds }),
+  }
+}
