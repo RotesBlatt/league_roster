@@ -1,6 +1,7 @@
 import type { Me, ProfileDto } from '@lol/api/schema-types'
 import type { PoolLists, Role } from '@lol/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { TournamentBody } from '../lib/matches/tournament-form.ts'
 import type { DayIntervals } from '../lib/planner/availability-grid.ts'
 import type { AccountBody, ProfileBody } from '../lib/profile/profile-form.ts'
 import { ApiError, api, unwrap } from './api.ts'
@@ -457,5 +458,37 @@ export function useRefreshMatches(slug: string) {
       void queryClient.invalidateQueries({ queryKey: [...GAMES_KEY, slug] })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: [...REFRESH_KEY, slug] }),
+  })
+}
+
+const TOURNAMENTS_KEY = ['tournaments'] as const
+
+/**
+ * The team's recorded tournament codes (match-history.md §4.7).
+ *
+ * Read by **every member**, because recording a code is a member action — the same rule as entering a
+ * match by hand (§10.14). What the panel shows is polling state, not a permission.
+ */
+export function useTournaments(slug: string) {
+  return useQuery({
+    queryKey: [...TOURNAMENTS_KEY, slug],
+    queryFn: () => unwrap(api.teams({ slug }).tournaments.get()),
+    enabled: slug.length > 0,
+  })
+}
+
+/**
+ * Record a code. On success the stats are invalidated too: linking a code can turn games that were
+ * "Custom" into "Tournament" once the next cycle polls it, so a stale champion table would be a lie.
+ */
+export function useCreateTournament(slug: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: TournamentBody) => unwrap(api.teams({ slug }).tournaments.post(body)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...TOURNAMENTS_KEY, slug] })
+      void queryClient.invalidateQueries({ queryKey: [...STATS_KEY, slug] })
+    },
   })
 }

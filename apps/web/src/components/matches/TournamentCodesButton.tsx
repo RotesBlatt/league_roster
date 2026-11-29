@@ -1,0 +1,153 @@
+import { TOURNAMENT_KINDS, type TournamentKind } from '@lol/shared'
+import { Badge, Button, Group, Modal, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { useState } from 'react'
+import { useCreateTournament, useTournaments } from '../../api/hooks.ts'
+import { messageOf } from '../../api/result.ts'
+import {
+  codeStatus,
+  TOURNAMENT_KIND_LABELS,
+  validateTournamentDraft,
+} from '../../lib/matches/tournament-form.ts'
+
+/**
+ * Tournament codes behind a **button in the page header** (match-history.md §4.7, decided 2026-11-29).
+ *
+ * It used to sit at the bottom of the stats page. That is the worst place for a control: the page's
+ * length is exactly what the user cannot control — champion tables grow — so the entry point drifted
+ * out of reach precisely on the teams that have the most games.
+ *
+ * A modal rather than an inline section for the same reason: opening it must not push the stats
+ * around, and the recorded codes belong next to the form that adds them.
+ *
+ * There is deliberately **no tournament page**: a linked game is an ordinary row of the stats site
+ * with a `Tournament` / `Scrim` / `Practice` tag, exactly like a scrim. This dialog is the only
+ * surface a code needs. Open to **any member**, like entering a match by hand (§10.14).
+ */
+export function TournamentCodesButton({ slug }: { slug: string }) {
+  const list = useTournaments(slug)
+  const create = useCreateTournament(slug)
+
+  const [opened, setOpened] = useState(false)
+  const [code, setCode] = useState('')
+  const [kind, setKind] = useState<TournamentKind>('tournament')
+  const [name, setName] = useState('')
+  const [problems, setProblems] = useState<string[]>([])
+
+  const submit = () => {
+    const validated = validateTournamentDraft({ code, kind, name })
+    if (!validated.ok) return setProblems(validated.problems)
+
+    setProblems([])
+    create.mutate(validated.body, {
+      // the dialog stays open on success: the new code appearing in the list is the confirmation,
+      // and the next thing somebody wants is to read what it says
+      onSuccess: () => {
+        setCode('')
+        setName('')
+      },
+    })
+  }
+
+  const tournaments = list.data?.tournaments ?? []
+
+  return (
+    <>
+      <Button size="xs" variant="light" onClick={() => setOpened(true)}>
+        Codes
+      </Button>
+
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title="Tournament codes"
+        size="lg"
+        centered
+      >
+        <Text size="xs" c="dimmed" mb="sm">
+          Games played on a code appear here with their label — Tournament, Scrim or Practice —
+          mixed in with every other game.
+        </Text>
+
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
+          <Group align="flex-end" gap="sm" wrap="wrap">
+            <TextInput
+              label="Code"
+              placeholder="EUW1-2b1a-4c3d"
+              value={code}
+              onChange={(event) => setCode(event.currentTarget.value)}
+              w={200}
+            />
+            <Select
+              label="This code is for"
+              data={TOURNAMENT_KINDS.map((value) => ({
+                value,
+                label: TOURNAMENT_KIND_LABELS[value],
+              }))}
+              value={kind}
+              onChange={(value) => setKind((value as TournamentKind | null) ?? 'tournament')}
+              allowDeselect={false}
+              w={150}
+            />
+            <TextInput
+              label="Name (optional)"
+              placeholder="Prime League Woche 3"
+              value={name}
+              onChange={(event) => setName(event.currentTarget.value)}
+              w={200}
+            />
+            <Button type="submit" loading={create.isPending}>
+              Record code
+            </Button>
+          </Group>
+        </form>
+
+        {problems.length > 0 ? (
+          <Text size="xs" c="red" mt={6}>
+            {problems.join(' · ')}
+          </Text>
+        ) : null}
+        {create.isError ? (
+          <Text size="xs" c="red" mt={6}>
+            {messageOf(create.error)}
+          </Text>
+        ) : null}
+        {create.isSuccess && !create.data.verified ? (
+          // stored, but Riot could not confirm it: our key's limitation, said plainly (§4.7)
+          <Text size="xs" c="dimmed" mt={6}>
+            Recorded, but Riot could not confirm this code yet — its games will appear once we can
+            query it.
+          </Text>
+        ) : null}
+
+        <Stack gap={8} mt="md">
+          {tournaments.length === 0 ? (
+            <Text size="xs" c="dimmed">
+              No codes yet.
+            </Text>
+          ) : (
+            tournaments.map((tournament) => (
+              <div key={tournament.id}>
+                <Group gap={6} align="baseline">
+                  <Title order={5}>{tournament.name}</Title>
+                  <Badge size="xs" variant="light">
+                    {TOURNAMENT_KIND_LABELS[tournament.kind]}
+                  </Badge>
+                </Group>
+                {tournament.codes.map((entry) => (
+                  <Text key={entry.code} size="xs" c="dimmed">
+                    {entry.code} — {codeStatus(entry)}
+                  </Text>
+                ))}
+              </div>
+            ))
+          )}
+        </Stack>
+      </Modal>
+    </>
+  )
+}

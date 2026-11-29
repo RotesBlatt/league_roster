@@ -5,6 +5,7 @@ import { useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { ChampionStatsTable } from '../components/matches/ChampionStatsTable.tsx'
 import { RefreshButton } from '../components/matches/RefreshButton.tsx'
+import { TournamentCodesButton } from '../components/matches/TournamentCodesButton.tsx'
 import { formatStatsDate, formatWinrate, formatWinsLosses } from '../lib/matches/stats-view.ts'
 
 /**
@@ -38,7 +39,10 @@ export function StatsPage() {
     <Stack gap="lg">
       <Group justify="space-between" align="center" wrap="wrap">
         <Title order={2}>Stats</Title>
-        <RefreshButton slug={slug} />
+        <Group gap="xs" wrap="wrap">
+          <TournamentCodesButton slug={slug} />
+          <RefreshButton slug={slug} />
+        </Group>
       </Group>
 
       {/* team totals: the same four numbers, summed over the columns below */}
