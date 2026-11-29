@@ -8,6 +8,7 @@
  */
 
 export * from './availability.ts'
+export * from './backfill.ts'
 export * from './champion-stats.ts'
 export * from './hexserve.ts'
 export * from './manual-match.ts'
