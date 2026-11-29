@@ -29,9 +29,11 @@ try {
   process.exit(1)
 }
 
-// one client, handed to both the app and the loop: two would mean two budgets pretending to be one
+// one client **and one bucket**, handed to both the app and the loop: two of either would mean two
+// budgets pretending to be one, and a refresh click could burst past the hourly cycle's allowance
 const riot = createRiotClient({ apiKey: env.riot.apiKey })
-const app = createApp({ logger, riot }).listen(env.port)
+const syncBucket = createTokenBucket()
+const app = createApp({ logger, riot, riotBucket: syncBucket }).listen(env.port)
 logServerStart(logger, {
   port: app.server?.port,
   db: env.databaseTarget,
@@ -49,7 +51,6 @@ logServerStart(logger, {
  * crash cannot wedge the job. With no key there is nothing to sync, so the timer is not started and
  * the log says why once instead of a 403 every hour.
  */
-const syncBucket = createTokenBucket()
 const syncTimer = env.riotConfigured
   ? setInterval(() => {
       void runMatchSyncTick({
