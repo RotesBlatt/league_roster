@@ -1,0 +1,217 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { createTokenBucket } from '../../src/riot/bucket.ts'
+import { createFakeRiotClient } from '../../src/riot/client.ts'
+import {
+  addMembership,
+  createSessionCookie,
+  createTestApp,
+  createTestContext,
+  createUser,
+  seedTeam,
+  type TestContext,
+  type TestServer,
+} from './helpers.ts'
+
+/**
+ * `/api/teams/:slug/tournaments` (match-history.md §4.7).
+ *
+ * Only what HTTP adds is here — the guard matrix and the status codes. Every rule (which kinds
+ * exist, what a blank code is, what "Riot cannot be asked" means) lives in `createTournamentFromCode`
+ * and is tested there.
+ *
+ * The one asymmetry worth noting: **reading is a member right, writing is a captain's.** Recording a
+ * code decides how every game on it is labelled for everybody, while "which codes are we polling?"
+ * is not a secret.
+ */
+
+let ctx: TestContext
+let server: TestServer
+let call: TestServer['call']
+
+const CODE = 'EUW1-2b1a-4c3d'
+
+type Fixture = {
+  slug: string
+  captainCookie: string
+  memberCookie: string
+  outsiderCookie: string
+}
+
+async function seed(): Promise<Fixture> {
+  const captain = await createUser(ctx)
+  const teamId = await seedTeam(ctx, { createdBy: captain })
+  await addMembership(ctx, { teamId, userId: captain, role: 'captain' })
+
+  const member = await createUser(ctx)
+  await addMembership(ctx, { teamId, userId: member })
+
+  const outsider = await createUser(ctx)
+  const team = await ctx.db.query.teams.findFirst()
+
+  return {
+    slug: team?.slug ?? '',
+    captainCookie: await createSessionCookie(ctx, captain),
+    memberCookie: await createSessionCookie(ctx, member),
+    outsiderCookie: await createSessionCookie(ctx, outsider),
+  }
+}
+
+function app(options: { verify?: 'ok' | 'unknown' | 'forbidden' } = {}) {
+  const tournamentCode =
+    options.verify === 'unknown'
+      ? { status: 404 }
+      : options.verify === 'forbidden'
+        ? { status: 403 }
+        : { body: { tournamentCode: CODE, teamSize: 5 } }
+
+  const built = createTestApp(ctx, {
+    riot: createFakeRiotClient({ tournamentCode }),
+    // a generous bucket: these tests are about guards, not the budget
+    riotBucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
+  })
+  return built
+}
+
+const post = (slug: string, cookie: string, body: Record<string, unknown> = {}) =>
+  call(`/api/teams/${slug}/tournaments`, {
+    method: 'POST',
+    cookie,
+    body: { code: CODE, kind: 'tournament', name: 'Prime League', ...body },
+  })
+
+const get = (slug: string, cookie: string) => call(`/api/teams/${slug}/tournaments`, { cookie })
+
+beforeEach(async () => {
+  ctx = await createTestContext()
+})
+
+afterEach(async () => {
+  server?.close()
+  await ctx.drop()
+})
+
+describe('POST /tournaments — the guard', () => {
+  test('anonymous gets 401', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    expect((await post(fixture.slug, '')).status).toBe(401)
+  })
+
+  test('a non-member gets 404, not 403', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    expect((await post(fixture.slug, fixture.outsiderCookie)).status).toBe(404)
+  })
+
+  test('a member who is not a captain gets 403 — a code labels everyone’s games', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    expect((await post(fixture.slug, fixture.memberCookie)).status).toBe(403)
+  })
+
+  test('a captain may record one', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    const response = await post(fixture.slug, fixture.captainCookie)
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({
+      code: CODE,
+      verified: true,
+      tournamentId: expect.any(String),
+    })
+  })
+})
+
+describe('POST /tournaments — what the captain is told', () => {
+  test('a code Riot does not know is 422 with a sentence', async () => {
+    const fixture = await seed()
+    server = app({ verify: 'unknown' })
+    call = server.call
+
+    const response = await post(fixture.slug, fixture.captainCookie)
+
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ message: expect.stringContaining('code') })
+  })
+
+  test('a code we cannot verify is stored and reported as unverified', async () => {
+    const fixture = await seed()
+    server = app({ verify: 'forbidden' })
+    call = server.call
+
+    const response = await post(fixture.slug, fixture.captainCookie)
+
+    // degrade, never block (§4.7): our key cannot ask, the captain is not made to wait
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({ verified: false })
+  })
+
+  test('the same code twice is 409', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    await post(fixture.slug, fixture.captainCookie)
+    const second = await post(fixture.slug, fixture.captainCookie)
+
+    expect(second.status).toBe(409)
+  })
+})
+
+describe('GET /tournaments — what members see', () => {
+  test('a member may read the list, and a new team starts empty', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    const response = await get(fixture.slug, fixture.memberCookie)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ tournaments: [] })
+  })
+
+  test('a recorded code appears with its tournament and its never-checked state', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    await post(fixture.slug, fixture.captainCookie)
+    const body = (await (await get(fixture.slug, fixture.memberCookie)).json()) as {
+      tournaments: {
+        name: string
+        kind: string
+        codes: { code: string; lastCheckedAt: string | null; lastGameId: number | null }[]
+      }[]
+    }
+
+    expect(body.tournaments).toHaveLength(1)
+    expect(body.tournaments[0]).toMatchObject({ name: 'Prime League', kind: 'tournament' })
+    expect(body.tournaments[0]?.codes).toEqual([
+      // null means "never queried" — the UI reads that as "Turnierdaten fehlen"
+      { code: CODE, lastCheckedAt: null, lastGameId: null },
+    ])
+  })
+
+  test('another team’s codes are not readable through this slug', async () => {
+    const mine = await seed()
+    const theirs = await seed()
+    server = app()
+    call = server.call
+
+    await post(theirs.slug, theirs.captainCookie, { code: 'EUW1-THEIRS' })
+    const body = (await (await get(mine.slug, mine.captainCookie)).json()) as {
+      tournaments: unknown[]
+    }
+
+    expect(body.tournaments).toEqual([])
+  })
+})

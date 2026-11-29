@@ -26,6 +26,7 @@ import { createRosterRoutes } from './routes/roster.ts'
 import { createStatsRoutes } from './routes/stats.ts'
 import { createTeamSettingsRoutes } from './routes/team-settings.ts'
 import { createTeamRoutes } from './routes/teams.ts'
+import { createTournamentRoutes } from './routes/tournaments.ts'
 
 /** The postgres-js handle: only the sync lock needs it, for `reserve()`. */
 type Client = typeof defaultClient
@@ -191,6 +192,13 @@ export function createApp(options: AppOptions = {}) {
               .use(createPoolRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // games: `match` has no teamId by design, so this one gets the plain db (§5.2)
               .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client }))
+              // tournament codes: members read them, only a captain records one (§4.7)
+              .use(
+                createTournamentRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, {
+                  riot,
+                  bucket: riotBucket,
+                }),
+              )
               // champion stats per player: same tenancy rule, no scope (§8)
               .use(createStatsRoutes(db, authPlugin))
               .use(createInviteRoutes((scoped) => forTeam(db, scoped), authPlugin, requestLogger))
