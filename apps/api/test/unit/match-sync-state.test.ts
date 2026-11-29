@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { isDue, retryDelayMs, SYNC_INTERVAL_MS } from '../../src/lib/match-sync-state.ts'
+import {
+  isAccountFailure,
+  isDue,
+  retryDelayMs,
+  SYNC_INTERVAL_MS,
+} from '../../src/lib/match-sync-state.ts'
 
 /**
  * When an account is due, and how long a broken one waits (match-history.md §4.1, §5).
@@ -54,5 +59,20 @@ describe('isDue', () => {
 describe('SYNC_INTERVAL_MS', () => {
   test('hourly is the product decision, named rather than buried in a call site', () => {
     expect(SYNC_INTERVAL_MS).toBe(60 * 60_000)
+  })
+})
+
+describe('isAccountFailure', () => {
+  test("a puuid Riot will not list is that account's problem", () => {
+    expect(isAccountFailure({ kind: 'not_found' })).toBe(true)
+    expect(isAccountFailure({ kind: 'bad_request' })).toBe(true)
+  })
+
+  test("our key, our budget and the network are not that account's problem", () => {
+    // backing a healthy player off to sixteen hours because the key expired overnight is the bug
+    expect(isAccountFailure({ kind: 'rate_limited', retryAfterSeconds: 30 })).toBe(false)
+    expect(isAccountFailure({ kind: 'forbidden' })).toBe(false)
+    expect(isAccountFailure({ kind: 'unavailable' })).toBe(false)
+    expect(isAccountFailure({ kind: 'timeout' })).toBe(false)
   })
 })

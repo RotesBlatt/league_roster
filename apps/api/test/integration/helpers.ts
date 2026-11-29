@@ -39,6 +39,8 @@ export async function migrateTo(db: Db, count: number): Promise<void> {
 
 export type TestContext = {
   db: Db
+  /** The postgres-js handle: the sync lock needs `reserve()`, i.e. a connection it can hold. */
+  client: ReturnType<typeof createDb>['client']
   auth: Auth
   url: string
   close: () => Promise<void>
@@ -54,13 +56,14 @@ export async function createTestContext(options: { migrate?: boolean } = {}): Pr
   const target = new URL(adminUrl!)
   target.pathname = `/${name}`
 
-  const { db, close } = createDb(target.toString())
+  const { db, client, close } = createDb(target.toString())
   if (options.migrate ?? true) {
     await migrate(db, { migrationsFolder })
   }
 
   return {
     db,
+    client,
     url: target.toString(),
     auth: createAuth(db),
     close,

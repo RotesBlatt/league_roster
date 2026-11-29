@@ -144,9 +144,27 @@ export async function dueAccounts(
 
 export type RecordSyncOutcomeInput = {
   riotAccountId: string
-  /** `null` is a success. Anything else is recorded and counted. */
+  /** `null` is a success. Anything else is recorded, and counted only if it is the account's fault. */
   error: RiotError | null
+  /**
+   * Whether this failure should back the account off. A 429 or an expired key is about *us*, not
+   * about the puuid, so it defers the account without blaming it (§4.2). Injected rather than
+   * derived here, so the caller states which error it thinks it has.
+   */
+  countsAsFailure?: boolean
   now?: Date
+}
+
+/**
+ * Is this failure about one account, or about us and Riot?
+ *
+ * A puuid Riot will not list (`not_found`) or a malformed one (`bad_request`) belongs to that
+ * account and must count against it. A rate limit, an expired key, an outage or a timeout belongs to
+ * the key and the network: blaming the player would back a healthy sync off to sixteen hours because
+ * somebody left `RIOT_API_KEY` unset overnight (§4.2).
+ */
+export function isAccountFailure(error: RiotError): boolean {
+  return error.kind === 'not_found' || error.kind === 'bad_request'
 }
 
 /**
@@ -162,7 +180,7 @@ export type RecordSyncOutcomeInput = {
  */
 export async function recordSyncOutcome(
   db: Db,
-  { riotAccountId, error, now = new Date() }: RecordSyncOutcomeInput,
+  { riotAccountId, error, countsAsFailure = true, now = new Date() }: RecordSyncOutcomeInput,
 ): Promise<void> {
   if (error !== null) {
     await db
@@ -170,16 +188,20 @@ export async function recordSyncOutcome(
       .values({
         riotAccountId,
         lastAttemptAt: now,
-        consecutiveFailures: 1,
+        consecutiveFailures: countsAsFailure ? 1 : 0,
         lastError: error.kind,
       })
       .onConflictDoUpdate({
         target: accountSyncs.riotAccountId,
         set: {
           lastAttemptAt: now,
-          // increments in the database: two walks racing must not both write "1"
-          consecutiveFailures: sql`${accountSyncs.consecutiveFailures} + 1`,
           lastError: error.kind,
+          // increments in the database: two walks racing must not both write "1". A deferred
+          // failure writes the counter back unchanged instead of dropping the clause, so the
+          // statement stays one shape.
+          consecutiveFailures: countsAsFailure
+            ? sql`${accountSyncs.consecutiveFailures} + 1`
+            : sql`${accountSyncs.consecutiveFailures}`,
         },
       })
     return
