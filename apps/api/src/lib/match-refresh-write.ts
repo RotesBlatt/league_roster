@@ -164,7 +164,8 @@ async function recordAttempt(
 /** What the button shows on load (§9) — the server's view, not the UI's guess. */
 export type RefreshStateDto = {
   refreshable: boolean
-  lastRefreshAt: Date | null
+  /** ISO string, like every other DTO timestamp — a `Date` here is a type that lies over JSON. */
+  lastRefreshAt: string | null
   lastOutcome: string | null
   /** Only present when refused; the same number the `429` would carry. */
   retryAfterSeconds?: number
@@ -193,11 +194,13 @@ export async function refreshStateFor(
     .limit(1)
 
   const decision = manualRefreshState(row?.lastRefreshAt ?? null, now)
-
-  return {
+  const state = {
     refreshable: decision.allowed,
-    lastRefreshAt: row?.lastRefreshAt ?? null,
+    // the column is NOT NULL, so `undefined` (never refreshed) is the only empty case
+    lastRefreshAt: row === undefined ? null : row.lastRefreshAt.toISOString(),
     lastOutcome: row?.lastOutcome ?? null,
-    ...(decision.allowed ? {} : { retryAfterSeconds: decision.retryAfterSeconds }),
   }
+
+  // one shape, and `retryAfterSeconds` only when it means something
+  return decision.allowed ? state : { ...state, retryAfterSeconds: decision.retryAfterSeconds }
 }

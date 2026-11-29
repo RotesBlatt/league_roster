@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { ChampionStatsTable } from '../components/matches/ChampionStatsTable.tsx'
+import { RefreshButton } from '../components/matches/RefreshButton.tsx'
 import { formatStatsDate, formatWinrate, formatWinsLosses } from '../lib/matches/stats-view.ts'
 
 /**
@@ -35,7 +36,10 @@ export function StatsPage() {
 
   return (
     <Stack gap="lg">
-      <Title order={2}>Stats</Title>
+      <Group justify="space-between" align="center" wrap="wrap">
+        <Title order={2}>Stats</Title>
+        <RefreshButton slug={slug} />
+      </Group>
 
       {/* team totals: the same four numbers, summed over the columns below */}
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">

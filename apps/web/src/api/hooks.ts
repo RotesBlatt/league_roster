@@ -421,3 +421,41 @@ export function usePlayerGames(slug: string, userId: string) {
     enabled: slug.length > 0 && userId.length > 0,
   })
 }
+
+const REFRESH_KEY = ['match-refresh'] as const
+
+/**
+ * The team's refresh state (§9): may the button be pressed, when did it last run, how did it go.
+ *
+ * Read from the **server** rather than remembered in the component. A countdown derived from a local
+ * timestamp resets on every reload, and then the button looks pressable while the server answers
+ * `429` — which reads as a bug instead of as a rule.
+ */
+export function useRefreshState(slug: string) {
+  return useQuery({
+    queryKey: [...REFRESH_KEY, slug],
+    queryFn: () => unwrap(api.teams({ slug }).matches.refresh.get()),
+    enabled: slug.length > 0,
+  })
+}
+
+/**
+ * **Refresh now** (§4.6) — the same sync the hourly loop runs, bounded and rate-limited.
+ *
+ * `onSettled` invalidates the state either way: a `429` is the server telling the button its
+ * countdown was stale, and a success changes what the "stand" line says. The lists are refetched
+ * once on success — one refetch, not a poll loop (§9).
+ */
+export function useRefreshMatches(slug: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => unwrap(api.teams({ slug }).matches.refresh.post()),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...STATS_KEY, slug] })
+      // prefix match: this also reaches `[games, slug, 'player', id]`
+      void queryClient.invalidateQueries({ queryKey: [...GAMES_KEY, slug] })
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [...REFRESH_KEY, slug] }),
+  })
+}
