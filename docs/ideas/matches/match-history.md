@@ -1,6 +1,7 @@
 # Idea — match history + champion stats (automated, per team)
 
-**Status:** in progress — **the manual path is live end to end; the automated half is not.**
+**Status:** in progress — **the manual path is live end to end and the Riot read path is built; the
+hourly loop is not.**
 
 *Landed:*
 - `packages/shared`: the match vocabulary (`MATCH_SOURCES`, `MATCH_SIDES`, `TAGGABLE_KINDS`,
@@ -15,11 +16,45 @@
 - `apps/web`: `/t/:slug/stats` (team overview, one column per player) and `/t/:slug/stats/:userId`
   (KPI cards, champion table, game log with the lane opponent), plus the manual-entry modal prefilled
   from the roster. `/games` and its scope selector are gone.
+- `apps/api`, the match-v5 read path (2026-11-29): `RiotClient.getMatchIds` / `getMatch` (regional
+  host, deliberately no `queue` filter, `startTime` as epoch seconds), the trust boundary
+  `parseMatch` → `toRiotMatch` (the `gameDuration` unit read off `gameEndTimestamp`, `cs` summed,
+  `''` position → `null`, a side outside 100/200 refusing the match), the fake extended to both
+  calls, and `storeRiotMatch` — one row per Riot id, `ON CONFLICT ("riotMatchId") DO NOTHING`,
+  insert-only, and a file that never names `match_annotation`.
 
-*Not built:* the Riot fetch path (§12 step 3) and the hourly loop (step 4) — both blocked on §10.1,
-the production key — plus optional history loading (§4.5), tournament codes (§4.7/§10.12), the
-refresh button and its cooldown (§4.6), editing a note, the pool / "WR-Basis" split (§13), and the
-pool grouping the target screenshot shows in the champion table.
+*Not built:* the hourly loop (§12 step 4) and with it the `hasRiotMatch` probe, the advisory-locked
+tick, the shared token bucket, the `account_sync` state machine and the `match_skip` write — plus
+optional history loading (§4.5), tournament codes (§4.7/§10.12), the refresh button and its cooldown
+(§4.6), editing a note, the pool / "WR-Basis" split (§13), and the pool grouping the target
+screenshot shows in the champion table. §10.1 (the production key) blocks *running* the loop, not
+building or testing it — see the 2026-11-29 note.
+
+**Decided while implementing (2026-11-29) — the Riot read path (§12 step 3):**
+- **The fetch path did not need the key.** The client, the parser, the mapper and the writer are all
+  exercised against a hand-written representative payload, so `bun run test` stays offline. A real
+  recording (`riot-api.md` §2.1's fixture script) is a swap, not a rewrite. What the key decides is
+  whether the loop may *run* against Riot, which is why §10.1 still gates step 4.
+- **The probe comes before the fetch, and it is the budget.** `hasRiotMatch(riotMatchId)` is a
+  primary-key probe against `UNIQUE ("riotMatchId")` and runs **before** `getMatch`, so a game we
+  already hold costs **zero** Riot requests. `ON CONFLICT DO NOTHING` in the writer is the
+  correctness guarantee; the probe is the optimization that makes the budget fit (§4.2, §4.4). Never
+  a per-match lock: two accounts racing the same new game cost one wasted request and nothing else.
+- **A match is refused whole rather than half-stored.** One unreadable participant, or a `teamId`
+  outside 100/200, fails the parse/map instead of leaving nine rows and a hole — a game missing a
+  body silently lies about who was in it, and a wrong `teamCount`. The cost is a retry where a
+  `match_skip` row would have said "come back never".
+- **`gameDuration`'s unit is read off `gameEndTimestamp`'s presence, never its magnitude.** Seconds
+  from 11.20 on, milliseconds before. `RiotMatch.durationSeconds` is always seconds, so `isRemake`
+  compares against its own threshold.
+- **`cs` is one column**, `totalMinionsKilled + neutralMinionsKilled`, summed in the mapper rather
+  than in two places on the way to the screen.
+- **`''` teamPosition → `null`** (a game with no lanes), while an unrecognised string is kept
+  verbatim for `roleFromTeamPosition` to refuse at render time.
+- **`RiotMatch` carries no `tournamentCode`** although the payload has one: §6 says it is not the
+  label of record, and the membership row from §4.7 is.
+- **The writer is insert-only and never names `match_annotation`**, so a note and a re-tag survive
+  every re-store structurally rather than by discipline (§5.5).
 
 **Decided while implementing (2026-11-27):**
 - §10.4 **merged per person** — a champion row never splits by account; the account stays visible on
