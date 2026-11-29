@@ -1,7 +1,9 @@
+import { BACKFILL_PRESETS, isBackfillGames } from '@lol/shared'
 import { Elysia } from 'elysia'
 import type { createDb, Db } from '../db/index.ts'
 import type { MatchGamesPage } from '../db/schema.types.ts'
 import { createManualMatch } from '../lib/manual-match-write.ts'
+import { loadBackfill, startBackfill } from '../lib/match-backfill-store.ts'
 import { parseGamesQuery, readGames } from '../lib/match-read.ts'
 import { refreshStateFor, runTeamRefresh } from '../lib/match-refresh-write.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
@@ -116,6 +118,50 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
        * still refuses — the disabled button is a hint, the `429` above is the rule.
        */
       .get('/refresh', async ({ team }) => refreshStateFor(db, team.id), { teamMember: true })
+      /**
+       * **Vergangene Spiele nachladen** (§4.5) — a new team's stats page is empty on day one, so a
+       * captain can ask for the last N games of every active member's accounts.
+       *
+       * **Captain only**, which is the one thing that differs from the refresh button beside it: the
+       * refresh button spends one cycle on a game somebody just played, while this spends the same
+       * shared budget on the team's whole history. It is a team decision because no member can make
+       * it for the other nine.
+       *
+       * `202` because the work is **behind** the response: 20 games × 10 accounts can be four
+       * minutes of the rate budget (§4.2), which is longer than a request may live. The page reads
+       * the progress from the `GET` below; nothing here waits on a walk.
+       *
+       * `409` is the honest answer to both refusals — `running` (a second click cannot buy a second
+       * walk of the same roster) and `no_accounts` (nothing to walk, so nothing is written).
+       */
+      .post(
+        '/backfill',
+        async ({ team, me, body, status }) => {
+          const games = (body as { games?: unknown } | null)?.games
+
+          if (typeof games !== 'number' || !isBackfillGames(games)) {
+            // listed from the shared array, so the sentence cannot drift from the rule
+            return status(400, { message: `games must be one of ${BACKFILL_PRESETS.join(', ')}` })
+          }
+
+          const result = await startBackfill(db, { teamId: team.id, userId: me.id, games })
+          if (!result.ok) return status(409, { reason: result.reason })
+
+          return status(202, { queued: true as const, games, accounts: result.accounts })
+        },
+        { teamCaptain: true },
+      )
+      /**
+       * The backfill's state (§4.5): the amount, whether it is over, and how many accounts are left.
+       *
+       * **Any member may read it** — watching `7 / 10` count up is how a team knows the empty page is
+       * filling, and unlike starting a run this spends nothing.
+       *
+       * `{ backfill: null }` rather than a fabricated request: a team that never asked has not asked.
+       */
+      .get('/backfill', async ({ team }) => ({ backfill: await loadBackfill(db, team.id) }), {
+        teamMember: true,
+      })
   )
 }
 
