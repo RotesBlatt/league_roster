@@ -38,6 +38,10 @@ query codes with at all.**
   `packages/shared`, the `match_refresh` row (the cooldown, per team, spent on attempt),
   `runTeamRefresh` under the same lock and bucket as the loop, `POST`/`GET
   /api/teams/:slug/matches/refresh`, and a button on `/stats` with the server's countdown.
+- `apps/api` + `apps/web`, **editing a note** (2026-11-29, §5.5/§9): `normalizeMatchNote` in
+  `packages/shared` (trim, blank → `null`, never truncate), `PATCH
+  /api/teams/:slug/matches/:matchId/annotation` upserting `(matchId, teamId)` without touching
+  `taggedKind`, and the game log's note column editable in place (Enter/blur saves, Escape cancels).
 - `apps/api`, **tournament codes** (2026-11-29, §4.7/§10.12): the `tournament` / `tournament_code` /
   `tournament_game` tables, `getGamesByCode` / `getCode` on the client, `linkTournamentGames` (the
   exact `EUW1_{gameId}` join, probe-before-fetch, idempotent membership), `createTournamentFromCode`
@@ -45,13 +49,25 @@ query codes with at all.**
   the poll in the hourly cycle, and the read resolving `tournament.kind` in **both** the row's kind
   and the scope filter.
 
-*Not built:* optional history loading (§4.5), editing a note, the pool / "WR-Basis" split (§13), and
+*Not built:* optional history loading (§4.5), the pool / "WR-Basis" split (§13), and
 the pool grouping the target screenshot shows in the champion table. There is deliberately no
 tournament **page**: a linked game is an ordinary row of the stats site, and the only thing that tells
 it apart is its kind, exactly like a scrim (decided 2026-11-29). Recording a code is a **button in the
 stats header** opening a dialog — not a section at the bottom of the page, which drifts out of reach
 exactly on the teams whose champion tables are longest. Two things are built but **unexercised** for want of a key: the hourly cycle has never
 run against Riot (§10.1), and `games/by-code` is the one endpoint no key we hold can call (below).
+
+**Decided while implementing (2026-11-29) — editing a note (§5.5, §9):**
+- **Any member may write it**, like entering a match by hand (§10.14): the note is the team's
+  opinion, and the teammate who played is the one who wants it recorded.
+- **The match must be one this team actually played.** `match` has no `teamId`, so a bare `matchId`
+  is not authorization; the write reuses the games list's "ours" rule and answers `404` for a foreign
+  match — the same answer as a missing one, so the route cannot be used to probe for ids.
+- **A note edit never re-tags the game.** `taggedKind` is omitted from the upsert's update, so
+  changing or clearing a note cannot silently erase the kind a captain set; re-tagging stays its own
+  decision (§10.8).
+- **The note stays per match and per team** (§10.7): the same game keeps one note from each team that
+  played it, which is why the write keys on the composite `(matchId, teamId)`.
 
 **Decided while implementing (2026-11-29) — tournaments (§4.7, §12 step 7):**
 - **`tournament.teamId` is ours, not Riot's.** The §5 sketch predates tenancy and has only
