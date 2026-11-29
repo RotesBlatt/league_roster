@@ -349,22 +349,85 @@ both inserted with `ON CONFLICT DO NOTHING`. Two properties fall out:
 The existence check is a primary-key probe, so it is free, and skipping the detail call for a match we
 already hold is worth more than every other rate-limit trick in this document combined (§4.2).
 
-### 4.5 History loading — optional, capped, not part of the core loop
+### 4.5 Backfill — a captain asks for the last N games, once per team
 
-A newly added account starts empty and simply accumulates **from now on**. That is the default and it
-is sufficient: nothing in §5–§9 depends on history, and the hourly loop fills the views from the
-first cycle onward.
+A new team's stats page is empty on day one, and that is the wrong first impression: the members have
+been playing for years, the page says nothing, and the hourly loop only starts filling it from the
+moment they joined. So the Games view gets a captain-only **Vergangene Spiele nachladen** action: pick
+20, 50 or 100, and every active member's accounts are walked for their last N games. **Decided
+2026-11-29; not built.**
 
-If someone wants the past, it is an explicit opt-in per account with a hard cap
-(`BACKFILL_MAX_GAMES`, ~100) and a fixed depth (last N games **or** last 90 days, whichever is
-smaller). Same token bucket, chunked and resumable so a deploy cannot lose its place, and a partial
-marker while it runs. Once the cap is reached it never runs again — a one-time convenience, not a
-sync mode.
+This section used to say "optional, per account, ~100 games or 90 days, a one-time convenience". The
+shape changed on purpose, and the reasons matter more than the shape:
 
-It stays this small on purpose: the feature is complete without it, deferring it costs nothing, and
-the engineering that matters — fetch once, derive the rest, one sync path — is identical either way.
-The honest consequence to put in the UI copy: a player added today has less history than one added
-a year ago, and that is a fact, not a bug.
+- **The trigger is a team decision, not a personal one.** The thing being fixed is "our team has no
+  data", which no individual member can fix for the other nine. Captain-only, like every other action
+  that spends something the whole team shares — the refresh button (§4.6) is any-member because one
+  game is a personal want, while this is the team's first impression.
+- **X is chosen from {20, 50, 100}, per account.** Riot's `by-puuid/ids` page tops out at 100, so the
+  upper preset is exactly one list call — no paging loop, no second code path, and a job whose cost is
+  arithmetic rather than "however long it takes". Per **account**, not per member: a member with a
+  main and two smurfs gets 20 each, which is what §10.4's "all accounts" already means everywhere
+  else. The consequence is honest and stated: a smurf's 20 soloq games land in that person's merged
+  champion stats.
+- **No queue filter, so no date floor either.** Fetch unfiltered and classify locally (§4.3), which
+  keeps the scope selector working from day one. The 90-day floor this doc previously proposed is
+  **dropped**: a hard request cap now bounds the cost, and a date floor's only remaining effect would
+  be to silently return fewer than X games for a member who has not played much this quarter — which
+  is exactly the answer a new team does not want.
+- **It is the same walk, not a second one.** `syncAccount({ since: null, pageSize: X, maxPages: 1 })`.
+  Nothing about the cursor, the dedup probe, the skip list or the bucket changes, and a Flex game five
+  of ours were in is still stored once and fetched once (§4.4) — so "20 each for ten members" is 20
+  rows, not 200, for a team that plays together.
+
+#### What it costs, and why that forces a background job
+
+```text
+requests = one list call per account + one detail call per game we do not already hold
+```
+
+For ten accounts at X = 20: ten list calls, then between 20 detail calls (everyone in the same Flex
+games) and 200 (everyone in separate soloq games). At 0.83 req/s that is **under a minute to about
+four minutes** of the shared budget (§4.2). Four minutes is longer than any HTTP request may live:
+
+- **`POST …/matches/backfill { games }` answers and returns.** 202 with the request's id; the work
+  happens behind it. The captain sees `142 / 210 Spiele` on the page, not a spinner that might be a
+  timeout.
+- **Chunks, under the cycle's own lock.** The worker takes the same advisory lock as the hourly cycle
+  (§4.1) — never a second lock, because these are the same budget and the same tables — spends a
+  bounded chunk (~10 s / ~20 requests), releases, and takes it again for the next chunk. The hourly
+  tick therefore either runs *between* chunks or sees `{ ran: false }`, which is already a normal
+  answer. A backfill cannot starve the loop, and the loop cannot starve a backfill.
+- **Resumable per account, so a deploy loses at most one chunk.** Progress is a row, not a closure.
+- **Re-running is cheap and harmless.** The stop-on-known-id rule means an account that already has
+  its last 20 spends one list call and stops, so a second identical request costs ten list calls and
+  nothing else. No cooldown is needed: the presets bound it and per-account progress makes repetition
+  self-limiting. One run per team at a time, which the request row's primary key gives.
+
+#### Progress is per (team, account) — which is why `account_sync` gets no new columns
+
+This doc previously reserved `backfilledThrough` / `backfillRemaining` on `account_sync`. That is now
+**wrong**, and the reason is worth keeping: `riot_account` is global (`match` carries no `teamId`,
+§5.2), so a member can be backfilled by two teams. A "done" flag on a globally shared row would let
+team A's backfill silently mark team B's as complete. The state is a consequence of a *team's
+request*, so it lives with the request.
+
+#### What backfill does not do
+
+- **It does not change what the cursor means.** `newestMatchStartAt` is derived from stored rows
+  (§4.4), so a backfill can only make it more correct. Due-ness is untouched: an account backfilled
+  now is still due at the next hourly tick, which spends one list call and returns immediately.
+- **It does not fetch what Riot cannot see.** A scrim played off-code, or a tournament game on a code
+  we never ingested, is not in `by-puuid/ids` and no amount of backfill finds it — manual entry (§5.8)
+  is that door. The UI copy has to say so, or a captain will conclude the scrims were deleted.
+- **It does not overwrite anything.** Insert-only, `ON CONFLICT DO NOTHING`, `source = 'riot'` only
+  (§5.5, §5.8).
+- **`match_skip` still wins.** A game Riot refuses is recorded once and never re-asked, in a backfill
+  exactly as in the hourly loop (§4.3).
+
+The honest consequence for the UI copy: an account added today has less history than one added a year
+ago, and after a backfill it has exactly X games per account — not X per person, and not "the whole
+past".
 
 ### 4.6 The manual refresh button (with a cooldown)
 
@@ -480,7 +543,7 @@ first two get a column.
 | **External fact** — from a person | a hand-entered scrim's champions, W/L, opponent names, and any round/series label nobody else provides | `match` / `match_participant` with `source = 'manual'` | not derivable from Riot data at all — no amount of local computation produces "we lost that series 1–2" |
 | **Derivation** — a pure function of stored facts | remake (`duration < 300s`), `kind` (`classifyQueue`), `teamCount`, `partner` / `laneOpponent` / `opponentPartner`, champion `games`, `W/L`, `winrate`, `lastPlayedAt`, every champion name and icon, every player display name | **no column** — computed on read (§8) | one source of truth; a stored derivation can silently disagree with the rows it came from |
 | **Human decision** — not derivable, must survive every sync | `note`, `taggedKind` (a captain re-tagging a custom game as a tournament game) | `match_annotation`, a table the sync's write path never reaches (§5.5) | §5.5 |
-| **Process state** — ours, not Riot's | cursors (`account_sync`), the skip list for ids that never resolve (`match_skip`), the manual-refresh cooldown (`match_refresh`) | their own small tables | it is what makes an hourly loop resumable, non-repeating and rate-limit-safe; none of it is derivable from matches |
+| **Process state** — ours, not Riot's | cursors (`account_sync`), the skip list for ids that never resolve (`match_skip`), the manual-refresh cooldown (`match_refresh`), the captain's backfill request and its per-account progress (`match_backfill`, `match_backfill_account`) | their own small tables | it is what makes an hourly loop resumable, non-repeating and rate-limit-safe; none of it is derivable from matches |
 | **Cache** — a derivation stored for speed | the patch-keyed `champion` table (`hexserve-champion-data.md` §4); a per-champion aggregate; a materialized `teamCount` | `champion` only, and it is that doc's table | allowed **only** with a named invalidation trigger and a test proving it can go stale. The `champion` cache's trigger is "a new version appears in `version.json`"; the other two have no trigger, so they get no table |
 
 Inference is cheap enough to be the default because the data is local and small: a team-season is
@@ -537,10 +600,19 @@ match_skip          matchId (PK), reason, attempts, lastAttemptAt
 match_refresh       teamId (PK) → team, lastManualRefreshAt, lastManualRefreshBy,
                     lastOutcome                    ← the cooldown, per team (§4.6)
 
+match_backfill      teamId (PK) → team, games (20|50|100), requestedBy, requestedAt,
+                    startedAt, finishedAt (nullable), requestsSpent, gamesStored
+                                                 ← the request a captain made (§4.5)
+
+match_backfill_account  teamId → match_backfill, riotAccountId → riot_account,
+                    doneAt (nullable), lastAttemptAt, lastError,
+                    PK (teamId, riotAccountId)   ← per-team progress, because the account is global
+
 account_sync        riotAccountId (PK) → riot_account,
                     lastAttemptAt, lastSuccessAt, newestMatchStartAt (cursor),
-                    backfilledThrough (nullable), backfillRemaining,   ← only if §4.5 is built
                     consecutiveFailures, lastError
+                    ← deliberately no backfill columns: a per-team request cannot be a column on a
+                      globally shared account row (§4.5, §5.2)
 ```
 
 Deliberately absent from that sketch, and each for a reason: `isRemake`, `kind`, `championName`,
@@ -895,9 +967,10 @@ the kind of half-applied filter that reads as a data bug. Hence `{ scope }` as a
    hand entry (§5.8), the champion table is useful before Riot is wired up at all. The **tournament
    scope** is the exception: it needs a production key and a registered provider (§4.7). Fallback shape if
    "no": dev key + "Spiele können veralten" notice, never a broken page.
-2. **Is optional history loading wanted at all, and at what cap?** The default is "games from now on"
-   (§4.5). If someone misses the past, ~100 games per account is the cheap answer. Not a launch
-   decision — decide it the first time a player asks.
+2. **How much history, and whose action?** **Answered 2026-11-29:** a captain's team-level action, 20 /
+   50 / 100 games **per account**, unfiltered by queue, run in the background and resumable (§4.5).
+   Still open inside it: whether a member may ask for *their own* backfill without a captain, and
+   whether X should ever exceed 100 — which would mean a paging loop instead of one list call.
 3. **Retention**: keep matches forever? They are ~60 rows/day now, but a team playing 3 years is a
    different question. My read: keep everything, prune nothing, revisit if a query gets slow.
 4. **Whose accounts?** Only `riot_account.isMain`, or every account a member registered? The
@@ -944,7 +1017,7 @@ the kind of half-applied filter that reads as a data bug. Hence `{ scope }` as a
 | Layer | What |
 | --- | --- |
 | unit (`packages/shared`) | `classifyQueue` (table of ids incl. 0/420/440/450/700/unknown), `isRemake` (299 s / 300 s / a long ARAM), `championStats` (0 games, 1 game, rounding, multi-account merge, scope-applied-to-`lastPlayedAt`), `winrateTone`, `assignLanes` (bot lane pair, ARAM, empty `teamPosition`), `formatRelativeLastPlayed` (team tz, DST boundary) |
-| unit (`apps/api`) | the incremental cursor: stop-on-known-id, no duplicate writes when the same page is fetched twice, `MAX_PAGES` respected; **the request counter — one shared game, exactly one detail call**; a 404 detail recorded in `match_skip` and never retried; note/`taggedKind` preservation across two syncs (§5.5); the token bucket (10 accounts do not exceed 100 req/2 min); `manualRefreshState` at the cooldown boundary, with no prior refresh, and with `now` slightly behind `lastAt` |
+| unit (`apps/api`) | the incremental cursor: stop-on-known-id, no duplicate writes when the same page is fetched twice, `MAX_PAGES` respected; **the request counter — one shared game, exactly one detail call**; a 404 detail recorded in `match_skip` and never retried; note/`taggedKind` preservation across two syncs (§5.5); the token bucket (10 accounts do not exceed 100 req/2 min); `manualRefreshState` at the cooldown boundary, with no prior refresh, and with `now` slightly behind `lastAt`; a backfill chunk spends no more than its cap and re-acquires the cycle lock between chunks; a backfill of an account that already holds its last X spends one list call and stores nothing |
 | integration | **same match from five accounts → exactly one `match` row, one detail request, five of ours in `teamCount`**; a second sync of the same window writes nothing new *and requests nothing already stored*; an `riot_account` added later retroactively matches games already in the DB without refetching them; archiving an account keeps its games attributed instead of orphaning them; re-tagging a match as tournament survives a sync; 429 leaves `lastError` and retries next tick without losing the cursor; **a second refresh click inside the cooldown → 429 with `retryAfterSeconds` and zero Riot requests**, a click while a cycle is already running → `{ started: false }` not a second cycle, a click that fails still spends the cooldown, and the cooldown is shared by two different members of the same team |
 | web | `–` at 0 games, `100% / 1 game` rendered together, tone per threshold, scope switch recomputes the whole row including the date, a player with no games yet renders as empty rather than as zeros, `–` for every field a manual row lacks, provenance badge per row |
 | Hexserve (web + one integration) | a champion the cache does not know renders as its id with a placeholder and no crash; a game whose `gameVersion` predates the dump renders with the **current** icon like every other game (§5.7); the cache's own suite lives in `hexserve-champion-data.md` §10 |
@@ -970,6 +1043,10 @@ feature (five matches, or one match with a wrong count).
 4. **The loop**: advisory lock, token bucket, `account_sync` state machine. Test with a fake clock
    and a fake Riot that counts requests. No history loading here — if it ever gets built, it slots in
    afterwards as a capped add-on (§4.5).
+4b. **Backfill** (§4.5): curls the same walk with `since: null`, `pageSize: X`, `maxPages: 1`, the two
+   progress tables, the captain-only route and the chunked worker under the cycle's lock. Lands here,
+   before the views, because a team that already has players wants the stats page populated on the day
+   it first opens — and because it is the cheapest way to *test* the walk against a large window.
 5. **Manual entry** (§5.8) + **both views** (Games and Champion stats, §9). *This is the step that
    delivers the screenshots* — the motivating table works with zero Riot integration, zero API key,
    and real data from the first scrim. Everything after this makes it automatic instead of manual.
