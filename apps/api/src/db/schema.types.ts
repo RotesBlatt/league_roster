@@ -139,6 +139,11 @@ export type RiotAccountDto = {
   verifiedAt: number | null
   /** When the snapshot below was fetched; null = no lookup ever got data here. */
   fetchedAt: number | null
+  /**
+   * When Riot returned a different puuid for this Riot ID and the row was repaired (B3); null =
+   * never. The label above is the *current* name Riot gave, which is what the badge names.
+   */
+  reResolvedAt: number | null
   summonerLevel: number | null
   profileIconId: number | null
   /** Both queues, independently absent: solo-only is the common case. */

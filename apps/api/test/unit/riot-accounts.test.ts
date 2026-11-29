@@ -64,6 +64,7 @@ describe('toRiotAccountDto', () => {
       isMain: true,
       verifiedAt: new Date('2026-01-02T03:04:05.000Z'),
       fetchedAt: new Date('2026-01-02T03:04:05.000Z'),
+      reResolvedAt: new Date('2026-01-05T06:07:08.000Z'),
       summonerLevel: 512,
       profileIconId: 4568,
       soloTier: 'GOLD',
@@ -80,6 +81,7 @@ describe('toRiotAccountDto', () => {
       isMain: true,
       verifiedAt: Date.parse('2026-01-02T03:04:05.000Z'),
       fetchedAt: Date.parse('2026-01-02T03:04:05.000Z'),
+      reResolvedAt: Date.parse('2026-01-05T06:07:08.000Z'),
       summonerLevel: 512,
       profileIconId: 4568,
       ranks: {
@@ -99,6 +101,7 @@ describe('toRiotAccountDto', () => {
       isMain: false,
       verifiedAt: null,
       fetchedAt: null,
+      reResolvedAt: null,
       summonerLevel: null,
       profileIconId: null,
       soloTier: null,
@@ -108,6 +111,7 @@ describe('toRiotAccountDto', () => {
     })
 
     expect(dto.verifiedAt).toBeNull()
+    expect(dto.reResolvedAt).toBeNull()
     expect(dto.isMain).toBe(false)
   })
 })

@@ -126,6 +126,8 @@ export function toRiotAccountDto(row: {
   isMain: boolean
   verifiedAt: Date | null
   fetchedAt: Date | null
+  /** When Riot returned a different puuid for this Riot ID and the row was repaired (B3). */
+  reResolvedAt: Date | null
   summonerLevel: number | null
   profileIconId: number | null
   soloTier: Tier | null
@@ -141,6 +143,7 @@ export function toRiotAccountDto(row: {
     isMain: row.isMain,
     verifiedAt: row.verifiedAt?.getTime() ?? null,
     fetchedAt: row.fetchedAt?.getTime() ?? null,
+    reResolvedAt: row.reResolvedAt?.getTime() ?? null,
     summonerLevel: row.summonerLevel,
     profileIconId: row.profileIconId,
     // which queue it is, the field name says: no `queue` inside a rank

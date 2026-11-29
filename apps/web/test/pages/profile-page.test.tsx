@@ -40,6 +40,7 @@ const mainAccount: RiotAccountDto = {
   isMain: true,
   verifiedAt: null,
   fetchedAt: null,
+  reResolvedAt: null,
   summonerLevel: null,
   profileIconId: null,
   ranks: { solo: null, flex: null },

@@ -210,6 +210,7 @@ export async function syncAccount({
         riot,
         bucket,
         sleep,
+        now,
         riotAccountId: account.riotAccountId,
       })
 
@@ -329,12 +330,14 @@ async function reResolveStalePuuid({
   riot,
   bucket,
   sleep,
+  now,
   riotAccountId,
 }: {
   db: Db
   riot: RiotClient
   bucket: TokenBucket
   sleep: (ms: number) => Promise<void>
+  now: Date
   riotAccountId: string
 }): Promise<string | null> {
   const [row] = await db
@@ -361,7 +364,14 @@ async function reResolveStalePuuid({
 
   await db
     .update(riotAccounts)
-    .set({ puuid: lookup.account.puuid })
+    .set({
+      puuid: lookup.account.puuid,
+      // Riot's canonical label is the current name — show that, not what was typed in (§B3)
+      gameName: lookup.account.gameName,
+      tagLine: lookup.account.tagLine,
+      // and say it happened: a silent repair is the half of B3 that hurt
+      reResolvedAt: now,
+    })
     .where(eq(riotAccounts.id, riotAccountId))
 
   return lookup.account.puuid

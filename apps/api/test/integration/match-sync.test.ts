@@ -170,9 +170,9 @@ describe('syncAccount — a puuid Riot refuses (B3)', () => {
       .returning({ id: riotAccounts.id })
 
     const riot = createFakeRiotClient({
-      // the Riot ID still resolves, to a *different* puuid — the B3 case
-      account: 'echo',
-      matchIds: (url) => (url.includes('puuid-stale') ? { status: 400 } : { body: ['EUW1_1'] }),
+      // the Riot ID still resolves, to a *different* puuid and Riot's canonical label — the B3 case
+      account: { body: { puuid: 'puuid-fresh', gameName: 'Rotes Blatt', tagLine: '401' } },
+      matchIds: (url) => (url.includes('puuid-fresh') ? { body: ['EUW1_1'] } : { status: 400 }),
       match: { body: PAYLOAD('EUW1_1') },
     })
 
@@ -183,12 +183,19 @@ describe('syncAccount — a puuid Riot refuses (B3)', () => {
     expect(result.error).toBeNull()
     expect(result.created).toBe(1)
 
-    // the stored identity is repaired, not written off
+    // the stored identity is repaired, not written off — including the current name Riot gave
     const [repaired] = await ctx.db
-      .select({ puuid: riotAccounts.puuid })
+      .select({
+        puuid: riotAccounts.puuid,
+        gameName: riotAccounts.gameName,
+        reResolvedAt: riotAccounts.reResolvedAt,
+      })
       .from(riotAccounts)
       .where(eq(riotAccounts.id, row!.id))
-    expect(repaired?.puuid).toBe('puuid-RotesBlatt-401')
+    expect(repaired?.puuid).toBe('puuid-fresh')
+    expect(repaired?.gameName).toBe('Rotes Blatt')
+    // the badge reads this, so a repair must never be silent
+    expect(repaired?.reResolvedAt?.getTime()).toBe(FETCHED_AT.getTime())
 
     // one refused list call, one lookup, one healed list call (summoner/league also say "by-puuid\")
     expect(

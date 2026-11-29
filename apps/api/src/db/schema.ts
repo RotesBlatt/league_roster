@@ -191,6 +191,12 @@ export const riotAccounts = pgTable(
     verifiedAt: timestamp('verifiedAt', { withTimezone: true, mode: 'date' }),
     fetchedAt: timestamp('fetchedAt', { withTimezone: true, mode: 'date' }),
     /**
+     * When Riot answered a **different** puuid for this Riot ID and the row was repaired in place
+     * (B3). `null` = never re-resolved. The badge the profile shows reads off this, so a repaired
+     * identity is visible rather than silent.
+     */
+    reResolvedAt: timestamp('reResolvedAt', { withTimezone: true, mode: 'date' }),
+    /**
      * `null` = live. Removing an account sets this instead of deleting the row
      * (match-history.md §5.6): `match_participant` stores a puuid and only this table says whose it
      * is, so a delete would leave every stored game attributed to nobody — permanently, because

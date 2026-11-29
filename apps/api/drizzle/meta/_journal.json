@@ -183,6 +183,13 @@
       "when": 1795965433918,
       "tag": "0025_ordinary_magma",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795974434770,
+      "tag": "0026_good_falcon",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "riot_account" ADD COLUMN "reResolvedAt" timestamp with time zone;
