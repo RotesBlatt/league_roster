@@ -2,6 +2,7 @@ import type { Me } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
 import { ROLE_LABELS } from '@lol/shared'
 import { Badge } from '@mantine/core'
+import { reResolvedLabel, UNREADABLE_NOTICE } from '../lib/profile/account-state.ts'
 import type { RankPair } from '../lib/profile/rank.ts'
 import { rankQueueLabel, ranksToShow, TIER_COLORS } from '../lib/profile/rank.ts'
 
@@ -40,6 +41,34 @@ export function UnverifiedBadge({ verifiedAt }: { verifiedAt: number | null }) {
   return (
     <Badge color="yellow" variant="light">
       unverified
+    </Badge>
+  )
+}
+
+/**
+ * Riot returned a *different* puuid for this Riot ID and the row was repaired in place (B3). The
+ * name beside this badge is the current one Riot gave, so the badge names when it changed.
+ */
+export function ReResolvedBadge({ reResolvedAt }: { reResolvedAt: number | null }) {
+  if (reResolvedAt === null) return null
+
+  return (
+    <Badge color="blue" variant="light" title="Riot returned a new puuid for this Riot ID.">
+      {reResolvedLabel(reResolvedAt)}
+    </Badge>
+  )
+}
+
+/**
+ * Riot refuses this account's puuid and a lookup could not repair it: only a human can fix it, by
+ * removing the account and adding it again (B3). Red because it contributes nothing until then.
+ */
+export function UnreadableBadge({ unreadable }: { unreadable: boolean }) {
+  if (!unreadable) return null
+
+  return (
+    <Badge color="red" variant="light" title={UNREADABLE_NOTICE}>
+      unreadable
     </Badge>
   )
 }

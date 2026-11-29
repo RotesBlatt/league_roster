@@ -2,7 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { ROLE_LABELS, ROLES } from '@lol/shared'
 import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
-import { MainBadge, RoleBadge, StatusBadge, UnverifiedBadge } from '../../src/components/Badges.tsx'
+import {
+  MainBadge,
+  ReResolvedBadge,
+  RoleBadge,
+  StatusBadge,
+  UnreadableBadge,
+  UnverifiedBadge,
+} from '../../src/components/Badges.tsx'
 
 function ui(node: React.ReactNode) {
   return render(<MantineProvider>{node}</MantineProvider>)
@@ -46,6 +53,35 @@ describe('UnverifiedBadge', () => {
     const { container } = ui(<UnverifiedBadge verifiedAt={1_700_000_000_000} />)
 
     expect(screen.queryByText('unverified')).toBeNull()
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+  })
+})
+
+describe('ReResolvedBadge', () => {
+  test('names the day Riot handed back a new puuid', () => {
+    ui(<ReResolvedBadge reResolvedAt={Date.UTC(2026, 10, 29, 12, 0, 0)} />)
+
+    expect(screen.getByText('re-resolved 29 Nov 2026')).toBeDefined()
+  })
+
+  test('an account that was never re-resolved carries no badge', () => {
+    const { container } = ui(<ReResolvedBadge reResolvedAt={null} />)
+
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+  })
+})
+
+describe('UnreadableBadge', () => {
+  test('says the account cannot be read, with the fix in its tooltip', () => {
+    ui(<UnreadableBadge unreadable={true} />)
+
+    expect(screen.getByText('unreadable')).toBeDefined()
+    expect(screen.getByTitle(/Remove it here and add it again/)).toBeDefined()
+  })
+
+  test('a readable account carries no badge', () => {
+    const { container } = ui(<UnreadableBadge unreadable={false} />)
+
     expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
   })
 })

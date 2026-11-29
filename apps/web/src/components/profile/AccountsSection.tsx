@@ -8,9 +8,20 @@ import {
   useRiotAccounts,
   useSwitchMainRiotAccount,
 } from '../../api/hooks.ts'
+import {
+  accountLabel,
+  UNREADABLE_NOTICE,
+  unreadableAccounts,
+} from '../../lib/profile/account-state.ts'
 import { draftAccount } from '../../lib/profile/profile-form.ts'
 import { levelLabel } from '../../lib/profile/rank.ts'
-import { MainBadge, RankBadges, UnverifiedBadge } from '../Badges.tsx'
+import {
+  MainBadge,
+  RankBadges,
+  ReResolvedBadge,
+  UnreadableBadge,
+  UnverifiedBadge,
+} from '../Badges.tsx'
 
 /**
  * The player's League accounts: list, add, remove, and exactly one main. Shared by `/profile` and
@@ -42,6 +53,7 @@ export function AccountsSection({
   const [error, setError] = useState<string | null>(null)
 
   const removeBlocked = !allowRemovingLast && (accounts.data?.length ?? 0) <= 1
+  const unreadable = unreadableAccounts(accounts.data ?? [])
 
   function update(patch: Partial<typeof draft>) {
     setDraft({ ...draft, ...patch })
@@ -87,6 +99,8 @@ export function AccountsSection({
                   <Text fw={500}>{`${account.gameName}#${account.tagLine}`}</Text>
                   {account.isMain && <MainBadge />}
                   <UnverifiedBadge verifiedAt={account.verifiedAt} />
+                  <ReResolvedBadge reResolvedAt={account.reResolvedAt} />
+                  <UnreadableBadge unreadable={account.unreadable} />
                   <RankBadges ranks={account.ranks} />
                   {levelLabel(account) ? (
                     <Text size="sm" c="dimmed">
@@ -118,6 +132,18 @@ export function AccountsSection({
                 </Group>
               </Group>
             ))}
+
+            {unreadable.length > 0 ? (
+              <Alert color="red" icon={<IconAlertCircle size={16} />}>
+                <Stack gap={2}>
+                  {unreadable.map((account) => (
+                    <Text key={account.id} size="sm">
+                      {`${accountLabel(account)}: ${UNREADABLE_NOTICE}`}
+                    </Text>
+                  ))}
+                </Stack>
+              </Alert>
+            ) : null}
           </Stack>
         ) : (
           <Text size="sm" c="dimmed">
