@@ -1,0 +1,190 @@
+import type { Platform } from '@lol/shared'
+import type { Db } from '../db/index.ts'
+import type { TokenBucket } from '../riot/bucket.ts'
+import type { RiotClient } from '../riot/client.ts'
+import type { RiotError } from '../riot/mappers.ts'
+import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
+
+/**
+ * One account's window, walked (match-history.md §4.3, §4.4).
+ *
+ * The shape of the walk is the budget, so it is worth stating plainly:
+ *
+ * ```text
+ * for each page of ids, newest first:
+ *     for each id:
+ *         if we already store it  → skip, spend nothing          (§4.4)
+ *         else fetch the detail, store it                        (one request)
+ *     stop if this page held a known id                          (ids are newest first)
+ *     stop if the page was short                                 (the window is exhausted)
+ *     stop after `maxPages`                                      (one account cannot starve the rest)
+ * ```
+ *
+ * **The probe before the fetch is the point.** A Flex game all five of our players were in appears
+ * in five lists; the first walk stores it and the next four walks ask the database instead of Riot.
+ * `ON CONFLICT DO NOTHING` in the writer keeps that *safe*; this keeps it *cheap* (§4.2).
+ *
+ * **Every request goes through the bucket.** Not a `sleep` between calls: the bucket is one shared
+ * budget for the whole process, so ten accounts walked one after another cannot burst past the
+ * key's allowance together (§4.2).
+ *
+ * **Failures are values, never exceptions.** A 429 mid-walk returns what was stored so far plus the
+ * error, so the caller can stop the cycle and record `lastError` without losing the cursor or the
+ * games already fetched. A 404 is different: Riot has gaps and prunes old games, so it is reported
+ * in `missing` for the caller to record in `match_skip`, and the walk carries on (§4.3).
+ */
+
+/**
+ * Riot's maximum page size. A full page means "there may be more", which is the only reason the
+ * walk asks again at all.
+ */
+const DEFAULT_PAGE_SIZE = 100
+
+/** Per account, per tick: one pathological account must not spend the whole cycle's budget (§4.3). */
+const DEFAULT_MAX_PAGES = 5
+
+/**
+ * The `startTime` pre-filter reaches an hour before the cursor, because Riot's timestamps and ours
+ * differ by seconds. It is a cheap filter, never the terminator — the known-id check is that (§4.3).
+ */
+const DEFAULT_MARGIN_MS = 3_600_000
+
+export type SyncAccountInput = {
+  db: Db
+  riot: RiotClient
+  bucket: TokenBucket
+  account: { puuid: string; platform: Platform }
+  /**
+   * The account's cursor: only games from here on. `null` on a first sync, which means "from now
+   * on" — never "from the epoch", because that would ask for a player's whole history (§4.5).
+   */
+  since: Date | null
+  /** Injected so `fetchedAt` is assertable. */
+  now?: Date
+  pageSize?: number
+  maxPages?: number
+  marginMs?: number
+  /** Injected so a test never waits on the bucket. */
+  sleep?: (ms: number) => Promise<void>
+}
+
+export type SyncAccountResult = {
+  /** Detail calls made — the number the budget is measured in (§4.2). */
+  fetched: number
+  /** Rows actually inserted. Less than `fetched` only when another walk raced us to a game. */
+  created: number
+  /** Ids we already held, each one a request that was never spent (§4.4). */
+  known: number
+  /** 404s — the caller records these and never asks again; the retry would be the bug (§4.3). */
+  missing: string[]
+  /** True when the walk stopped before the window was exhausted. */
+  partial: boolean
+  /** Set when Riot refused mid-walk: the caller should stop the cycle (§4.2). */
+  error: RiotError | null
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Waits for a token, then runs the call. The loop is the limiter: `take()` answers how long until
+ * the next token and never 0, so this cannot spin.
+ */
+async function budgeted<T>(
+  bucket: TokenBucket,
+  sleep: (ms: number) => Promise<void>,
+  run: () => Promise<T>,
+): Promise<T> {
+  for (;;) {
+    const decision = bucket.take()
+    if (decision.allowed) return run()
+    await sleep(decision.waitMs)
+  }
+}
+
+export async function syncAccount({
+  db,
+  riot,
+  bucket,
+  account,
+  since,
+  now = new Date(),
+  pageSize = DEFAULT_PAGE_SIZE,
+  maxPages = DEFAULT_MAX_PAGES,
+  marginMs = DEFAULT_MARGIN_MS,
+  sleep = defaultSleep,
+}: SyncAccountInput): Promise<SyncAccountResult> {
+  const result: SyncAccountResult = {
+    fetched: 0,
+    created: 0,
+    known: 0,
+    missing: [],
+    partial: false,
+    error: null,
+  }
+
+  const startTime = since === null ? undefined : new Date(since.getTime() - marginMs)
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const listed = await budgeted(bucket, sleep, () =>
+      riot.getMatchIds({
+        puuid: account.puuid,
+        platform: account.platform,
+        // no `queue` filter: Riot is known to return nothing for a queue the game exists in, so we
+        // classify locally instead of trusting the filter (§4.3)
+        count: pageSize,
+        start: page * pageSize,
+        startTime,
+      }),
+    )
+
+    if (!listed.ok) {
+      // the cursor is untouched: the next tick asks again from the same place
+      result.error = listed.error
+      result.partial = true
+      return result
+    }
+
+    const ids = listed.matchIds
+    if (ids.length === 0) return result
+
+    let pageHeldAKnownId = false
+
+    for (const matchId of ids) {
+      // the cheap half of the design: a game we hold costs an index lookup, not a request
+      if (await hasRiotMatch(db, matchId)) {
+        result.known += 1
+        pageHeldAKnownId = true
+        continue
+      }
+
+      const detail = await budgeted(bucket, sleep, () =>
+        riot.getMatch({ matchId, platform: account.platform }),
+      )
+
+      if (!detail.ok) {
+        if (detail.error.kind !== 'not_found') {
+          result.error = detail.error
+          result.partial = true
+          return result
+        }
+
+        // Riot lists a game it will not serve. Recorded, not logged; the caller owns the skip row.
+        result.missing.push(matchId)
+        continue
+      }
+
+      result.fetched += 1
+      const stored = await storeRiotMatch(db, detail.match, { now })
+      if (stored.created) result.created += 1
+    }
+
+    // ids are newest first, so a known id means everything behind it is older than our cursor
+    if (pageHeldAKnownId) return result
+    // a short page is Riot saying "that was all of it"
+    if (ids.length < pageSize) return result
+  }
+
+  // we ran out of pages before we ran out of window
+  result.partial = true
+  return result
+}

@@ -324,7 +324,23 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
     }
     if (url.includes('/lol/summoner/v4/')) return answer(options.summoner, notFound)
     if (url.includes('/lol/match/v5/matches/by-puuid/')) {
-      return answer(options.matchIds, () => new Response('[]', { status: 200 }))
+      const canned = options.matchIds
+      if (canned === undefined) return new Response('[]', { status: 200 })
+
+      // A plain list is a real listing, so honour `start`/`count`: Riot paginates, and a fake that
+      // answers the whole array for every page makes every paging test prove nothing.
+      if ('body' in canned && Array.isArray(canned.body)) {
+        const query = new URL(url).searchParams
+        const start = Number(query.get('start') ?? 0)
+        // 20 is Riot's own default page size
+        const count = Number(query.get('count') ?? 20)
+
+        return new Response(JSON.stringify(canned.body.slice(start, start + count)), {
+          status: 200,
+        })
+      }
+
+      return answer(canned, () => new Response('[]', { status: 200 }))
     }
     // after by-puuid: `/matches/{matchId}` also matches the prefix, and the timeline is not ours
     if (url.includes('/lol/match/v5/matches/') && !url.includes('/timeline')) {

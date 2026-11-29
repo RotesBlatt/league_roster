@@ -1,0 +1,269 @@
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import type { Platform } from '@lol/shared'
+import { matches, matchParticipants } from '../../src/db/schema.ts'
+import { syncAccount } from '../../src/lib/match-sync.ts'
+import { createTokenBucket, type TokenBucket } from '../../src/riot/bucket.ts'
+import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
+import { createTestContext, type TestContext } from './helpers.ts'
+
+/**
+ * `syncAccount` — one account's window, walked (match-history.md §4.3, §4.4).
+ *
+ * The two numbers this whole feature turns on:
+ *
+ * - **one detail call per game, not per account** — five of ours in one Flex game costs five list
+ *   calls and *one* detail call, because the probe runs before the fetch (§4.4);
+ * - **zero calls for a game already stored** — a second walk of the same window asks Riot for
+ *   nothing at all, which is what makes an hourly cadence affordable (§4.2).
+ *
+ * Every test below counts URLs out of the fake client, because "we saved a request" is only true if
+ * something asserts the request was not made.
+ */
+
+let ctx: TestContext
+
+const START_MS = 1795780800000 // 2026-11-27T12:00:00Z
+const FETCHED_AT = new Date(START_MS + 5 * 60_000)
+
+const PAYLOAD = (matchId: string) => ({
+  metadata: { dataVersion: '2', matchId, participants: [] },
+  info: {
+    gameStartTimestamp: START_MS,
+    gameEndTimestamp: START_MS + 1_800_000,
+    gameDuration: 1800,
+    gameId: Number(matchId.split('_')[1]),
+    queueId: 440,
+    gameType: 'MATCHED_GAME',
+    gameVersion: '16.21.1.1',
+    platformId: 'EUW1',
+    participants: Array.from({ length: 10 }, (_, index) => ({
+      puuid: `puuid-${index + 1}`,
+      teamId: index < 5 ? 100 : 200,
+      participantId: index + 1,
+      championId: 101 + index,
+      teamPosition: 'MIDDLE',
+      win: index < 5,
+      kills: 1,
+      deaths: 1,
+      assists: 2,
+      totalMinionsKilled: 100,
+      neutralMinionsKilled: 4,
+      goldEarned: 10_000,
+      visionScore: 20,
+    })),
+  },
+})
+
+const account = (puuid = 'puuid-1') => ({ puuid, platform: 'euw1' as Platform })
+
+/** Every request the fake saw, split into the two kinds the budget counts. */
+const detailCalls = (riot: FakeRiotClient) =>
+  riot.calls.filter((url) => url.includes('/lol/match/v5/matches/') && !url.includes('/by-puuid/'))
+const listCalls = (riot: FakeRiotClient) => riot.calls.filter((url) => url.includes('/by-puuid/'))
+
+/** A bucket that never refuses, so the walk is tested without waiting; it still counts its asks. */
+function countingBucket(): { bucket: TokenBucket; takes: number } {
+  const real = createTokenBucket({ capacity: 10_000, refillPerSecond: 10_000 })
+  const state = { takes: 0 }
+
+  return {
+    get takes() {
+      return state.takes
+    },
+    bucket: {
+      take: () => {
+        state.takes += 1
+        return real.take()
+      },
+      get available() {
+        return real.available
+      },
+    },
+  }
+}
+
+/** A fake that lists `ids` and can answer each detail, or refuse it. */
+function fakeRiot(ids: string[], options: { refuse?: (matchId: string) => unknown } = {}) {
+  return createFakeRiotClient({
+    matchIds: { body: ids },
+    match: (matchId) => {
+      const refused = options.refuse?.(matchId)
+      if (refused !== undefined) return refused as never
+      return { body: PAYLOAD(matchId) }
+    },
+  })
+}
+
+async function walk(
+  riot: FakeRiotClient,
+  overrides: Partial<Parameters<typeof syncAccount>[0]> = {},
+) {
+  const counter = countingBucket()
+  const result = await syncAccount({
+    db: ctx.db,
+    riot,
+    bucket: counter.bucket,
+    account: account(),
+    since: null,
+    now: FETCHED_AT,
+    ...overrides,
+  })
+
+  return { result, takes: counter.takes }
+}
+
+beforeEach(async () => {
+  ctx = await createTestContext()
+})
+
+afterEach(async () => {
+  await ctx.drop()
+})
+
+describe('syncAccount — the first walk', () => {
+  test('two new games: two detail calls, two stored, ten participants each', async () => {
+    const riot = fakeRiot(['EUW1_2', 'EUW1_1'])
+    const { result, takes } = await walk(riot)
+
+    expect(result).toEqual({
+      fetched: 2,
+      created: 2,
+      known: 0,
+      missing: [],
+      partial: false,
+      error: null,
+    })
+    expect(detailCalls(riot)).toHaveLength(2)
+    // one list call plus one detail per new game — no request is spent invisible
+    expect(takes).toBe(3)
+
+    expect(await ctx.db.select().from(matches)).toHaveLength(2)
+    expect(await ctx.db.select().from(matchParticipants)).toHaveLength(20)
+  })
+})
+
+describe('syncAccount — the second walk costs nothing', () => {
+  test('a re-run of the same window fetches no detail and inserts nothing', async () => {
+    await walk(fakeRiot(['EUW1_2', 'EUW1_1']))
+
+    const riot = fakeRiot(['EUW1_2', 'EUW1_1'])
+    const { result, takes } = await walk(riot)
+
+    expect(result).toEqual({
+      fetched: 0,
+      created: 0,
+      known: 2,
+      missing: [],
+      partial: false,
+      error: null,
+    })
+    // the probe answered both, so the only request left is the list call itself
+    expect(detailCalls(riot)).toHaveLength(0)
+    expect(takes).toBe(1)
+  })
+
+  test('five accounts in one Flex game cost exactly one detail call (§4.4)', async () => {
+    const ids = ['EUW1_777']
+    let details = 0
+
+    for (let index = 1; index <= 5; index += 1) {
+      const riot = fakeRiot(ids)
+      const { result } = await walk(riot, { account: account(`puuid-${index}`) })
+
+      expect(result.created + result.known).toBe(1)
+      details += detailCalls(riot).length
+    }
+
+    expect(details).toBe(1)
+    expect(await ctx.db.select().from(matches)).toHaveLength(1)
+  })
+})
+
+describe('syncAccount — where the window starts and ends', () => {
+  test('`startTime` is the cursor minus a margin, so a boundary game is never missed', async () => {
+    const riot = fakeRiot([])
+    const since = new Date(START_MS + 10 * 60_000)
+
+    await walk(riot, { since })
+
+    const [first] = listCalls(riot)
+    const sent = new URL(first!).searchParams.get('startTime')
+    // an hour of margin, in epoch seconds — the unit the query takes
+    expect(sent).toBe(String(Math.floor((since.getTime() - 3_600_000) / 1000)))
+  })
+
+  test('a first sync sends no startTime at all — "from now on" is not "from the epoch"', async () => {
+    const riot = fakeRiot([])
+    await walk(riot, { since: null })
+
+    const [first] = listCalls(riot)
+    expect(new URL(first!).searchParams.has('startTime')).toBe(false)
+  })
+
+  test('a page that contains a known id ends the walk — ids are newest first', async () => {
+    // EUW1_9 is stored; the list is newest-first, so everything after it is old news too
+    await walk(fakeRiot(['EUW1_9']))
+
+    const riot = fakeRiot(['EUW1_1', 'EUW1_9'])
+    const { result } = await walk(riot, { pageSize: 2 })
+
+    expect(result.created).toBe(1)
+    expect(result.known).toBe(1)
+    expect(listCalls(riot)).toHaveLength(1)
+    expect(detailCalls(riot)).toHaveLength(1)
+  })
+
+  test('`maxPages` stops a pathological account and says it was partial (§4.3)', async () => {
+    const riot = fakeRiot(['EUW1_4', 'EUW1_3', 'EUW1_2', 'EUW1_1'])
+    const { result } = await walk(riot, { pageSize: 2, maxPages: 1 })
+
+    expect(result.partial).toBe(true)
+    expect(result.created).toBe(2)
+    expect(listCalls(riot)).toHaveLength(1)
+  })
+
+  test('a short page is the end of the window, not a partial success', async () => {
+    const riot = fakeRiot(['EUW1_2', 'EUW1_1'])
+    const { result } = await walk(riot, { pageSize: 100 })
+
+    expect(result.partial).toBe(false)
+    expect(listCalls(riot)).toHaveLength(1)
+  })
+})
+
+describe('syncAccount — Riot saying no', () => {
+  test('a 404 detail is reported, not retried, and the rest of the page still lands (§4.3)', async () => {
+    const riot = fakeRiot(['EUW1_3', 'EUW1_2', 'EUW1_1'], {
+      refuse: (matchId) => (matchId === 'EUW1_2' ? { status: 404 } : undefined),
+    })
+    const { result } = await walk(riot)
+
+    expect(result.missing).toEqual(['EUW1_2'])
+    expect(result.created).toBe(2)
+    expect(result.fetched).toBe(2)
+    expect(result.error).toBeNull()
+    expect(await ctx.db.select().from(matches)).toHaveLength(2)
+  })
+
+  test('429 stops the walk with a value, and no further request is made (§4.2)', async () => {
+    const riot = fakeRiot(['EUW1_3', 'EUW1_2', 'EUW1_1'], {
+      refuse: (matchId) => (matchId === 'EUW1_2' ? { status: 429, retryAfter: '30' } : undefined),
+    })
+    const { result } = await walk(riot)
+
+    expect(result.error).toEqual({ kind: 'rate_limited', retryAfterSeconds: 30 })
+    expect(result.partial).toBe(true)
+    // EUW1_3 landed, EUW1_2 was refused, and EUW1_1 was never asked for
+    expect(result.created).toBe(1)
+    expect(detailCalls(riot)).toHaveLength(2)
+  })
+
+  test('a failed list call is a value too, and nothing is fetched', async () => {
+    const riot = createFakeRiotClient({ matchIds: { status: 500 } })
+    const { result } = await walk(riot)
+
+    expect(result.error).toEqual({ kind: 'unavailable' })
+    expect(result.partial).toBe(true)
+    expect(detailCalls(riot)).toHaveLength(0)
+  })
+})
