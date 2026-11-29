@@ -26,6 +26,34 @@ export const MATCH_SIDES = [100, 200] as const
 export type MatchSide = (typeof MATCH_SIDES)[number]
 
 /**
+ * **Summoner's Rift only** — decided 2026-11-29: Arena, ARAM and every other map are not our concern,
+ * so a game on them is never stored at all.
+ *
+ * The gate is **`mapId`, not `queueId`**, and one account's last 20 games settle it:
+ *
+ * | queueId | mapId | mode | participants |
+ * | --- | --- | --- | --- |
+ * | 400 / 440 / 710 / **3130** | 11 | CLASSIC | 10 |
+ * | 1750 | 30 | CHERRY (Arena) | 18 |
+ *
+ * - a `queueId` allowlist would have **dropped queue 3130**, a real Rift queue that appears in no
+ *   list we maintain — a queue id is a moving target, the map is not;
+ * - a custom game is `queueId: 0` whether it was played on the Rift or the Howling Abyss, so the
+ *   queue cannot answer this question at all;
+ * - Arena sends `participantId` up to 18, which `match_participant`'s `slot` check (1–10) refuses —
+ *   so "not the Rift" was never just a labelling question, it is why a backfill used to crash.
+ */
+export const SUMMONERS_RIFT_MAP_ID = 11
+
+/**
+ * Whether a game is one we store. An `unknown` map is **refused**, not guessed: a new map is a
+ * decision to make, the same way an unknown queue id is `other` rather than a label to assume.
+ */
+export function isSummonersRift(mapId: number): boolean {
+  return mapId === SUMMONERS_RIFT_MAP_ID
+}
+
+/**
  * What a **human** is allowed to say a game was (§6, §5.8). Deliberately narrow:
  *
  * - `solo`/`flex`/`normal` are Riot facts (`queueId`) — a re-tag that contradicted them would be a
