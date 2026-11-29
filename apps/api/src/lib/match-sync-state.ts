@@ -1,5 +1,5 @@
 import type { Platform } from '@lol/shared'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import {
   accountSyncs,
@@ -89,11 +89,15 @@ export type DueAccountsOptions = {
  * It is **not** a team filter. An account on another team is still due: a `match` row carries no
  * `teamId` (§5.2), so one fetch serves every team that has a player in that game.
  *
+ * An **archived** account is never due: removing it stops the fetching exactly as it stops the
+ * listing. Its games stay (§5.6) — they are a join, not a copy.
+ *
  * The join to `account_sync` is a **left** one on purpose — a freshly added account has no row yet,
  * and an inner join would quietly never sync the accounts people most want to see.
  *
- * Archived accounts are still not filtered, because `riot_account.archived_at` does not exist in the
- * schema (§5.6 asks for it; today the delete route removes the row outright).
+ * Attribution elsewhere in the app deliberately does **not** filter `archivedAt`
+ * (`loadTeamAccounts`): an archived account must keep naming its games, which is the whole reason
+ * the row survives a removal.
  */
 export async function dueAccounts(
   db: Db,
@@ -111,12 +115,16 @@ export async function dueAccounts(
     .from(riotAccounts)
     .leftJoin(accountSyncs, eq(accountSyncs.riotAccountId, riotAccounts.id))
     .where(
-      inArray(
-        riotAccounts.userId,
-        db
-          .select({ userId: memberships.userId })
-          .from(memberships)
-          .where(eq(memberships.status, 'active')),
+      and(
+        // archived: removed from the app, so it stops costing the shared budget (§5.6)
+        isNull(riotAccounts.archivedAt),
+        inArray(
+          riotAccounts.userId,
+          db
+            .select({ userId: memberships.userId })
+            .from(memberships)
+            .where(eq(memberships.status, 'active')),
+        ),
       ),
     )
 

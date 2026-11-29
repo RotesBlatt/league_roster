@@ -131,6 +131,13 @@ describe('dueAccounts', () => {
     expect(await dueAccounts(ctx.db, { now: START })).toHaveLength(0)
   })
 
+  test('an archived account is not due — a removed account stops costing budget (§5.6)', async () => {
+    const id = await seedAccount('puuid-archived')
+    await ctx.db.update(riotAccounts).set({ archivedAt: new Date() }).where(eq(riotAccounts.id, id))
+
+    expect(await dueAccounts(ctx.db, { now: START })).toHaveLength(0)
+  })
+
   test('a member of two teams is one account, not two — the membership join must not multiply', async () => {
     const id = await seedAccountOnTwoTeams()
 

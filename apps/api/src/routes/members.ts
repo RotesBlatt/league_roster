@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
 import { memberships, riotAccounts, rosterEntries, user } from '../db/schema.ts'
@@ -77,7 +77,8 @@ export function createMemberRoutes(
                 isMain: riotAccounts.isMain,
               })
               .from(riotAccounts)
-              .where(inArray(riotAccounts.userId, ids))
+              // a removed account stops appearing on the roster; its games stay attributed (§5.6)
+              .where(and(inArray(riotAccounts.userId, ids), isNull(riotAccounts.archivedAt)))
           : []
 
         const accountsByUser = new Map<string, MemberDto['accounts']>()

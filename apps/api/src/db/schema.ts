@@ -187,11 +187,21 @@ export const riotAccounts = pgTable(
     /** null = typed in, never checked against Riot: shown as "unverified", not as an error. */
     verifiedAt: timestamp('verifiedAt', { withTimezone: true, mode: 'date' }),
     fetchedAt: timestamp('fetchedAt', { withTimezone: true, mode: 'date' }),
+    /**
+     * `null` = live. Removing an account sets this instead of deleting the row
+     * (match-history.md §5.6): `match_participant` stores a puuid and only this table says whose it
+     * is, so a delete would leave every stored game attributed to nobody — permanently, because
+     * the puuid is the only path back.
+     */
+    archivedAt: timestamp('archivedAt', { withTimezone: true, mode: 'date' }),
     createdAt: createdAt.notNull(),
   },
   (table) => [
-    // the label is unique per person; the same label may exist for two people until one proves it
-    unique('riot_account_userId_riot_id_idx').on(table.userId, table.gameName, table.tagLine),
+    // the label is unique per person **among live accounts**: an archived row must not reserve its
+    // Riot ID, or removing an account would make re-adding it a 409 forever
+    uniqueIndex('riot_account_userId_riot_id_idx')
+      .on(table.userId, table.gameName, table.tagLine)
+      .where(sql`${table.archivedAt} is null`),
     uniqueIndex('riot_account_one_main_idx').on(table.userId).where(sql`${table.isMain}`),
     // the snapshot's vocabulary is Riot's, but the columns are plain text: without these, a typo in
     // a mapping is stored and only shows up as a missing rank badge

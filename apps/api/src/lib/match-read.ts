@@ -158,6 +158,9 @@ export async function loadTeamAccounts(db: Db, teamId: string): Promise<TeamAcco
       tagLine: riotAccounts.tagLine,
     })
     .from(riotAccounts)
+    // **no `archivedAt` filter, deliberately** (§5.6): an account removed from the app must still
+    // name the games it played, or a retirement silently rewrites the team's history. Filtering here
+    // would also drop those puuids from `ourRowsCondition` — i.e. hide the games entirely.
     .where(inArray(riotAccounts.userId, memberIds))
 
   return { memberIds, puuids: accounts.map((account) => account.puuid), accounts }

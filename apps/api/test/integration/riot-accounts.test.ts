@@ -1,10 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { eq } from 'drizzle-orm'
+import { riotAccounts } from '../../src/db/schema.ts'
+import { loadTeamAccounts } from '../../src/lib/match-read.ts'
 import { createFakeRiotClient } from '../../src/riot/client.ts'
 import {
+  addMembership,
   createSessionCookie,
   createTestApp,
   createTestContext,
   createUser,
+  seedTeam,
   type TestContext,
   type TestServer,
 } from './helpers.ts'
@@ -216,5 +221,83 @@ describe('DELETE /api/me/riot-accounts/:id', () => {
 
   test('an id that never existed answers 404', async () => {
     expect((await remove(crypto.randomUUID())).status).toBe(404)
+  })
+})
+
+/**
+ * Removing an account **archives** it (match-history.md §5.6). The row is the join that makes 300
+ * stored games say *who* played them, so deleting it would turn a retirement into a data loss that
+ * cannot be undone: `match_participant` holds the puuid, and only `riot_account` says whose it is.
+ */
+describe('removing an account archives it', () => {
+  const rowOf = async (id: string) =>
+    (await ctx.db.select().from(riotAccounts).where(eq(riotAccounts.id, id)))[0]
+
+  test('the row survives with archivedAt set, instead of being deleted', async () => {
+    await add({ gameName: 'Archive Me', tagLine: 'EUW' })
+    const account = await firstAccount()
+
+    expect((await remove(account.id)).status).toBe(200)
+
+    const row = await rowOf(account.id)
+    expect(row).not.toBeUndefined()
+    expect(row?.archivedAt).toBeInstanceOf(Date)
+    // and it is no longer main, so the partial unique index is free for a successor
+    expect(row?.isMain).toBe(false)
+  })
+
+  test('an archived account is gone from the list a player sees', async () => {
+    expect(await accounts()).toEqual([])
+  })
+
+  test('the same Riot ID can be added again — archiving must not burn the label', async () => {
+    const response = await add({ gameName: 'Archive Me', tagLine: 'EUW' })
+
+    expect(response.status).toBe(200)
+    const readded = await firstAccount()
+    expect(readded.gameName).toBe('Archive Me')
+    expect(readded.isMain).toBe(true)
+  })
+
+  test('adding the first account when only an archived one exists still makes it main', async () => {
+    // the count that decides "first account" must ignore the archive, or a player ends up with
+    // accounts and no main — which the roster join reads as "has no account"
+    const only = await firstAccount()
+    expect((await remove(only.id)).status).toBe(200)
+
+    expect((await add({ gameName: 'Brand New', tagLine: 'EUW' })).status).toBe(200)
+
+    const readded = await firstAccount()
+    expect(readded.isMain).toBe(true)
+  })
+
+  test('an archived account cannot be made main — it answers 404 like any other missing id', async () => {
+    const current = await firstAccount()
+    expect((await remove(current.id)).status).toBe(200)
+
+    const response = await call(`/api/me/riot-accounts/${current.id}/main`, {
+      method: 'PUT',
+      cookie,
+    })
+    expect(response.status).toBe(404)
+  })
+
+  test('its stored games still say who played them — the whole point of §5.6', async () => {
+    // the previous test archived the only account, so this one brings its own
+    await add({ gameName: 'Historic', tagLine: 'EUW' })
+    const account = await firstAccount()
+    const row = await rowOf(account.id)
+    if (row === undefined) throw new Error('expected the account row')
+
+    const userId = row.userId
+    const teamId = await seedTeam(ctx, { createdBy: userId })
+    await addMembership(ctx, { teamId, userId })
+
+    expect((await remove(account.id)).status).toBe(200)
+
+    const team = await loadTeamAccounts(ctx.db, teamId)
+    // attribution is a join that ignores the archive: the games are still readable and named
+    expect(team.puuids).toContain(row.puuid)
+    expect(team.accounts.map((entry) => entry.userId)).toContain(userId)
   })
 })

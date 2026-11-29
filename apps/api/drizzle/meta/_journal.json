@@ -141,6 +141,13 @@
       "when": 1795814662014,
       "tag": "0019_military_lightspeed",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795957132219,
+      "tag": "0020_omniscient_the_hand",
+      "breakpoints": true
     }
   ]
 }

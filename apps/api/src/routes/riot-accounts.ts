@@ -1,5 +1,5 @@
 import { DEFAULT_RIOT_PLATFORM, isPlatform } from '@lol/shared'
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
 import { riotAccounts } from '../db/schema.ts'
@@ -77,7 +77,8 @@ export function createRiotAccountRoutes(
         const rows = await db
           .select()
           .from(riotAccounts)
-          .where(eq(riotAccounts.userId, me.id))
+          // a removed account is archived, not gone (§5.6) — it simply stops being listed
+          .where(and(eq(riotAccounts.userId, me.id), isNull(riotAccounts.archivedAt)))
           // main first, then oldest first: the list is stable, not insertion-random
           .orderBy(desc(riotAccounts.isMain), asc(riotAccounts.createdAt), asc(riotAccounts.id))
 
@@ -141,7 +142,8 @@ export function createRiotAccountRoutes(
             const [existing] = await tx
               .select({ value: count() })
               .from(riotAccounts)
-              .where(eq(riotAccounts.userId, me.id))
+              // live accounts only: archiving your only account must leave the next add as main
+              .where(and(eq(riotAccounts.userId, me.id), isNull(riotAccounts.archivedAt)))
 
             const [inserted] = await tx
               .insert(riotAccounts)
@@ -192,8 +194,15 @@ export function createRiotAccountRoutes(
           const [target] = await tx
             .select()
             .from(riotAccounts)
-            // the userId predicate is what makes another player's id a 404
-            .where(and(eq(riotAccounts.id, id), eq(riotAccounts.userId, me.id)))
+            // the userId predicate is what makes another player's id a 404; an archived row is 404
+            // too, because "main" is a property of the accounts somebody still uses
+            .where(
+              and(
+                eq(riotAccounts.id, id),
+                eq(riotAccounts.userId, me.id),
+                isNull(riotAccounts.archivedAt),
+              ),
+            )
             .limit(1)
 
           if (!target) return undefined
@@ -232,23 +241,45 @@ export function createRiotAccountRoutes(
     .delete(
       '/:id',
       async ({ params: { id }, me, status, request }) => {
-        const deleted = await db.transaction(async (tx) => {
+        /**
+         * Archiving, not deleting (match-history.md §5.6). The row is what turns a stored puuid into
+         * a person, so a delete would leave every game that account played attributed to nobody —
+         * and with the puuid as the only path back, that is unrecoverable.
+         *
+         * Read first, then write: the response needs `wasMain` from the *before* state, and one
+         * statement cannot both clear the flag and report it.
+         */
+        const archived = await db.transaction(async (tx) => {
           await lockPlayer(tx, me.id)
 
-          // the userId predicate is what makes another player's id a 404, not a delete
           const [row] = await tx
-            .delete(riotAccounts)
-            .where(and(eq(riotAccounts.id, id), eq(riotAccounts.userId, me.id)))
-            .returning()
+            .select()
+            .from(riotAccounts)
+            .where(
+              and(
+                eq(riotAccounts.id, id),
+                eq(riotAccounts.userId, me.id),
+                // already archived → 404, so a double click is not a second event
+                isNull(riotAccounts.archivedAt),
+              ),
+            )
+            .limit(1)
 
           if (!row) return undefined
 
-          // deleting the main must not leave accounts without one: promote the oldest left
+          await tx
+            .update(riotAccounts)
+            // `isMain: false` in the same statement frees the partial unique index before the
+            // promotion below, so the player never has two mains and never has none
+            .set({ archivedAt: new Date(), isMain: false })
+            .where(eq(riotAccounts.id, row.id))
+
+          // archiving the main must not leave accounts without one: promote the oldest live one
           if (row.isMain) {
             const [next] = await tx
               .select({ id: riotAccounts.id })
               .from(riotAccounts)
-              .where(eq(riotAccounts.userId, me.id))
+              .where(and(eq(riotAccounts.userId, me.id), isNull(riotAccounts.archivedAt)))
               .orderBy(asc(riotAccounts.createdAt), asc(riotAccounts.id))
               .limit(1)
 
@@ -263,13 +294,15 @@ export function createRiotAccountRoutes(
           return row
         })
 
-        if (!deleted) return status(404, NOT_FOUND)
+        if (!archived) return status(404, NOT_FOUND)
 
         const log = requestLogger?.(request) ?? noopLogger
-        log.info('riot_account.deleted', {
+        // `archived`, not `deleted`: the row is still there, and a log line that says otherwise
+        // sends the next reader looking for a row that never left
+        log.info('riot_account.archived', {
           userId: me.id,
-          accountId: deleted.id,
-          wasMain: deleted.isMain,
+          accountId: archived.id,
+          wasMain: archived.isMain,
         })
 
         return { ok: true }
