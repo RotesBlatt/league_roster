@@ -213,3 +213,20 @@ describe('readEnv hexserve settings', () => {
     }
   })
 })
+
+describe('readEnv match sync settings', () => {
+  test('defaults to hourly — the product decision, and the floor', () => {
+    expect(readEnv({}).matchSync.minutes).toBe(60)
+  })
+
+  test('MATCH_SYNC_MINUTES overrides it', () => {
+    expect(readEnv({ MATCH_SYNC_MINUTES: '15' }).matchSync.minutes).toBe(15)
+  })
+
+  test('anything that is not a positive whole number falls back to hourly', () => {
+    // a broken knob must not become a timer that fires every 0 ms
+    for (const value of ['soon', '0', '-5', '2.5', '']) {
+      expect(readEnv({ MATCH_SYNC_MINUTES: value }).matchSync.minutes).toBe(60)
+    }
+  })
+})

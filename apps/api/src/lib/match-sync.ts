@@ -80,6 +80,12 @@ export type SyncAccountResult = {
   known: number
   /** Ids on the skip list — games Riot listed once and never served again (§4.3). */
   skipped: number
+  /**
+   * Requests actually spent: one per list page plus one per detail call (§4.2). The number a cycle
+   * logs, and the only honest way to say what the budget cost — `accounts + fetched` is a lower
+   * bound, because a paginated account spends more than one list call.
+   */
+  requests: number
   /** 404s — the caller records these and never asks again; the retry would be the bug (§4.3). */
   missing: string[]
   /** True when the walk stopped before the window was exhausted. */
@@ -123,6 +129,7 @@ export async function syncAccount({
     created: 0,
     known: 0,
     skipped: 0,
+    requests: 0,
     missing: [],
     partial: false,
     error: null,
@@ -131,6 +138,7 @@ export async function syncAccount({
   const startTime = since === null ? undefined : new Date(since.getTime() - marginMs)
 
   for (let page = 0; page < maxPages; page += 1) {
+    result.requests += 1
     const listed = await budgeted(bucket, sleep, () =>
       riot.getMatchIds({
         puuid: account.puuid,
@@ -171,6 +179,7 @@ export async function syncAccount({
         continue
       }
 
+      result.requests += 1
       const detail = await budgeted(bucket, sleep, () =>
         riot.getMatch({ matchId, platform: account.platform }),
       )

@@ -1,15 +1,19 @@
 import { createApp } from './app.ts'
 import { trustedOrigins } from './auth.ts'
-import { client } from './db/index.ts'
+import { client, db } from './db/index.ts'
 import { env } from './env.ts'
 import { createDestinations } from './lib/log/destinations.ts'
 import {
   logDbConnectFailed,
+  logMatchSync,
   logServerStart,
   logServerStop,
   logUnhandled,
 } from './lib/log/lifecycle.ts'
 import { createLogger } from './lib/log/logger.ts'
+import { runMatchSyncTick } from './lib/match-sync-tick.ts'
+import { createTokenBucket } from './riot/bucket.ts'
+import { createRiotClient } from './riot/client.ts'
 
 export type { App } from './app.ts'
 
@@ -25,7 +29,9 @@ try {
   process.exit(1)
 }
 
-const app = createApp({ logger }).listen(env.port)
+// one client, handed to both the app and the loop: two would mean two budgets pretending to be one
+const riot = createRiotClient({ apiKey: env.riot.apiKey })
+const app = createApp({ logger, riot }).listen(env.port)
 logServerStart(logger, {
   port: app.server?.port,
   db: env.databaseTarget,
@@ -34,9 +40,38 @@ logServerStart(logger, {
   trustedOrigins,
 })
 
+/**
+ * The hourly match sync (match-history.md §4.1). It wakes every minute and lets `dueAccounts`
+ * decide, so a cycle missed by a deploy is not missed: "due" is state in the database, not a timer.
+ *
+ * **No `isRunning` boolean.** `pg_try_advisory_lock` is what keeps two instances — or a slow tick
+ * and the next one — from cycling at once, and Postgres releases it when the connection drops, so a
+ * crash cannot wedge the job. With no key there is nothing to sync, so the timer is not started and
+ * the log says why once instead of a 403 every hour.
+ */
+const syncBucket = createTokenBucket()
+const syncTimer = env.riotConfigured
+  ? setInterval(() => {
+      void runMatchSyncTick({
+        db,
+        client,
+        riot,
+        bucket: syncBucket,
+        intervalMs: env.matchSync.minutes * 60_000,
+      })
+        .then((result) => logMatchSync(logger, result))
+        .catch((error: unknown) => logUnhandled(logger, 'unhandledRejection', error))
+    }, 60_000)
+  : null
+
+if (!env.riotConfigured) {
+  logger.info('match.sync.disabled', { reason: 'no RIOT_API_KEY' })
+}
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     logServerStop(logger, signal)
+    if (syncTimer) clearInterval(syncTimer)
     await app.stop()
     await destinations.close()
     process.exit(0)

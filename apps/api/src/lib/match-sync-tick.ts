@@ -99,6 +99,8 @@ export type MatchSyncTickResult =
       onSkipList: number
       /** Ids Riot listed and refused — written to `match_skip` by the walk. */
       missing: number
+      /** Requests actually spent this cycle — list pages plus detail calls (§4.2). */
+      requests: number
       /** Set when the cycle stopped early; the account that hit it has its `lastError` recorded. */
       error: RiotError | null
     }
@@ -133,6 +135,7 @@ async function cycle({
     known: 0,
     onSkipList: 0,
     missing: 0,
+    requests: 0,
     error: null,
   }
 
@@ -155,6 +158,7 @@ async function cycle({
     summary.known += walked.known
     summary.onSkipList += walked.skipped
     summary.missing += walked.missing.length
+    summary.requests += walked.requests
 
     const accountFailure = walked.error === null || isAccountFailure(walked.error)
 

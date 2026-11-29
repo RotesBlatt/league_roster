@@ -126,6 +126,8 @@ describe('runMatchSyncTick — a normal cycle', () => {
     expect(result.created).toBe(1)
     expect(result.fetched).toBe(1)
     expect(result.known).toBe(1)
+    // one list call per account, one detail call for the game the first of them stored
+    expect(result.requests).toBe(3)
     expect(detailCalls(riot)).toHaveLength(1)
 
     const rows = await states()

@@ -1,3 +1,4 @@
+import type { RiotError } from '../../riot/mappers.ts'
 import type { Logger } from './logger.ts'
 
 export type ServerStartInfo = {
@@ -44,4 +45,49 @@ export function logUnhandled(
   error: unknown,
 ): void {
   logger.error('process.unhandled_error', { kind, error })
+}
+
+/**
+ * One line per match-sync cycle (§12 step 8), so "did it do the thing?" is answerable without a
+ * database query: how many accounts were walked, what the cycle cost in requests, and what those
+ * requests bought.
+ *
+ * Two levels, on purpose. The timer wakes every minute and an idle hour would otherwise bury the
+ * line that mattered, so a cycle with nothing due is `debug`. A cycle that stopped early carries
+ * `stoppedBy` rather than a second event name — one event, one shape, greppable.
+ */
+export type MatchSyncSummary =
+  | { ran: false }
+  | {
+      ran: true
+      accounts: number
+      fetched: number
+      created: number
+      known: number
+      onSkipList: number
+      missing: number
+      requests: number
+      error: RiotError | null
+    }
+
+export function logMatchSync(logger: Logger, summary: MatchSyncSummary): void {
+  if (!summary.ran) {
+    // not a failure: another instance holds the lock, and this cycle is correctly doing nothing
+    logger.debug('match.sync.skipped', { reason: 'locked' })
+    return
+  }
+
+  const fields = {
+    accounts: summary.accounts,
+    requests: summary.requests,
+    fetched: summary.fetched,
+    created: summary.created,
+    known: summary.known,
+    onSkipList: summary.onSkipList,
+    missing: summary.missing,
+    stoppedBy: summary.error?.kind ?? null,
+  }
+
+  if (summary.accounts === 0) logger.debug('match.sync', fields)
+  else logger.info('match.sync', fields)
 }

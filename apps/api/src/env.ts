@@ -56,6 +56,11 @@ export function readEnv(source: EnvSource = process.env, options: { warn?: boole
   // One base URL for the dump, overridable per deploy: `dump-collector.de` is a hobby domain and
   // will outlive its name (hexserve-champion-data.md §9.7). The default lives in the client so a
   // fresh checkout works without a .env entry. A blank value is not a URL — the default stands.
+  // §10.9: hourly is the floor, not a constant to bury. The timer wakes every minute and asks
+  // `dueAccounts`; this is how long an account waits between walks.
+  const matchSync = {
+    minutes: envPositiveInt(source.MATCH_SYNC_MINUTES, 60),
+  }
   const hexserve = {
     baseUrl: (source.HEXSERVE_BASE_URL?.trim() || HEXSERVE_BASE_URL).replace(/\/+$/, ''),
   }
@@ -70,6 +75,7 @@ export function readEnv(source: EnvSource = process.env, options: { warn?: boole
     webDist: resolve(REPO_ROOT, source.WEB_DIST ?? 'apps/web/dist'),
     discord,
     riot,
+    matchSync,
     hexserve,
     log: {
       level: envLogLevel(source.LOG_LEVEL),

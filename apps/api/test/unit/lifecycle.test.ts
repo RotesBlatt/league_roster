@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   logDbConnectFailed,
+  logMatchSync,
   logMigrate,
   logServerStart,
   logServerStop,
@@ -89,5 +90,55 @@ describe('lifecycle events', () => {
       kind: 'unhandledRejection',
     })
     expect(record.error.message).toBe('boom')
+  })
+})
+
+describe('match.sync event', () => {
+  const worked = {
+    ran: true as const,
+    accounts: 10,
+    fetched: 12,
+    created: 9,
+    known: 14,
+    onSkipList: 1,
+    missing: 0,
+    requests: 22,
+    error: null,
+  }
+
+  test('a cycle with work is one info line carrying the budget numbers', () => {
+    const s = capture()
+    logMatchSync(s.logger, worked)
+
+    expect(s.records()[0]).toMatchObject({
+      event: 'match.sync',
+      // this logger writes the level as a word, not pino's numeric code
+      level: 'info',
+      accounts: 10,
+      requests: 22,
+      created: 9,
+      known: 14,
+    })
+  })
+
+  test('a cycle with nothing due is a debug line, not an hour of info noise', () => {
+    const s = capture()
+    logMatchSync(s.logger, { ...worked, accounts: 0, fetched: 0, created: 0, requests: 0 })
+
+    expect(s.records()[0]).toMatchObject({ event: 'match.sync', level: 'debug' })
+  })
+
+  test('a cycle that stopped early carries the reason', () => {
+    const s = capture()
+    logMatchSync(s.logger, { ...worked, error: { kind: 'rate_limited', retryAfterSeconds: 30 } })
+
+    expect(s.records()[0]).toMatchObject({ event: 'match.sync', stoppedBy: 'rate_limited' })
+  })
+
+  test('a second instance finding the lock held does not pretend it synced', () => {
+    const s = capture()
+    logMatchSync(s.logger, { ran: false })
+
+    expect(s.records()[0]).toMatchObject({ event: 'match.sync.skipped' })
   })
 })
