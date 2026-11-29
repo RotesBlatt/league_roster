@@ -109,6 +109,7 @@ describe('composeRoster', () => {
       tagLine: 'EUW',
       verifiedAt: Date.parse('2026-01-02T03:04:05.000Z'),
       isMain: true,
+      unreadable: false,
       // the table shows what the account actually has — divisionless tiers included
       ranks: {
         solo: { tier: 'GOLD', division: 'II' },
@@ -135,6 +136,26 @@ describe('composeRoster', () => {
     )
 
     expect(rows[0]?.account).toMatchObject({ ranks: { solo: null, flex: null } })
+  })
+
+  test('an unreadable account is flagged, not hidden: the team sees why stats are missing', () => {
+    const rows = composeRoster(
+      sources({
+        accounts: [
+          {
+            id: 'acc-main',
+            userId: 'user-1',
+            gameName: 'RotesBlatt',
+            tagLine: '401',
+            isMain: true,
+            verifiedAt: new Date('2026-11-21T21:23:59.000Z'),
+            lastError: 'bad_request',
+          },
+        ],
+      }),
+    )
+
+    expect(rows[0]?.account?.unreadable).toBe(true)
   })
 
   test('no main account is null, not an empty label', () => {

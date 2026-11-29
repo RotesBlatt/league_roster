@@ -1,6 +1,7 @@
 import type { Division, Tier } from '@lol/shared'
 import { ROLES, type Role } from '@lol/shared'
 import type { RosterEntryDto } from '../db/schema.types.ts'
+import { isUnreadable } from './match-sync-state.ts'
 import { parseRole } from './profile.ts'
 import { toRankPair } from './riot-accounts.ts'
 
@@ -35,6 +36,8 @@ export type RosterSources = {
     tagLine: string
     isMain: boolean
     verifiedAt: Date | null
+    /** `account_sync.lastError`; `null` when no walk has failed (or none has run). */
+    lastError?: string | null
     /** Optional so a unit fixture may describe only the label; the route always selects them. */
     soloTier?: Tier | null
     soloDivision?: Division | null
@@ -96,6 +99,7 @@ export function composeRoster(sources: RosterSources): RosterEntryDto[] {
               tagLine: account.tagLine,
               verifiedAt: account.verifiedAt?.getTime() ?? null,
               isMain: account.isMain,
+              unreadable: isUnreadable(account.lastError ?? null),
               // "if possible": an account that was never resolved shows no rank, not a fake one
               ranks: toRankPair({
                 soloTier: account.soloTier ?? null,

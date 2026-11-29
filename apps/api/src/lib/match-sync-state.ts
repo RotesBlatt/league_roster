@@ -192,8 +192,32 @@ export type RecordSyncOutcomeInput = {
  * the key and the network: blaming the player would back a healthy sync off to sixteen hours because
  * somebody left `RIOT_API_KEY` unset overnight (§4.2).
  */
+/**
+ * The failure kinds that blame the **account**, not us: a puuid Riot will not list
+ * (`not_found`) or cannot decrypt (`bad_request`). Named once, because two rules read them:
+ * `isAccountFailure` (who is blamed) and `isUnreadable` (what the UI must say).
+ */
+const ACCOUNT_FAILURE_KINDS: readonly string[] = ['not_found', 'bad_request']
+
+/**
+ * Is this failure about one account, or about us and Riot?
+ *
+ * A puuid Riot will not list (`not_found`) or a malformed one (`bad_request`) belongs to that
+ * account and must count against it. A rate limit, an expired key, an outage or a timeout belongs to
+ * the key and the network: blaming the player would back a healthy sync off to sixteen hours because
+ * somebody left `RIOT_API_KEY` unset overnight (§4.2).
+ */
 export function isAccountFailure(error: RiotError): boolean {
-  return error.kind === 'not_found' || error.kind === 'bad_request'
+  return ACCOUNT_FAILURE_KINDS.includes(error.kind)
+}
+
+/**
+ * Whether a stored `account_sync.lastError` means **Riot can no longer read this account** — the
+ * state B3 leaves behind. The column is text, but the vocabulary is the kinds `isAccountFailure`
+ * blames on the account, so the two rules cannot drift; the UI turns this into "re-add it".
+ */
+export function isUnreadable(lastError: string | null): boolean {
+  return lastError !== null && ACCOUNT_FAILURE_KINDS.includes(lastError)
 }
 
 /**

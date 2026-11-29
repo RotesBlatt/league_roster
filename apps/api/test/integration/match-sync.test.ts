@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
 import { eq } from 'drizzle-orm'
-import { matches, matchParticipants, matchSkips, riotAccounts } from '../../src/db/schema.ts'
+import {
+  accountSyncs,
+  matches,
+  matchParticipants,
+  matchSkips,
+  riotAccounts,
+} from '../../src/db/schema.ts'
 import { recordSkippedMatches } from '../../src/lib/match-skip.ts'
 import { syncAccount } from '../../src/lib/match-sync.ts'
 import { createTokenBucket, type TokenBucket } from '../../src/riot/bucket.ts'
@@ -169,6 +175,12 @@ describe('syncAccount — a puuid Riot refuses (B3)', () => {
       })
       .returning({ id: riotAccounts.id })
 
+    // the tick left the account written off; a heal must take that back, or the page keeps saying
+    // "unreadable" about an account that just synced fine
+    await ctx.db
+      .insert(accountSyncs)
+      .values({ riotAccountId: row!.id, lastError: 'bad_request', consecutiveFailures: 2 })
+
     const riot = createFakeRiotClient({
       // the Riot ID still resolves, to a *different* puuid and Riot's canonical label — the B3 case
       account: { body: { puuid: 'puuid-fresh', gameName: 'Rotes Blatt', tagLine: '401' } },
@@ -196,6 +208,15 @@ describe('syncAccount — a puuid Riot refuses (B3)', () => {
     expect(repaired?.gameName).toBe('Rotes Blatt')
     // the badge reads this, so a repair must never be silent
     expect(repaired?.reResolvedAt?.getTime()).toBe(FETCHED_AT.getTime())
+
+    const [sync] = await ctx.db
+      .select({
+        lastError: accountSyncs.lastError,
+        consecutiveFailures: accountSyncs.consecutiveFailures,
+      })
+      .from(accountSyncs)
+      .where(eq(accountSyncs.riotAccountId, row!.id))
+    expect(sync).toEqual({ lastError: null, consecutiveFailures: 0 })
 
     // one refused list call, one lookup, one healed list call (summoner/league also say "by-puuid\")
     expect(

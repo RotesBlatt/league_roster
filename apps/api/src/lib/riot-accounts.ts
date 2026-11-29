@@ -1,6 +1,7 @@
 import type { Division, Tier } from '@lol/shared'
 import type { RiotAccountDto } from '../db/schema.types.ts'
 import type { LookupResult } from '../riot/client.ts'
+import { isUnreadable } from './match-sync-state.ts'
 
 /**
  * A Riot ID is `gameName#tagLine` — the label a player recognises. It is **not** an identity:
@@ -118,23 +119,27 @@ export function toRankPair(row: {
   }
 }
 
-export function toRiotAccountDto(row: {
-  id: string
-  gameName: string
-  tagLine: string
-  platform: string
-  isMain: boolean
-  verifiedAt: Date | null
-  fetchedAt: Date | null
-  /** When Riot returned a different puuid for this Riot ID and the row was repaired (B3). */
-  reResolvedAt: Date | null
-  summonerLevel: number | null
-  profileIconId: number | null
-  soloTier: Tier | null
-  soloDivision: Division | null
-  flexTier: Tier | null
-  flexDivision: Division | null
-}): RiotAccountDto {
+export function toRiotAccountDto(
+  row: {
+    id: string
+    gameName: string
+    tagLine: string
+    platform: string
+    isMain: boolean
+    verifiedAt: Date | null
+    fetchedAt: Date | null
+    /** When Riot returned a different puuid for this Riot ID and the row was repaired (B3). */
+    reResolvedAt: Date | null
+    summonerLevel: number | null
+    profileIconId: number | null
+    soloTier: Tier | null
+    soloDivision: Division | null
+    flexTier: Tier | null
+    flexDivision: Division | null
+  },
+  /** `account_sync.lastError`: the only place "Riot can no longer read this" is written. */
+  lastError: string | null,
+): RiotAccountDto {
   return {
     id: row.id,
     gameName: row.gameName,
@@ -144,6 +149,7 @@ export function toRiotAccountDto(row: {
     verifiedAt: row.verifiedAt?.getTime() ?? null,
     fetchedAt: row.fetchedAt?.getTime() ?? null,
     reResolvedAt: row.reResolvedAt?.getTime() ?? null,
+    unreadable: isUnreadable(lastError),
     summonerLevel: row.summonerLevel,
     profileIconId: row.profileIconId,
     // which queue it is, the field name says: no `queue` inside a rank

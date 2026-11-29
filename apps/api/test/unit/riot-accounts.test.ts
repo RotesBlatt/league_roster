@@ -56,22 +56,25 @@ describe('normalizeRiotAccountId', () => {
 describe('toRiotAccountDto', () => {
   test('exposes the label and main flag, and dates as epoch ms or null', () => {
     // the input is the six exposed fields; `toEqual` below pins that nothing else gets added
-    const dto = toRiotAccountDto({
-      id: 'acc-1',
-      gameName: 'Hide on bush',
-      tagLine: 'EUW',
-      platform: 'euw1',
-      isMain: true,
-      verifiedAt: new Date('2026-01-02T03:04:05.000Z'),
-      fetchedAt: new Date('2026-01-02T03:04:05.000Z'),
-      reResolvedAt: new Date('2026-01-05T06:07:08.000Z'),
-      summonerLevel: 512,
-      profileIconId: 4568,
-      soloTier: 'GOLD',
-      soloDivision: 'II',
-      flexTier: 'MASTER',
-      flexDivision: null,
-    })
+    const dto = toRiotAccountDto(
+      {
+        id: 'acc-1',
+        gameName: 'Hide on bush',
+        tagLine: 'EUW',
+        platform: 'euw1',
+        isMain: true,
+        verifiedAt: new Date('2026-01-02T03:04:05.000Z'),
+        fetchedAt: new Date('2026-01-02T03:04:05.000Z'),
+        reResolvedAt: new Date('2026-01-05T06:07:08.000Z'),
+        summonerLevel: 512,
+        profileIconId: 4568,
+        soloTier: 'GOLD',
+        soloDivision: 'II',
+        flexTier: 'MASTER',
+        flexDivision: null,
+      },
+      null,
+    )
 
     expect(dto).toEqual({
       id: 'acc-1',
@@ -82,6 +85,7 @@ describe('toRiotAccountDto', () => {
       verifiedAt: Date.parse('2026-01-02T03:04:05.000Z'),
       fetchedAt: Date.parse('2026-01-02T03:04:05.000Z'),
       reResolvedAt: Date.parse('2026-01-05T06:07:08.000Z'),
+      unreadable: false,
       summonerLevel: 512,
       profileIconId: 4568,
       ranks: {
@@ -93,26 +97,56 @@ describe('toRiotAccountDto', () => {
   })
 
   test('an account that was never checked is unverified (null), not "unverified since 1970"', () => {
-    const dto = toRiotAccountDto({
-      id: 'acc-2',
-      gameName: 'Smurf',
-      tagLine: 'EUW',
-      platform: 'euw1',
-      isMain: false,
-      verifiedAt: null,
-      fetchedAt: null,
-      reResolvedAt: null,
-      summonerLevel: null,
-      profileIconId: null,
-      soloTier: null,
-      soloDivision: null,
-      flexTier: null,
-      flexDivision: null,
-    })
+    const dto = toRiotAccountDto(
+      {
+        id: 'acc-2',
+        gameName: 'Smurf',
+        tagLine: 'EUW',
+        platform: 'euw1',
+        isMain: false,
+        verifiedAt: null,
+        fetchedAt: null,
+        reResolvedAt: null,
+        summonerLevel: null,
+        profileIconId: null,
+        soloTier: null,
+        soloDivision: null,
+        flexTier: null,
+        flexDivision: null,
+      },
+      null,
+    )
 
     expect(dto.verifiedAt).toBeNull()
     expect(dto.reResolvedAt).toBeNull()
+    expect(dto.unreadable).toBe(false)
     expect(dto.isMain).toBe(false)
+  })
+
+  test('a stored bad_request marks the account unreadable, not merely unverified', () => {
+    const dto = toRiotAccountDto(
+      {
+        id: 'acc-3',
+        gameName: 'RotesBlatt',
+        tagLine: '401',
+        platform: 'euw1',
+        isMain: false,
+        verifiedAt: new Date('2026-11-21T21:23:59.000Z'),
+        fetchedAt: new Date('2026-11-21T21:23:59.000Z'),
+        reResolvedAt: null,
+        summonerLevel: 369,
+        profileIconId: 657,
+        soloTier: null,
+        soloDivision: null,
+        flexTier: null,
+        flexDivision: null,
+      },
+      'bad_request',
+    )
+
+    // verified then, unreadable now: the UI must offer "re-add", not "unverified"
+    expect(dto.verifiedAt).not.toBeNull()
+    expect(dto.unreadable).toBe(true)
   })
 })
 

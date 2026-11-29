@@ -60,6 +60,7 @@ beforeEach(() => {
         platform: 'euw1',
         isMain: true,
         verifiedAt: null,
+        unreadable: false,
       },
     ],
     error: null,

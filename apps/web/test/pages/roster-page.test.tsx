@@ -40,6 +40,7 @@ const rows: RosterEntryDto[] = [
       tagLine: 'EUW',
       verifiedAt: null,
       isMain: true,
+      unreadable: false,
       ranks: { solo: null, flex: null },
     },
   },
@@ -166,6 +167,7 @@ describe('ranks on the roster', () => {
         tagLine: 'EUW',
         verifiedAt: 1,
         isMain: true,
+        unreadable: false,
         ranks: {
           solo: { tier: 'GOLD', division: 'II' },
           flex: { tier: 'SILVER', division: 'IV' },

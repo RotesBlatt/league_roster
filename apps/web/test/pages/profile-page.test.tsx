@@ -39,6 +39,7 @@ const mainAccount: RiotAccountDto = {
   platform: 'euw1',
   isMain: true,
   verifiedAt: null,
+  unreadable: false,
   fetchedAt: null,
   reResolvedAt: null,
   summonerLevel: null,

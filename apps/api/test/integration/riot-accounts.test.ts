@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { riotAccounts } from '../../src/db/schema.ts'
+import { accountSyncs, riotAccounts } from '../../src/db/schema.ts'
 import { loadTeamAccounts } from '../../src/lib/match-read.ts'
 import { createFakeRiotClient } from '../../src/riot/client.ts'
 import {
@@ -36,6 +36,7 @@ type Account = {
   tagLine: string
   isMain: boolean
   verifiedAt: unknown
+  unreadable: boolean
 }
 
 const accounts = async (who = cookie) =>
@@ -135,6 +136,24 @@ describe('POST /api/me/riot-accounts', () => {
 
   test('one player’s list contains only their own accounts', async () => {
     expect((await accounts(otherCookie)).map((account) => account.gameName)).toEqual(['Smurf'])
+  })
+})
+
+describe('GET /api/me/riot-accounts — an account Riot can no longer read', () => {
+  test('a stored bad_request is surfaced as unreadable, so the page can say "re-add it"', async () => {
+    const account = await firstAccount()
+    await ctx.db
+      .insert(accountSyncs)
+      .values({ riotAccountId: account.id, lastError: 'bad_request', consecutiveFailures: 1 })
+      .onConflictDoUpdate({
+        target: accountSyncs.riotAccountId,
+        set: { lastError: 'bad_request', consecutiveFailures: 1 },
+      })
+
+    const [row] = await accounts()
+    expect(row?.id).toBe(account.id)
+    // verified once, unreadable now: the UI must not conflate the two
+    expect(row?.unreadable).toBe(true)
   })
 })
 

@@ -4,6 +4,7 @@ import {
   isAccountFailure,
   isDue,
   isStalePuuid,
+  isUnreadable,
   retryDelayMs,
   SYNC_INTERVAL_MS,
 } from '../../src/lib/match-sync-state.ts'
@@ -71,6 +72,24 @@ describe('isStalePuuid', () => {
     expect(isStalePuuid({ kind: 'rate_limited', retryAfterSeconds: null })).toBe(false)
     expect(isStalePuuid({ kind: 'forbidden' })).toBe(false)
     expect(isStalePuuid({ kind: 'timeout' })).toBe(false)
+  })
+})
+
+describe('isUnreadable', () => {
+  test('the kinds that blame the account leave it unreadable — the UI must offer a re-add', () => {
+    expect(isUnreadable('bad_request')).toBe(true)
+    expect(isUnreadable('not_found')).toBe(true)
+  })
+
+  test('our failures do not make the account unreadable — a dead key is not the player’s problem', () => {
+    expect(isUnreadable('rate_limited')).toBe(false)
+    expect(isUnreadable('forbidden')).toBe(false)
+    expect(isUnreadable('timeout')).toBe(false)
+    expect(isUnreadable('unavailable')).toBe(false)
+  })
+
+  test('never failed is readable', () => {
+    expect(isUnreadable(null)).toBe(false)
   })
 })
 

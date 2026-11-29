@@ -1,7 +1,14 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
-import { memberships, profile, riotAccounts, rosterEntries, user } from '../db/schema.ts'
+import {
+  accountSyncs,
+  memberships,
+  profile,
+  riotAccounts,
+  rosterEntries,
+  user,
+} from '../db/schema.ts'
 import { uniqueViolation } from '../lib/pg-errors.ts'
 import { composeRoster, normalizeRosterWrite } from '../lib/roster.ts'
 import type { TeamScope } from '../lib/team-db.ts'
@@ -99,6 +106,7 @@ export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlu
               tagLine: riotAccounts.tagLine,
               isMain: riotAccounts.isMain,
               verifiedAt: riotAccounts.verifiedAt,
+              lastError: accountSyncs.lastError,
               soloTier: riotAccounts.soloTier,
               soloDivision: riotAccounts.soloDivision,
               flexTier: riotAccounts.flexTier,
@@ -106,6 +114,7 @@ export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlu
             })
             .from(riotAccounts)
             // every account, not just the main one: the captain picks the account per team
+            .leftJoin(accountSyncs, eq(accountSyncs.riotAccountId, riotAccounts.id))
             .where(inArray(riotAccounts.userId, userIds)),
           db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, userIds)),
         ])

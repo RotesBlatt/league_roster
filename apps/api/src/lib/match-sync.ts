@@ -1,7 +1,7 @@
 import type { Platform } from '@lol/shared'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { riotAccounts } from '../db/schema.ts'
+import { accountSyncs, riotAccounts } from '../db/schema.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
@@ -373,6 +373,13 @@ async function reResolveStalePuuid({
       reResolvedAt: now,
     })
     .where(eq(riotAccounts.id, riotAccountId))
+
+  // the account is readable again, so the state that says otherwise must go with it — otherwise
+  // the profile keeps offering "re-add it" for an account a backfill just synced
+  await db
+    .update(accountSyncs)
+    .set({ lastError: null, consecutiveFailures: 0 })
+    .where(eq(accountSyncs.riotAccountId, riotAccountId))
 
   return lookup.account.puuid
 }

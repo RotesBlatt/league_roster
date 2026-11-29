@@ -49,6 +49,8 @@ export type RosterEntryDto = {
     tagLine: string
     verifiedAt: number | null
     isMain: boolean
+    /** Riot refused this account's puuid and could not repair it — show "re-add it" (B3). */
+    unreadable: boolean
     /** The ranks of the account this team uses; absent until a save resolved it. */
     ranks: { solo: RiotRankDto | null; flex: RiotRankDto | null }
   } | null
@@ -144,6 +146,11 @@ export type RiotAccountDto = {
    * never. The label above is the *current* name Riot gave, which is what the badge names.
    */
   reResolvedAt: number | null
+  /**
+   * Riot refused the stored puuid on the last walk and could not re-resolve it: the account needs
+   * a human to re-add it. Distinct from "unverified" (a lookup that never got data).
+   */
+  unreadable: boolean
   summonerLevel: number | null
   profileIconId: number | null
   /** Both queues, independently absent: solo-only is the common case. */

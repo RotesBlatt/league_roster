@@ -33,6 +33,7 @@ const oneAccount = {
   platform: 'euw1',
   isMain: true,
   verifiedAt: null,
+  unreadable: false,
 }
 
 const done: ProfileDto = {
