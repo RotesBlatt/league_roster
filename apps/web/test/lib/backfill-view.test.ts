@@ -60,6 +60,46 @@ describe('backfillPanelView — while a run is walking', () => {
     expect(view.startable).toBe(false)
   })
 
+  test('the presets stay on the panel, so they do not vanish under the pointer', () => {
+    const view = backfillPanelView({ state: started(), isCaptain: true, startedGames: 20 })
+
+    // disabling is the hint; removing the buttons mid-run leaves a captain wondering if the click
+    // landed — and where the control went
+    expect(view.presetsVisible).toBe(true)
+  })
+
+  test('the preset that was pressed keeps the spinner', () => {
+    const view = backfillPanelView({ state: started(), isCaptain: true, startedGames: 20 })
+
+    expect(view.loadingGames).toBe(20)
+  })
+
+  test('a press still on the wire spins before the state has caught up', () => {
+    const view = backfillPanelView({
+      state: started({
+        progress: { status: 'done', accounts: 5, finished: 5, accountsRemaining: 0 },
+      }),
+      isCaptain: true,
+      startedGames: 50,
+      isStarting: true,
+    })
+
+    // the `202` and the refetch are two round trips; the button must not blink off between them
+    expect(view.loadingGames).toBe(50)
+  })
+
+  test('a run this page did not start spins nothing', () => {
+    const view = backfillPanelView({ state: started(), isCaptain: true })
+
+    expect(view.loadingGames).toBeNull()
+  })
+
+  test('a member watching the same run is offered no presets', () => {
+    const view = backfillPanelView({ state: started(), isCaptain: false })
+
+    expect(view.presetsVisible).toBe(false)
+  })
+
   test('the detail names the scope and what it has actually stored', () => {
     const view = backfillPanelView({ state: started(), isCaptain: true })
 
@@ -83,6 +123,9 @@ describe('backfillPanelView — a finished run', () => {
     expect(view.running).toBe(false)
     // a second run is legitimate — "load 100 instead of 20" is a normal thing to want
     expect(view.startable).toBe(true)
+    expect(view.presetsVisible).toBe(true)
+    // once the walk is over, nothing spins: the button is pressable again
+    expect(view.loadingGames).toBeNull()
   })
 })
 

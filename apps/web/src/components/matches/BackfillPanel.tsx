@@ -22,6 +22,9 @@ export function BackfillPanel({ slug }: { slug: string }) {
   const view = backfillPanelView({
     state: state.data?.backfill ?? null,
     isCaptain: me.data?.role === 'captain',
+    // `variables` survives the mutation, so the pressed preset is remembered for the whole walk
+    startedGames: start.variables ?? null,
+    isStarting: start.isPending,
   })
 
   // a member on a loaded team gets no row: nothing to press and nothing to explain
@@ -39,14 +42,16 @@ export function BackfillPanel({ slug }: { slug: string }) {
           </Text>
         </Stack>
 
-        {view.startable ? (
+        {view.presetsVisible ? (
           <Group gap="xs" wrap="wrap">
             {view.presets.map((games) => (
               <Button
                 key={games}
                 size="xs"
                 variant="light"
-                loading={start.isPending}
+                // only the pressed one spins; the rest wait disabled rather than disappearing
+                loading={view.loadingGames === games}
+                disabled={!view.startable}
                 // the server refuses a second run with 409; the panel is a hint, not the rule
                 onClick={() => start.mutate(games)}
               >

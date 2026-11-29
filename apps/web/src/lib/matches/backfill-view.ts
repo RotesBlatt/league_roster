@@ -31,6 +31,14 @@ export type BackfillPanelView = {
    * history is already loaded: no control to offer and nothing to explain.
    */
   visible: boolean
+  /**
+   * Whether the preset buttons are worth rendering. A captain always gets them — disabling is the
+   * hint that a run is walking, but removing them mid-run makes the page look like the click was
+   * lost and the control has gone.
+   */
+  presetsVisible: boolean
+  /** Which preset spins. The one this page pressed, for as long as its run is on the wire or walking. */
+  loadingGames: number | null
   /** Whether the presets should be offered. False while a run walks, and false for a member. */
   startable: boolean
   presets: readonly number[]
@@ -45,11 +53,20 @@ export type BackfillPanelView = {
 export function backfillPanelView({
   state,
   isCaptain,
+  startedGames = null,
+  isStarting = false,
 }: {
   state: BackfillStateView
   isCaptain: boolean
+  /** The preset this page pressed, if any — its button keeps the spinner while the run walks. */
+  startedGames?: number | null
+  /** Whether that press is still on the wire, before the state has caught up with the `202`. */
+  isStarting?: boolean
 }): BackfillPanelView {
   const presets = BACKFILL_PRESETS
+  const running = state !== null && state.progress.status === 'running'
+  /** Nothing spins unless a walk is alive, and only the button that was actually pressed spins. */
+  const loadingGames = isStarting || running ? startedGames : null
 
   /**
    * `empty` is treated exactly like "never asked", because that is what it means to a reader: a
@@ -61,7 +78,9 @@ export function backfillPanelView({
       // an empty table is the one case where the panel is an explanation rather than a control, so
       // every member sees it — only the captain gets something to press
       visible: true,
-      startable: isCaptain,
+      presetsVisible: isCaptain,
+      loadingGames,
+      startable: isCaptain && !isStarting,
       presets,
       status: 'No history loaded yet',
       // the honest consequence: today's games arrive on their own, only the past is missing
@@ -72,13 +91,15 @@ export function backfillPanelView({
   }
 
   const { progress } = state
-  const running = progress.status === 'running'
 
   return {
     // while it walks, watching it fill is the point; once it is done, the row is a captain's tool
     visible: running || isCaptain,
+    // the buttons stay, disabled: a control that vanishes under the pointer reads as a lost click
+    presetsVisible: isCaptain,
+    loadingGames,
     // starting a second run while one walks can only answer 409, so it is not offered
-    startable: isCaptain && !running,
+    startable: isCaptain && !running && !isStarting,
     presets,
     status: running
       ? `Loading history — ${progress.finished} of ${progress.accounts} accounts`
