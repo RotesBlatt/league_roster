@@ -8,8 +8,10 @@ import {
   roleFromTeamPosition,
   scopeQueueFilter,
   type TaggableKind,
+  TOURNAMENT_KINDS,
+  type TournamentKind,
 } from '@lol/shared'
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from 'drizzle-orm'
+import { and, desc, eq, exists, inArray, isNull, lt, not, or, type SQL, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import {
   matchAnnotations,
@@ -18,6 +20,8 @@ import {
   memberships,
   profile,
   riotAccounts,
+  tournamentGames,
+  tournaments,
   user,
 } from '../db/schema.ts'
 import type { MatchGameDto, MatchGamesPage, MatchLaneRefDto } from '../db/schema.types.ts'
@@ -236,6 +240,22 @@ export async function readGames(db: Db, input: ReadGamesInput): Promise<MatchGam
       // filters the tagged scopes, and a second query could disagree with the page
       taggedKind: matchAnnotations.taggedKind,
       note: matchAnnotations.note,
+      /**
+       * §6's precedence starts here (§4.7): a game on **this team's** tournament code is that kind,
+       * whatever its queue id says.
+       *
+       * A scalar subquery rather than a join, and that is load-bearing: a match can be linked by two
+       * teams' tournaments, and a join would return it twice — `selectDistinct` cannot help, because
+       * the rows would differ in the joined `kind` column, and the page would show one game twice.
+       */
+      tournamentKind: sql<string | null>`(
+        select t.kind
+        from ${tournamentGames} tg
+        join ${tournaments} t on t.id = tg."tournamentId"
+        where tg."matchId" = ${matches.id} and t."teamId" = ${input.teamId}
+        order by (t.kind = 'tournament') desc
+        limit 1
+      )`,
     })
     .from(matchParticipants)
     .innerJoin(matches, eq(matchParticipants.matchId, matches.id))
@@ -243,7 +263,14 @@ export async function readGames(db: Db, input: ReadGamesInput): Promise<MatchGam
       matchAnnotations,
       and(eq(matchAnnotations.matchId, matches.id), eq(matchAnnotations.teamId, input.teamId)),
     )
-    .where(and(visible, playerCondition, scopeCondition(filter, input.scope), cursorCondition))
+    .where(
+      and(
+        visible,
+        playerCondition,
+        scopeCondition(db, input.teamId, filter, input.scope),
+        cursorCondition,
+      ),
+    )
     .orderBy(desc(matches.gameStartAt), desc(matches.id))
     .limit(input.limit + 1)
 
@@ -292,12 +319,13 @@ export async function readGames(db: Db, input: ReadGamesInput): Promise<MatchGam
   for (const match of pageMatches) {
     const rows = participantsByMatch.get(match.id) ?? []
     const lanes = assignLanes(rows)
-    // the fixed precedence (§6): the tournament membership is still to come (§4.7), then this
-    // team's tag, then Riot's queue id
+    // the fixed precedence (§6): the tournament membership first, then this team's tag, then
+    // Riot's queue id
     const kind = resolveKind({
       queueId: match.queueId,
       gameType: match.gameType,
       taggedKind: match.taggedKind,
+      tournamentKind: match.tournamentKind as TournamentKind | null,
     })
 
     /**
@@ -385,6 +413,8 @@ export async function readGames(db: Db, input: ReadGamesInput): Promise<MatchGam
  * exists to prevent.
  */
 function scopeCondition(
+  db: Db,
+  teamId: string,
   filter: ReturnType<typeof scopeQueueFilter>,
   scope: MatchScope,
 ): SQL | undefined {
@@ -393,7 +423,14 @@ function scopeCondition(
   if (filter.kind === 'tagged') {
     // only reached for `scrim` / `tournament`; `other` returned before the query. The cast is the
     // narrow one: both are members of the column's own union, which `MatchScope` is not.
-    return eq(matchAnnotations.taggedKind, scope as TaggableKind)
+    const tagged = eq(matchAnnotations.taggedKind, scope as TaggableKind)
+
+    // the membership fact sits **on top** of a tag (§6), so the scope must include linked games —
+    // and a practice block is a scrim, exactly as `resolveKind` says it is
+    if (scope === 'tournament') return or(tagged, linkedToKinds(db, teamId, ['tournament']))
+    if (scope === 'scrim') return or(tagged, linkedToKinds(db, teamId, ['scrim', 'practice']))
+
+    return tagged
   }
 
   const inIds = inArray(matches.queueId, [...filter.queueIds])
@@ -401,14 +438,40 @@ function scopeCondition(
   // `classifyQueue` honours both, so the SQL must as well or the two would disagree
   const byQueue = scope === 'custom' ? or(inIds, eq(matches.gameType, 'CUSTOM_GAME')) : inIds
 
+  // a linked game is its tournament's kind, so **no** queue scope may claim it
+  const notLinked = not(linkedToKinds(db, teamId, TOURNAMENT_KINDS))
+
   // **a tag outranks the queue id** (§6), so a queue scope only holds games this team has not
   // re-tagged. Without this, a scrim-tagged Flex game keeps appearing under Flex while its row says
   // "Scrim" — the half-applied filter §8.1 warns about. A `custom` tag lands in the custom scope.
-  const untagged = and(isNull(matchAnnotations.taggedKind), byQueue)
+  const untagged = and(isNull(matchAnnotations.taggedKind), byQueue, notLinked)
   if (scope === 'custom') {
-    return or(untagged, eq(matchAnnotations.taggedKind, 'custom'))
+    return or(untagged, and(eq(matchAnnotations.taggedKind, 'custom'), notLinked))
   }
   return untagged
+}
+
+/**
+ * "Was this match played on one of **this team's** codes, of one of these kinds?"
+ *
+ * The same fact the row's `kind` is computed from, expressed once so the page and its filter cannot
+ * disagree (§8.1). `exists`, not a join: a match may be linked by two teams, and a join would
+ * multiply rows.
+ */
+function linkedToKinds(db: Db, teamId: string, kinds: readonly TournamentKind[]): SQL {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(tournamentGames)
+      .innerJoin(tournaments, eq(tournaments.id, tournamentGames.tournamentId))
+      .where(
+        and(
+          eq(tournamentGames.matchId, matches.id),
+          eq(tournaments.teamId, teamId),
+          inArray(tournaments.kind, [...kinds]),
+        ),
+      ),
+  )
 }
 
 function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {
