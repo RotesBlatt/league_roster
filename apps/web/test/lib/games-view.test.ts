@@ -29,9 +29,11 @@ describe('kindLabel', () => {
 })
 
 describe('resultText', () => {
-  test('S and N, and a dash when nobody recorded a result', () => {
-    expect(resultText(true)).toBe('S')
-    expect(resultText(false)).toBe('N')
+  test('W and L, and a dash when nobody recorded a result', () => {
+    // the UI copy is English everywhere else (`No history loaded yet`, `Refresh now`), and the
+    // stats page already labels this column "W / L" — `S`/`N` was German leaking through
+    expect(resultText(true)).toBe('W')
+    expect(resultText(false)).toBe('L')
     expect(resultText(null)).toBe('–')
   })
 })

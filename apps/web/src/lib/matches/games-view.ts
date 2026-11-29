@@ -44,10 +44,15 @@ export function resultTone(win: boolean | null): string {
   return win ? RESULT_TONE.win : RESULT_TONE.loss
 }
 
-/** `S` / `N`, and `–` when nobody recorded a result (a hand-entered row with no outcome). */
+/**
+ * `W` / `L`, and `–` when nobody recorded a result (a hand-entered row with no outcome).
+ *
+ * English like the rest of the UI copy, and matching the stats page's own `W / L` column header.
+ * It was `S`/`N` (Sieg/Niederlage) — German leaking into a page that says "No history loaded yet".
+ */
 export function resultText(win: boolean | null): string {
   if (win === null) return '–'
-  return win ? 'S' : 'N'
+  return win ? 'W' : 'L'
 }
 
 /**
