@@ -13,6 +13,7 @@ import {
 import { sql } from 'drizzle-orm'
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   date,
@@ -841,8 +842,14 @@ export const tournamentCodes = pgTable(
       .references(() => tournaments.id, { onDelete: 'cascade' }),
     platformId: text('platformId').notNull(),
     lastCheckedAt: timestamp('lastCheckedAt', { withTimezone: true, mode: 'date' }),
-    /** Riot's numeric `gameId` (not our `match.id`): the newest one we have seen for this code. */
-    lastGameId: integer('lastGameId'),
+    /**
+     * Riot's numeric `gameId` (not our `match.id`): the newest one we have seen for this code.
+     *
+     * **`bigint`, not `integer`** — Riot's game ids are int64 and exceed int4's 2.1e9 (a real one is
+     * 7123456789). `mode: 'number'` is safe: 2^53 is far above any game id, and a string here would
+     * only move the comparison problem to the caller.
+     */
+    lastGameId: bigint('lastGameId', { mode: 'number' }),
   },
   (table) => [index('tournament_code_tournamentId_idx').on(table.tournamentId)],
 )

@@ -100,15 +100,16 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  * Waits for a token, then runs the call. The loop is the limiter: `take()` answers how long until
  * the next token and never 0, so this cannot spin.
  */
-async function budgeted<T>(
+export async function budgeted<T>(
   bucket: TokenBucket,
-  sleep: (ms: number) => Promise<void>,
+  sleep: ((ms: number) => Promise<void>) | undefined,
   run: () => Promise<T>,
 ): Promise<T> {
   for (;;) {
     const decision = bucket.take()
     if (decision.allowed) return run()
-    await sleep(decision.waitMs)
+    // a caller that did not inject a sleep still waits: the budget is not optional, only its clock
+    await (sleep ?? defaultSleep)(decision.waitMs)
   }
 }
 

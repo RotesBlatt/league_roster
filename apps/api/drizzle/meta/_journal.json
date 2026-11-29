@@ -169,6 +169,13 @@
       "when": 1795960227130,
       "tag": "0023_calm_jean_grey",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795960625219,
+      "tag": "0024_late_black_tarantula",
+      "breakpoints": true
     }
   ]
 }

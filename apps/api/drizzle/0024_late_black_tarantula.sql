@@ -1,0 +1,1 @@
+ALTER TABLE "tournament_code" ALTER COLUMN "lastGameId" SET DATA TYPE bigint;
