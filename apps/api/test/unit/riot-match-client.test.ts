@@ -1,0 +1,136 @@
+import { describe, expect, test } from 'bun:test'
+import type { Platform } from '@lol/shared'
+import { createFakeRiotClient, createRiotClient, type FetchLike } from '../../src/riot/client.ts'
+
+/**
+ * `getMatchIds` is the *list* half of the match-v5 read path (match-history.md §4.3, §12 step 3):
+ * one call per account per cycle, the detail call is what costs. No network here — the injected
+ * `fetch` answers, records the URL, and can 404, 429 or return nonsense, which the loop must
+ * handle as a value rather than an exception.
+ */
+
+type Recorded = { url: string; headers: Record<string, string>; signal: AbortSignal }
+
+const IDS = ['EUW1_7123456789', 'EUW1_7123456788']
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers })
+
+function stubFetch(answer: () => Response = () => json(IDS)): {
+  fetch: FetchLike
+  calls: Recorded[]
+} {
+  const calls: Recorded[] = []
+
+  return {
+    calls,
+    fetch: async (url, init) => {
+      calls.push({ url, headers: init.headers, signal: init.signal })
+      return answer()
+    },
+  }
+}
+
+const client = (fetch: FetchLike, apiKey = 'test-key') =>
+  createRiotClient({ apiKey, fetch, timeoutMs: 1_000 })
+
+const input = { puuid: 'PUUID-1', platform: 'euw1' as Platform }
+
+const url = (call: Recorded) => new URL(call.url)
+
+describe('createRiotClient.getMatchIds — the list call', () => {
+  test('the regional host, the documented path, and the ids as our shape', async () => {
+    const { fetch, calls } = stubFetch()
+    const result = await client(fetch).getMatchIds(input)
+
+    expect(result).toEqual({ ok: true, matchIds: IDS })
+    expect(calls).toHaveLength(1)
+    expect(url(calls[0]!).host).toBe('europe.api.riotgames.com')
+    expect(url(calls[0]!).pathname).toBe('/lol/match/v5/matches/by-puuid/PUUID-1/ids')
+    // nothing asked for → nothing sent, so Riot's own default (20) applies
+    expect(url(calls[0]!).search).toBe('')
+  })
+
+  test('the key travels as X-Riot-Token, and a timeout signal is always set', async () => {
+    const { fetch, calls } = stubFetch()
+    await client(fetch, 'secret-key').getMatchIds(input)
+
+    expect(calls[0]!.headers['X-Riot-Token']).toBe('secret-key')
+    expect(calls[0]!.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  test('the cursor is an instant: `startTime` is sent as epoch seconds', async () => {
+    const { fetch, calls } = stubFetch()
+    await client(fetch).getMatchIds({
+      ...input,
+      count: 100,
+      start: 200,
+      startTime: new Date('2026-11-27T12:00:00Z'),
+    })
+
+    const query = url(calls[0]!).searchParams
+    expect(query.get('count')).toBe('100')
+    expect(query.get('start')).toBe('200')
+    expect(query.get('startTime')).toBe('1795780800')
+  })
+
+  test('never sends a queue filter — the queue id is classified locally (§4.3)', async () => {
+    const { fetch, calls } = stubFetch()
+    await client(fetch).getMatchIds({ ...input, count: 100 })
+
+    expect(url(calls[0]!).searchParams.has('queue')).toBe(false)
+    expect(url(calls[0]!).searchParams.has('type')).toBe(false)
+  })
+
+  test('an empty page is a real answer, not an error', async () => {
+    const { fetch } = stubFetch(() => json([]))
+    expect(await client(fetch).getMatchIds(input)).toEqual({ ok: true, matchIds: [] })
+  })
+})
+
+describe('createRiotClient.getMatchIds — failures are values', () => {
+  test('404 is not_found — a puuid Riot has never seen', async () => {
+    const { fetch } = stubFetch(() => json({ status: 404 }, 404))
+    expect(await client(fetch).getMatchIds(input)).toEqual({
+      ok: false,
+      error: { kind: 'not_found' },
+    })
+  })
+
+  test('429 honours Retry-After, so the cycle can stop instead of retrying blind', async () => {
+    const { fetch } = stubFetch(() => json({ status: 429 }, 429, { 'retry-after': '7' }))
+    expect(await client(fetch).getMatchIds(input)).toEqual({
+      ok: false,
+      error: { kind: 'rate_limited', retryAfterSeconds: 7 },
+    })
+  })
+
+  test('a body that is not a list is unavailable, never a crash', async () => {
+    const { fetch } = stubFetch(() => json({ ids: IDS }))
+    expect(await client(fetch).getMatchIds(input)).toEqual({
+      ok: false,
+      error: { kind: 'unavailable' },
+    })
+  })
+
+  test('no key means no call at all, not even a rejected one', async () => {
+    const { fetch, calls } = stubFetch()
+    expect(await client(fetch, '').getMatchIds(input)).toEqual({
+      ok: false,
+      error: { kind: 'forbidden' },
+    })
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('createFakeRiotClient — match ids', () => {
+  test('answers the list call from a canned body, and counts it', async () => {
+    const riot = createFakeRiotClient({ matchIds: { body: IDS } })
+    expect(await riot.getMatchIds(input)).toEqual({ ok: true, matchIds: IDS })
+    expect(riot.calls).toHaveLength(1)
+  })
+
+  test('unconfigured answers [], so "nothing new" is the default and not a 404', async () => {
+    expect(await createFakeRiotClient().getMatchIds(input)).toEqual({ ok: true, matchIds: [] })
+  })
+})

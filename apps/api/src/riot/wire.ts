@@ -18,13 +18,17 @@ export type WireSummoner = Required<Pick<SummonerDto, 'summonerLevel' | 'profile
 export type WireLeagueEntry = Required<Pick<LeagueEntryDto, 'queueType' | 'tier' | 'rank'>>
 
 /**
- * The only three paths this API calls, named against the generated spec so a rename is a compile
+ * The only paths this client calls, named against the generated spec so a rename is a compile
  * error rather than a 404 that looks like "no such player". Routes never build a URL (§1).
+ *
+ * Two host families: account and match-v5 live on the **regional** host, summoner and league on the
+ * **platform** host. `client.ts` derives the region from the stored platform (riot-api.md §2).
  */
 export const RiotPaths = {
   accountByRiotId: '/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}',
   summonerByPuuid: '/lol/summoner/v4/summoners/by-puuid/{encryptedPUUID}',
   leagueEntriesByPuuid: '/lol/league/v4/entries/by-puuid/{encryptedPUUID}',
+  matchIdsByPuuid: '/lol/match/v5/matches/by-puuid/{puuid}/ids',
 } as const satisfies Record<string, keyof paths>
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -55,6 +59,17 @@ export function parseSummoner(body: unknown): WireSummoner | null {
   if (!isWholeNumber(summonerLevel) || !isWholeNumber(profileIconId)) return null
 
   return { summonerLevel, profileIconId }
+}
+
+/**
+ * One page of match ids, newest first — `[]` is a real answer (nothing new since the cursor).
+ * Unreadable entries are dropped rather than poisoning the page, the same rule as `parseLeague`:
+ * one malformed id must not cost us the other 99.
+ */
+export function parseMatchIds(body: unknown): string[] | null {
+  if (!Array.isArray(body)) return null
+
+  return body.filter(isText)
 }
 
 /**

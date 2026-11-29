@@ -1,6 +1,6 @@
 import { type Platform, platformRegion } from '@lol/shared'
 import { type Ranks, type RiotError, toRanks, toRiotError } from './mappers.ts'
-import { parseAccount, parseLeague, parseSummoner, RiotPaths } from './wire.ts'
+import { parseAccount, parseLeague, parseMatchIds, parseSummoner, RiotPaths } from './wire.ts'
 
 /**
  * The only module that speaks Riot (riot-api.md §1). Everything Riot-shaped lives here: two host
@@ -37,8 +37,24 @@ export type LookupResult =
   | { ok: true; account: AccountSnapshot; partial: boolean }
   | { ok: false; error: RiotError }
 
+/** The *list* half of match-v5: which games exist for this account (§4.3). A detail call costs. */
+export type MatchIdsInput = {
+  puuid: string
+  /** Only the stored platform: the regional host (which serves match-v5) is derived from it. */
+  platform: Platform
+  /** Page size, Riot's 0–100. Omitted means Riot's default (20). */
+  count?: number
+  /** 0-based offset, for walking a page boundary without moving the time cursor. */
+  start?: number
+  /** Cheap pre-filter; sent as epoch **seconds**, which is what Riot takes. */
+  startTime?: Date
+}
+
+export type MatchIdsResult = { ok: true; matchIds: string[] } | { ok: false; error: RiotError }
+
 export type RiotClient = {
   lookupAccount(input: LookupInput): Promise<LookupResult>
+  getMatchIds(input: MatchIdsInput): Promise<MatchIdsResult>
 }
 
 export type RiotClientOptions = {
@@ -59,6 +75,12 @@ function fillPath(template: string, params: Record<string, string>): string {
     template,
   )
 }
+
+/**
+ * `startTime` is an instant in our code and epoch **seconds** on Riot's wire (§5.3, §4.3) — the
+ * conversion belongs here, so no caller has to know which unit the query takes.
+ */
+const epochSeconds = (at: Date) => Math.floor(at.getTime() / 1000)
 
 type Call<T> = { ok: true; value: T } | { ok: false; error: RiotError }
 
@@ -159,6 +181,33 @@ export function createRiotClient({
         },
       }
     },
+
+    /**
+     * Which games exist for one account, newest first (§4.3). Deliberately sends no `queue` filter:
+     * Riot is known to return nothing for a queue the game exists in, so classification happens
+     * locally (`classifyQueue`) and this call asks for *everything* since the cursor.
+     */
+    async getMatchIds({ puuid, platform, count, start, startTime }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+
+      const region = platformRegion(platform)
+      if (region === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const query = new URLSearchParams()
+      if (count !== undefined) query.set('count', String(count))
+      if (start !== undefined) query.set('start', String(start))
+      if (startTime !== undefined) query.set('startTime', String(epochSeconds(startTime)))
+
+      const path = fillPath(RiotPaths.matchIdsByPuuid, { puuid })
+      const search = query.toString()
+      const result = await request(
+        region,
+        search.length === 0 ? path : `${path}?${search}`,
+        parseMatchIds,
+      )
+
+      return result.ok ? { ok: true, matchIds: result.value } : result
+    },
   }
 }
 
@@ -175,6 +224,8 @@ export type FakeRiotOptions = {
   account?: FakeAccountAnswer
   summoner?: FakeAnswer
   league?: FakeAnswer
+  /** The match-v5 list call. Unconfigured answers `[]`: "nothing new" is the honest default. */
+  matchIds?: FakeAnswer
 }
 
 export type FakeRiotClient = RiotClient & {
@@ -221,6 +272,9 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
       return options.account === 'echo' ? echo(url) : answer(options.account, notFound)
     }
     if (url.includes('/lol/summoner/v4/')) return answer(options.summoner, notFound)
+    if (url.includes('/lol/match/v5/matches/by-puuid/')) {
+      return answer(options.matchIds, () => new Response('[]', { status: 200 }))
+    }
 
     return answer(options.league, () => new Response('[]', { status: 200 }))
   }
