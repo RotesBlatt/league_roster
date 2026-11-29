@@ -1,5 +1,19 @@
 import { TOURNAMENT_KINDS, type TournamentKind } from '@lol/shared'
-import { Badge, Button, Group, Modal, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Button,
+  Group,
+  Modal,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core'
+import { IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useCreateTournament, useDeleteTournamentCode, useTournaments } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -135,22 +149,39 @@ export function TournamentCodesButton({ slug }: { slug: string }) {
             </Text>
           ) : (
             tournaments.map((tournament) => (
-              <div key={tournament.id}>
-                <Group gap={6} align="baseline">
-                  <Title order={5}>{tournament.name}</Title>
-                  <Badge size="xs" variant="light">
-                    {TOURNAMENT_KIND_LABELS[tournament.kind]}
-                  </Badge>
-                </Group>
-                {tournament.codes.map((entry) => (
-                  <Group key={entry.code} justify="space-between" wrap="nowrap" gap="xs">
-                    <Text size="xs" c="dimmed">
+              <Group
+                key={tournament.id}
+                justify="space-between"
+                /*
+                 * The block is **two lines** — name plus label, then the code — and the action
+                 * belongs to the block. Centring it against the code line is what left the trash
+                 * sitting low under the title; centring the group is what a reader expects.
+                 */
+                align="center"
+                wrap="nowrap"
+                gap="sm"
+              >
+                {/* `miw={0}` lets a long code truncate instead of pushing the action out */}
+                <Box miw={0}>
+                  <Group gap={6} align="baseline">
+                    <Title order={5}>{tournament.name}</Title>
+                    <Badge size="xs" variant="light">
+                      {TOURNAMENT_KIND_LABELS[tournament.kind]}
+                    </Badge>
+                  </Group>
+
+                  {tournament.codes.map((entry) => (
+                    <Text key={entry.code} size="xs" c="dimmed" truncate>
                       {entry.code} — {codeStatus(entry)}
                     </Text>
+                  ))}
+                </Box>
 
-                    {confirming === entry.code ? (
+                <Stack gap={4} align="flex-end">
+                  {tournament.codes.map((entry) =>
+                    confirming === entry.code ? (
                       // the games are not at risk, and saying so before the click is the whole point
-                      <Group gap={4} wrap="nowrap">
+                      <Group key={entry.code} gap={4} wrap="nowrap">
                         <Button
                           size="compact-xs"
                           color="red"
@@ -172,18 +203,21 @@ export function TournamentCodesButton({ slug }: { slug: string }) {
                         </Button>
                       </Group>
                     ) : (
-                      <Button
-                        size="compact-xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => setConfirming(entry.code)}
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </Group>
-                ))}
-              </div>
+                      <Tooltip key={entry.code} label="Remove this code" withArrow>
+                        <ActionIcon
+                          variant="subtle"
+                          color="red"
+                          size="sm"
+                          aria-label={`Remove ${entry.code}`}
+                          onClick={() => setConfirming(entry.code)}
+                        >
+                          <IconTrash size={14} stroke={1.6} />
+                        </ActionIcon>
+                      </Tooltip>
+                    ),
+                  )}
+                </Stack>
+              </Group>
             ))
           )}
         </Stack>
