@@ -1,0 +1,94 @@
+import type { Db } from '../db/index.ts'
+import { matches, matchParticipants } from '../db/schema.ts'
+import type { RiotMatch } from '../riot/mappers.ts'
+
+/**
+ * The Riot writer into the fact table (match-history.md §4.4, §5.1, §5.5) — the second of the two
+ * writers `manual-match-write.ts` opened the door for.
+ *
+ * Three invariants, each of which a naive implementation gets wrong:
+ *
+ * 1. **One row per game, not per account.** `UNIQUE ("riotMatchId")` plus `ON CONFLICT DO NOTHING`
+ *    is the guarantee; the loop's `hasRiotMatch` probe is only the optimization that saves the
+ *    detail request (§4.4). Two accounts that played the same Flex game therefore cost one fetch and
+ *    one insert, and the second call returns `created: false` without writing anything.
+ * 2. **Insert only, never update.** Nothing here can rewrite a stored row, so a late re-fetch cannot
+ *    quietly replace facts somebody has already read — and it is why a manual row is untouched: this
+ *    writer has no `WHERE`, so it cannot select one (§5.8).
+ * 3. **`match_annotation` is not named in this file.** The note and the re-tag are behind a table
+ *    the background job cannot reach, which is a structural guarantee rather than a discipline
+ *    ("remember not to upsert that column") that the next `...spread` breaks (§5.5).
+ *
+ * The caller passes our shape (`RiotMatch`), never a Riot payload: `parseMatch` and `toRiotMatch`
+ * already decided what is storable, including that the sides are 100/200 and the duration is in
+ * seconds.
+ */
+
+export type StoreRiotMatchResult = {
+  /** `false` means "this game was already stored" — a success, not a failure (§4.4). */
+  created: boolean
+}
+
+export type StoreRiotMatchOptions = {
+  /** Injected so `fetchedAt` is assertable without mocking the clock. */
+  now?: Date
+}
+
+export async function storeRiotMatch(
+  db: Db,
+  match: RiotMatch,
+  { now = new Date() }: StoreRiotMatchOptions = {},
+): Promise<StoreRiotMatchResult> {
+  return db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(matches)
+      .values({
+        // our own id: a Riot row has no natural key besides `riotMatchId`, which is the conflict
+        // target below — and a manual row later linked to this game must keep *its* id (§5.8)
+        id: crypto.randomUUID(),
+        source: 'riot',
+        riotMatchId: match.riotMatchId,
+        platformId: match.platformId,
+        gameStartAt: match.gameStartAt,
+        gameEndAt: match.gameEndAt,
+        durationSeconds: match.durationSeconds,
+        queueId: match.queueId,
+        gameType: match.gameType,
+        gameVersion: match.gameVersion,
+        fetchedAt: now,
+        // nobody typed this in: ownership columns stay null on a synced row
+        createdBy: null,
+        createdByTeamId: null,
+      })
+      // the explicit target is the point: any *other* conflict (the id, say) must stay an error
+      .onConflictDoNothing({ target: matches.riotMatchId })
+      .returning({ id: matches.id })
+
+    const matchId = inserted[0]?.id
+    // the game (or a concurrent writer's copy of it) is already stored — participants included
+    if (matchId === undefined) return { created: false }
+
+    await tx.insert(matchParticipants).values(
+      match.participants.map((participant) => ({
+        id: crypto.randomUUID(),
+        matchId,
+        side: participant.side,
+        slot: participant.slot,
+        // a Riot row is attributed by puuid at query time (§5.2); `userId` is the manual row's way
+        puuid: participant.puuid,
+        userId: null,
+        teamPosition: participant.teamPosition,
+        championId: participant.championId,
+        win: participant.win,
+        kills: participant.kills,
+        deaths: participant.deaths,
+        assists: participant.assists,
+        cs: participant.cs,
+        goldEarned: participant.goldEarned,
+        visionScore: participant.visionScore,
+      })),
+    )
+
+    return { created: true }
+  })
+}
