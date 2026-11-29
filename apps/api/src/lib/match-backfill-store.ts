@@ -204,7 +204,9 @@ export type RecordBackfillAccountInput = {
   requests: number
   /** Rows actually inserted by this walk. */
   created: number
-  /** `null` is a finished account. Anything else leaves it pending and names the reason. */
+  /** Whether this account's walk is over for good. See `backfillRetryable` for who decides. */
+  finished: boolean
+  /** `null` is a clean walk. Anything else keeps the reason visible, even once the account is done. */
   error: string | null
   now?: Date
 }
@@ -232,20 +234,29 @@ export async function teamsWithRunningBackfill(handle: Handle, limit: number): P
 /**
  * What one account's walk leaves behind.
  *
- * **`doneAt` is written only on success**, so a rate limit or an outage leaves the account pending
- * and the run resumable — a backfill that marked its accounts done on failure would be a run that
- * silently never happens.
+ * **`doneAt` follows `finished`, not `error`.** A rate limit leaves the account pending and the run
+ * resumable, while a permanent refusal (`bad_request` for a puuid Riot cannot decrypt) marks it done
+ * and keeps `lastError` — otherwise the run can never end and every drain retries a broken account
+ * forever (§4.5).
  *
  * **Spend is recorded either way**, and incremented in the database: two chunks must not both write
  * `1`, and a failed walk still cost the budget it spent.
  */
 export async function recordBackfillAccount(
   db: Db,
-  { teamId, riotAccountId, requests, created, error, now = new Date() }: RecordBackfillAccountInput,
+  {
+    teamId,
+    riotAccountId,
+    requests,
+    created,
+    finished,
+    error,
+    now = new Date(),
+  }: RecordBackfillAccountInput,
 ): Promise<void> {
   await db
     .update(matchBackfillAccounts)
-    .set({ lastAttemptAt: now, doneAt: error === null ? now : null, lastError: error })
+    .set({ lastAttemptAt: now, doneAt: finished ? now : null, lastError: error })
     .where(
       and(
         eq(matchBackfillAccounts.teamId, teamId),

@@ -1,6 +1,7 @@
 import type { createDb, Db } from '../db/index.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
+import type { RiotError } from '../riot/mappers.ts'
 import {
   loadBackfill,
   pendingBackfillAccounts,
@@ -8,6 +9,7 @@ import {
   teamsWithRunningBackfill,
 } from './match-backfill-store.ts'
 import { syncAccount } from './match-sync.ts'
+import { isAccountFailure } from './match-sync-state.ts'
 import { withMatchSyncLock } from './match-sync-tick.ts'
 
 /**
@@ -70,6 +72,23 @@ export type RunBackfillResult =
       /** True only when every account of the request is finished. */
       complete: boolean
     }
+
+/**
+ * Whether a failed walk should keep the account queued (§4.5).
+ *
+ * The hourly loop can leave an account queued for weeks, because its retry is free when the account
+ * is not due (`isDue`). A backfill has no such filter, so a permanently broken account would be
+ * asked again **every minute, forever** — spending a request each time and keeping the run
+ * `running`, which keeps the page polling and the captain's buttons hidden.
+ *
+ * So the distinction is the one `account_sync` already makes, reused rather than restated: a puuid
+ * Riot will not list or cannot decrypt is about **that account** — `bad_request` is the real case
+ * (`400 Bad Request - Exception decrypting <puuid>`, observed 2026-11-29) — and is never retried;
+ * a rate limit, a dead key or an outage is about **us**, and next minute may be fine.
+ */
+export function backfillRetryable(error: RiotError): boolean {
+  return !isAccountFailure(error)
+}
 
 /**
  * Drains as much of the run as `maxChunks` allows, **releasing the lock between chunks**.
@@ -215,10 +234,14 @@ async function chunk({
       // a 429 is about the key, not the account, so the account is not blamed — it just stays
       // pending, and `lastError` says the walk met something
       error: walk.error?.kind ?? null,
+      // a refusal that belongs to the account ends its walk for good (see `backfillRetryable`);
+      // anything else is about us and leaves it queued for the next chunk
+      finished: walk.error === null || !backfillRetryable(walk.error),
       now,
     })
 
-    if (walk.error) {
+    // a rate limit or an outage: stop the chunk, the next one resumes where this one stopped
+    if (walk.error !== null && backfillRetryable(walk.error)) {
       return { ran: true, accounts: finished, requests, created, complete: false }
     }
 

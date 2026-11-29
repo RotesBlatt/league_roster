@@ -316,7 +316,9 @@ describe('drainBackfills', () => {
     const broken = await seedQueued(1)
     const healthy = await seedQueued(1)
 
-    // a platform the client does not know: refused before any request is made
+    // a platform the client does not know: refused before any request is made. That is a
+    // `bad_request`, i.e. the account is written off (see `backfillRetryable`) rather than left
+    // pending — either way it must not stop the other team from being served.
     await ctx.db
       .update(riotAccounts)
       .set({ platform: 'xx9' })
@@ -324,11 +326,17 @@ describe('drainBackfills', () => {
 
     const result = await drain(fakeRiot(['EUW1_777']))
 
-    expect(result).toMatchObject({ teams: 2, complete: 1 })
-    // the broken team is still owed its walk, and says why
-    expect(await pending(broken.teamId)).toHaveLength(1)
-    // the healthy team does not pay for it
+    // both runs are over: the broken one with an error on its account, the healthy one with games
+    expect(result).toMatchObject({ teams: 2, complete: 2 })
     expect(await pending(healthy.teamId)).toHaveLength(0)
+
+    const rows = await ctx.db
+      .select({ lastError: matchBackfillAccounts.lastError })
+      .from(matchBackfillAccounts)
+      .where(eq(matchBackfillAccounts.teamId, broken.teamId))
+
+    // the failure is recorded, not swallowed: that is the difference from "this team has no history"
+    expect(rows.some((row) => row.lastError === 'bad_request')).toBe(true)
   })
 
   test('nothing queued is a normal, empty drain', async () => {
@@ -351,3 +359,51 @@ const drain = (
     bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
     ...overrides,
   })
+
+/**
+ * An account Riot will never serve (match-history.md §4.5).
+ *
+ * Observed for real on 2026-11-29: a stored puuid Riot answered with
+ * `400 Bad Request - Exception decrypting <puuid>`. The account is permanently broken, and before
+ * this rule the run retried it **every minute forever** — a request per retry, the run never
+ * `done`, the page polling every 3 s, and the captain's buttons never coming back.
+ *
+ * A permanent refusal therefore **finishes** the account (keeping `lastError`, so it is visible) and
+ * lets the run end. That is the difference between "this account has no history" and "this backfill
+ * is still working".
+ */
+describe('runBackfill — an account Riot will never serve', () => {
+  test('is finished with its error kept, so the run ends instead of retrying forever', async () => {
+    const { teamId } = await seedQueued(2)
+
+    // a platform the client refuses as `bad_request` without spending a request — the same kind
+    // Riot returns for an undecryptable puuid
+    const [broken] = await ctx.db.select({ id: riotAccounts.id }).from(riotAccounts).limit(1)
+    await ctx.db
+      .update(riotAccounts)
+      .set({ platform: 'xx9' })
+      .where(eq(riotAccounts.id, broken?.id ?? ''))
+
+    const result = await run(teamId, fakeRiot(['EUW1_777']))
+
+    // both accounts are finished: one walked, one written off — the run is over, which is the point
+    expect(result).toMatchObject({ ran: true, accounts: 2, complete: true })
+    expect((await loadBackfill(ctx.db, teamId))?.progress.status).toBe('done')
+
+    const rows = await ctx.db
+      .select({ doneAt: matchBackfillAccounts.doneAt, lastError: matchBackfillAccounts.lastError })
+      .from(matchBackfillAccounts)
+      .where(eq(matchBackfillAccounts.teamId, teamId))
+
+    const writtenOff = rows.find((row) => row.lastError === 'bad_request')
+    expect(writtenOff?.doneAt).not.toBeNull()
+  })
+
+  test('a transient failure still leaves the account pending', async () => {
+    const { teamId } = await seedQueued(1)
+    const riot = fakeRiot([], { matchIds: { status: 429, retryAfter: '2' } })
+
+    expect(await run(teamId, riot)).toMatchObject({ ran: true, accounts: 0, complete: false })
+    expect(await pending(teamId)).toHaveLength(1)
+  })
+})
