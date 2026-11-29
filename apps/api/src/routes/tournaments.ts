@@ -26,9 +26,10 @@ export type TournamentRouteDeps = {
 /**
  * A team's tournament codes (match-history.md §4.7).
  *
- * **Captain-only for the write**, unlike manual match entry: a code decides how every game on it is
- * labelled, and one member pasting the wrong code turns a whole scrim block into "Tournament" in
- * everyone's stats. Reading is open to members, because "which codes are we polling?" is not a secret.
+ * **Any member may record a code**, exactly like entering a match by hand (§10.14): the teammate who
+ * knows the code is the one who wants those games to exist, and a captain-only form is a form that
+ * does not get filled in. Reading is open to members too — "which codes are we polling?" is not a
+ * secret.
  *
  * The shape is validated here only as far as *string vs not*; `createTournamentFromCode` owns the
  * semantics (which kinds exist, which platforms exist, whether the code is blank) and reports one
@@ -118,7 +119,7 @@ export function createTournamentRoutes(
         })
       },
       {
-        teamCaptain: true,
+        teamMember: true,
         body: t.Object({
           code: t.String(),
           // the three words a code block can be; the lib still guards the value, because a

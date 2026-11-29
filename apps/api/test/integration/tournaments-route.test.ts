@@ -19,9 +19,9 @@ import {
  * exist, what a blank code is, what "Riot cannot be asked" means) lives in `createTournamentFromCode`
  * and is tested there.
  *
- * The one asymmetry worth noting: **reading is a member right, writing is a captain's.** Recording a
- * code decides how every game on it is labelled for everybody, while "which codes are we polling?"
- * is not a secret.
+ * **Recording a code is a member right**, like entering a match by hand (§10.14): the teammate who
+ * knows the code is the one who wants those games to exist, and a captain-only form is a form that
+ * does not get filled in at 23:30.
  */
 
 let ctx: TestContext
@@ -107,12 +107,14 @@ describe('POST /tournaments — the guard', () => {
     expect((await post(fixture.slug, fixture.outsiderCookie)).status).toBe(404)
   })
 
-  test('a member who is not a captain gets 403 — a code labels everyone’s games', async () => {
+  test('any member may record one, not only a captain (§10.14, decided 2026-11-29)', async () => {
     const fixture = await seed()
     server = app()
     call = server.call
 
-    expect((await post(fixture.slug, fixture.memberCookie)).status).toBe(403)
+    // the same rule as entering a match by hand: the teammate who knows the code is the one who
+    // wants the games to exist, and a captain-only form is a form that does not get filled in
+    expect((await post(fixture.slug, fixture.memberCookie)).status).toBe(201)
   })
 
   test('a captain may record one', async () => {
