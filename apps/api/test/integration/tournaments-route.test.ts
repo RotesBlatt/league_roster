@@ -39,17 +39,19 @@ type Fixture = {
 
 async function seed(): Promise<Fixture> {
   const captain = await createUser(ctx)
-  const teamId = await seedTeam(ctx, { createdBy: captain })
+  // an explicit slug: `teams.findFirst()` would hand a second `seed()` the *first* team, and a test
+  // that means to use two teams would silently use one
+  const slug = `team-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`
+  const teamId = await seedTeam(ctx, { createdBy: captain, slug })
   await addMembership(ctx, { teamId, userId: captain, role: 'captain' })
 
   const member = await createUser(ctx)
   await addMembership(ctx, { teamId, userId: member })
 
   const outsider = await createUser(ctx)
-  const team = await ctx.db.query.teams.findFirst()
 
   return {
-    slug: team?.slug ?? '',
+    slug,
     captainCookie: await createSessionCookie(ctx, captain),
     memberCookie: await createSessionCookie(ctx, member),
     outsiderCookie: await createSessionCookie(ctx, outsider),
@@ -215,5 +217,63 @@ describe('GET /tournaments — what members see', () => {
     }
 
     expect(body.tournaments).toEqual([])
+  })
+})
+
+/** Removing a recorded code (§4.7) — the undo for a paste that was wrong. */
+describe('DELETE /tournaments/codes/:code', () => {
+  const remove = (slug: string, cookie: string, code: string) =>
+    call(`/api/teams/${slug}/tournaments/codes/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+      cookie,
+    })
+
+  test('anonymous gets 401 and a non-member gets 404', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    expect((await remove(fixture.slug, '', CODE)).status).toBe(401)
+    expect((await remove(fixture.slug, fixture.outsiderCookie, CODE)).status).toBe(404)
+  })
+
+  test('a member may remove one, and the list is empty afterwards', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    await post(fixture.slug, fixture.memberCookie)
+    const response = await remove(fixture.slug, fixture.memberCookie, CODE)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ unlinkedGames: 0, removedTournament: true })
+
+    const body = (await (await get(fixture.slug, fixture.memberCookie)).json()) as {
+      tournaments: unknown[]
+    }
+    expect(body.tournaments).toEqual([])
+  })
+
+  test('another team’s code is 404 — removal cannot cross the tenant', async () => {
+    const mine = await seed()
+    const theirs = await seed()
+    server = app()
+    call = server.call
+
+    await post(theirs.slug, theirs.captainCookie, { code: 'EUW1-THEIRS' })
+
+    expect((await remove(mine.slug, mine.memberCookie, 'EUW1-THEIRS')).status).toBe(404)
+    const body = (await (await get(theirs.slug, theirs.memberCookie)).json()) as {
+      tournaments: { codes: { code: string }[] }[]
+    }
+    expect(body.tournaments[0]?.codes).toHaveLength(1)
+  })
+
+  test('an unknown code is 404', async () => {
+    const fixture = await seed()
+    server = app()
+    call = server.call
+
+    expect((await remove(fixture.slug, fixture.memberCookie, 'nope')).status).toBe(404)
   })
 })

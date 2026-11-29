@@ -1,5 +1,5 @@
 import { isPlatform, type Platform, TOURNAMENT_KINDS, type TournamentKind } from '@lol/shared'
-import { and, eq } from 'drizzle-orm'
+import { and, count, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { matches, tournamentCodes, tournamentGames, tournaments } from '../db/schema.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
@@ -249,4 +249,75 @@ export async function createTournamentFromCode({
   }
 
   return { ok: true, tournamentId, code, verified }
+}
+
+export type DeleteTournamentCodeInput = {
+  db: Db
+  /** The team whose page this is — the guard resolved it, never the body. */
+  teamId: string
+  code: string
+}
+
+export type DeleteTournamentCodeResult =
+  | {
+      ok: true
+      /** Games that lose their tournament label — they stay, they just become `classifyQueue` again. */
+      unlinkedGames: number
+      /** True when that was the tournament's last code, so the shell went with it. */
+      removedTournament: boolean
+    }
+  | { ok: false; message: string }
+
+/**
+ * Removes one recorded code (match-history.md §4.7).
+ *
+ * Codes get pasted wrong, and a wrong label corrupts the whole team's stats — so this is the undo.
+ * Three things it deliberately does **not** do:
+ *
+ * - **it does not delete games.** A `match` belongs to Riot (§5.2); the link is our bookkeeping, so
+ *   the game simply falls back to its own queue id and stops being called "Tournament";
+ * - **it does not touch other codes' links.** A series can span several codes, and each game is
+ *   linked *by* the code that produced it, so one deletion cannot unlink another's games;
+ * - **it does not leave an empty shell.** The tournament goes when its last code does, or the list
+ *   accumulates rows nobody can use.
+ *
+ * The team predicate is on the **tournament**, not the code: `tournament_code` has no `teamId`, and a
+ * code belonging to another team must be indistinguishable from one that does not exist.
+ */
+export async function deleteTournamentCode({
+  db,
+  teamId,
+  code,
+}: DeleteTournamentCodeInput): Promise<DeleteTournamentCodeResult> {
+  const [found] = await db
+    .select({ tournamentId: tournamentCodes.tournamentId })
+    .from(tournamentCodes)
+    .innerJoin(tournaments, eq(tournaments.id, tournamentCodes.tournamentId))
+    .where(and(eq(tournamentCodes.code, code), eq(tournaments.teamId, teamId)))
+    .limit(1)
+
+  if (found === undefined) return { ok: false, message: 'No such code' }
+
+  const [linked] = await db
+    .select({ value: count() })
+    .from(tournamentGames)
+    .where(eq(tournamentGames.tournamentCode, code))
+
+  const removedTournament = await db.transaction(async (tx) => {
+    // the links go with the code: `tournament_game.tournamentCode` cascades (§4.7's PK is the pair,
+    // but the code is what produced the membership)
+    await tx.delete(tournamentCodes).where(eq(tournamentCodes.code, code))
+
+    const [left] = await tx
+      .select({ value: count() })
+      .from(tournamentCodes)
+      .where(eq(tournamentCodes.tournamentId, found.tournamentId))
+
+    if ((left?.value ?? 0) > 0) return false
+
+    await tx.delete(tournaments).where(eq(tournaments.id, found.tournamentId))
+    return true
+  })
+
+  return { ok: true, unlinkedGames: Number(linked?.value ?? 0), removedTournament }
 }
