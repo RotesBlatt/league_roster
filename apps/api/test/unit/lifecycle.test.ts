@@ -103,6 +103,8 @@ describe('match.sync event', () => {
     known: 14,
     onSkipList: 1,
     missing: 0,
+    // non-zero means a payload shape we did not predict was skipped rather than crashing us (B4)
+    unstoreable: 2,
     requests: 22,
     error: null,
   }
@@ -119,6 +121,7 @@ describe('match.sync event', () => {
       requests: 22,
       created: 9,
       known: 14,
+      unstoreable: 2,
     })
   })
 

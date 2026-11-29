@@ -42,3 +42,28 @@ function constraintName(candidate: ErrorLike): string | undefined {
 export function uniqueViolation(error: unknown): string | null {
   return findInChain(error, constraintName) ?? null
 }
+
+/**
+ * SQLSTATE class **23**: integrity constraint violation — `23505` unique, `23514` check, `23502` not
+ * null, `23503` foreign key. Together they mean one thing: *the row does not fit the schema*.
+ */
+const INTEGRITY_CLASS = '23'
+
+const sqlState = (candidate: ErrorLike): string | undefined =>
+  typeof candidate.code === 'string' ? candidate.code : undefined
+
+/**
+ * Whether this failure says "the data does not fit" rather than "the database is unavailable"
+ * (match-history.md §6, B4).
+ *
+ * The distinction decides whether a game is skipped or the walk stops. A payload Riot sent that our
+ * columns cannot hold is that game's problem — record it and carry on. A dropped connection or a
+ * cancelled query is ours: skipping on those would quietly lose every game until someone noticed.
+ *
+ * Same `cause`-chain walk as `uniqueViolation`, because drizzle wraps driver errors and the code
+ * lives two hops down.
+ */
+export function isIntegrityViolation(error: unknown): boolean {
+  const code = findInChain(error, sqlState)
+  return code !== undefined && code.startsWith(INTEGRITY_CLASS)
+}

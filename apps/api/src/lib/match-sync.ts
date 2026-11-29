@@ -4,6 +4,7 @@ import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
 import { recordSkippedMatches, wasSkipped } from './match-skip.ts'
+import { isIntegrityViolation } from './pg-errors.ts'
 import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
 
 /**
@@ -103,6 +104,11 @@ export type SyncAccountResult = {
   requests: number
   /** 404s — the caller records these and never asks again; the retry would be the bug (§4.3). */
   missing: string[]
+  /**
+   * Games Riot sent that our schema could not hold (a constraint we did not predict). Recorded as
+   * skips, because one such payload must never be able to end the process (B4).
+   */
+  unstoreable: number
   /** True when the walk stopped before the window was exhausted. */
   partial: boolean
   /** Set when Riot refused mid-walk: the caller should stop the cycle (§4.2). */
@@ -149,6 +155,7 @@ export async function syncAccount({
     ignored: 0,
     requests: 0,
     missing: [],
+    unstoreable: 0,
     partial: false,
     error: null,
   }
@@ -223,7 +230,27 @@ export async function syncAccount({
       }
 
       result.fetched += 1
-      const stored = await storeRiotMatch(db, detail.match, { now })
+
+      let stored: Awaited<ReturnType<typeof storeRiotMatch>>
+      try {
+        stored = await storeRiotMatch(db, detail.match, { now })
+      } catch (error) {
+        /**
+         * **A payload that does not fit our schema is that game's problem, not the process's** (B4).
+         *
+         * Uncaught, this reached `unhandledRejection` → `process.exit(1)`, and because the game was
+         * never recorded the next cycle fetched it again: an outage that repeats every minute.
+         *
+         * Only **integrity** failures are swallowed. A lost connection or a cancelled query is ours,
+         * and skipping on those would silently discard every game until somebody noticed — so it is
+         * rethrown into the per-account error handling that already exists.
+         */
+        if (!isIntegrityViolation(error)) throw error
+
+        result.unstoreable += 1
+        await recordSkippedMatches(db, { ids: [matchId], reason: 'unstoreable', now })
+        continue
+      }
 
       // a game we chose not to keep (not the Rift, §6) is still a game we must not keep asking
       // about: recorded exactly like a 404, so the next walk spends no detail call on it (§4.3)

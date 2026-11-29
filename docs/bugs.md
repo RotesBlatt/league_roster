@@ -79,6 +79,12 @@ one-time stamp that nothing re-checks. There is no re-verify path at all, so the
 
 ### B4 — a broken import kills the dev server, permanently and silently
 
+**Status note (2026-11-29).** One instance of this class is fixed: an **integrity** failure while
+storing a fetched game no longer escapes — it is recorded as a skip and the walk carries on
+(`syncAccount` + `isIntegrityViolation`, covered by `test/integration/match-unstoreable.test.ts`,
+with a non-zero `unstoreable` count in the `match.sync` log line). **This entry stays open** because
+the repro below is a *different* trigger and still fails exactly as described.
+
 **Repro.** With `bun run dev` running, save a module that imports a name that is not exported where
 the `import` says (first seen: `isAccountFailure` imported from `match-sync-tick.ts`; it is exported
 by `match-sync-state.ts`).

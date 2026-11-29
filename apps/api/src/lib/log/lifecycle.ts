@@ -66,6 +66,8 @@ export type MatchSyncSummary =
       known: number
       onSkipList: number
       missing: number
+      /** Games skipped because our schema could not hold them (B4) — 0 in the normal case. */
+      unstoreable: number
       requests: number
       error: RiotError | null
     }
@@ -85,6 +87,7 @@ export function logMatchSync(logger: Logger, summary: MatchSyncSummary): void {
     known: summary.known,
     onSkipList: summary.onSkipList,
     missing: summary.missing,
+    unstoreable: summary.unstoreable,
     stoppedBy: summary.error?.kind ?? null,
   }
 

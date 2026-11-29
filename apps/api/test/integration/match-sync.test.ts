@@ -135,6 +135,7 @@ describe('syncAccount — the first walk', () => {
       ignored: 0,
       requests: 3,
       missing: [],
+      unstoreable: 0,
       partial: false,
       error: null,
     })
@@ -162,6 +163,7 @@ describe('syncAccount — the second walk costs nothing', () => {
       ignored: 0,
       requests: 1,
       missing: [],
+      unstoreable: 0,
       partial: false,
       error: null,
     })

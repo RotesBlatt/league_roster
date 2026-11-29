@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { uniqueViolation } from '../../src/lib/pg-errors.ts'
+import { isIntegrityViolation, uniqueViolation } from '../../src/lib/pg-errors.ts'
 
 /**
  * The one behaviour that matters: a unique violation must be recognisable **through** drizzle's
@@ -42,5 +42,44 @@ describe('uniqueViolation', () => {
     a.cause = b
 
     expect(uniqueViolation(a)).toBeNull()
+  })
+})
+
+/**
+ * "Is this our fault, or the payload's?" (match-history.md §6, B4)
+ *
+ * A game Riot sends that our schema cannot hold is a **data** problem: it should be skipped and
+ * recorded, and the walk must carry on. A dropped connection is a different thing entirely —
+ * skipping every game because the database blinked would quietly lose a year of history.
+ *
+ * SQLSTATE class 23 is "integrity constraint violation" (23 505 unique, 23 514 check, 23 502 not
+ * null, 23 503 foreign key), which is exactly the bucket "the row does not fit the schema".
+ */
+describe('isIntegrityViolation', () => {
+  test('the constraint families we actually hit are recognised', () => {
+    for (const code of ['23514', '23505', '23502', '23503']) {
+      expect(isIntegrityViolation({ code })).toBe(true)
+    }
+  })
+
+  test('it reads through drizzle wrapping, like every other pg error here', () => {
+    const wrapped = new Error('Failed query: insert into match_participant ...', {
+      cause: { code: '23514', constraint_name: 'match_participant_slot_check' },
+    })
+
+    expect(isIntegrityViolation(wrapped)).toBe(true)
+  })
+
+  test('a connection or timeout error is NOT swallowed — it must still stop the walk', () => {
+    // 08006 connection_failure, 57014 query_canceled, and a plain socket error
+    for (const error of [{ code: '08006' }, { code: '57014' }, new Error('socket closed')]) {
+      expect(isIntegrityViolation(error)).toBe(false)
+    }
+  })
+
+  test('is not fooled by junk', () => {
+    for (const error of [null, undefined, 'boom', 42, { code: 23514 }]) {
+      expect(isIntegrityViolation(error)).toBe(false)
+    }
   })
 })
