@@ -87,7 +87,7 @@ const sync = (riot: FakeRiotClient, puuid: string) =>
     db: ctx.db,
     riot,
     bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
-    account: { puuid, platform: 'euw1' as Platform },
+    account: { riotAccountId: 'riot-account-1', puuid, platform: 'euw1' as Platform },
     since: null,
   })
 

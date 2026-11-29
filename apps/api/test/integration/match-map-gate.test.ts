@@ -101,7 +101,7 @@ const sync = (riot: FakeRiotClient, puuid: string) =>
     db: ctx.db,
     riot,
     bucket: bucket(),
-    account: { puuid, platform: 'euw1' as Platform },
+    account: { riotAccountId: 'riot-account-1', puuid, platform: 'euw1' as Platform },
     since: null,
   })
 

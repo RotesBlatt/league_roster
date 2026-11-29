@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
-import { matches, matchParticipants, matchSkips } from '../../src/db/schema.ts'
+import { eq } from 'drizzle-orm'
+import { matches, matchParticipants, matchSkips, riotAccounts } from '../../src/db/schema.ts'
 import { recordSkippedMatches } from '../../src/lib/match-skip.ts'
 import { syncAccount } from '../../src/lib/match-sync.ts'
 import { createTokenBucket, type TokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
-import { createTestContext, type TestContext } from './helpers.ts'
+import { createTestContext, createUser, type TestContext } from './helpers.ts'
 
 /**
  * `syncAccount` — one account's window, walked (match-history.md §4.3, §4.4).
@@ -56,7 +57,11 @@ const PAYLOAD = (matchId: string) => ({
   },
 })
 
-const account = (puuid = 'puuid-1') => ({ puuid, platform: 'euw1' as Platform })
+const account = (puuid = 'puuid-1') => ({
+  riotAccountId: 'riot-account-1',
+  puuid,
+  platform: 'euw1' as Platform,
+})
 
 /** Every request the fake saw, split into the two kinds the budget counts. */
 const detailCalls = (riot: FakeRiotClient) =>
@@ -145,6 +150,51 @@ describe('syncAccount — the first walk', () => {
 
     expect(await ctx.db.select().from(matches)).toHaveLength(2)
     expect(await ctx.db.select().from(matchParticipants)).toHaveLength(20)
+  })
+})
+
+describe('syncAccount — a puuid Riot refuses (B3)', () => {
+  test('re-resolves the Riot ID and retries the page instead of giving up', async () => {
+    const userId = await createUser(ctx)
+    const [row] = await ctx.db
+      .insert(riotAccounts)
+      .values({
+        id: crypto.randomUUID(),
+        userId,
+        gameName: 'RotesBlatt',
+        tagLine: '401',
+        platform: 'euw1',
+        puuid: 'puuid-stale',
+        createdAt: new Date(START_MS),
+      })
+      .returning({ id: riotAccounts.id })
+
+    const riot = createFakeRiotClient({
+      // the Riot ID still resolves, to a *different* puuid — the B3 case
+      account: 'echo',
+      matchIds: (url) => (url.includes('puuid-stale') ? { status: 400 } : { body: ['EUW1_1'] }),
+      match: { body: PAYLOAD('EUW1_1') },
+    })
+
+    const { result } = await walk(riot, {
+      account: { riotAccountId: row!.id, puuid: 'puuid-stale', platform: 'euw1' as Platform },
+    })
+
+    expect(result.error).toBeNull()
+    expect(result.created).toBe(1)
+
+    // the stored identity is repaired, not written off
+    const [repaired] = await ctx.db
+      .select({ puuid: riotAccounts.puuid })
+      .from(riotAccounts)
+      .where(eq(riotAccounts.id, row!.id))
+    expect(repaired?.puuid).toBe('puuid-RotesBlatt-401')
+
+    // one refused list call, one lookup, one healed list call (summoner/league also say "by-puuid\")
+    expect(
+      riot.calls.filter((url) => url.includes('/lol/match/v5/matches/by-puuid/')),
+    ).toHaveLength(2)
+    expect(riot.calls.some((url) => url.includes('/riot/account/v1/'))).toBe(true)
   })
 })
 

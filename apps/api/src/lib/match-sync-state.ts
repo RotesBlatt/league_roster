@@ -197,6 +197,19 @@ export function isAccountFailure(error: RiotError): boolean {
 }
 
 /**
+ * Is this failure a **stale identity** we can repair, or a broken account?
+ *
+ * Riot answers `400 Bad Request - Exception decrypting <puuid>` when the puuid we hold no longer
+ * belongs to this shard (B3, observed 2026-11-29 on six accounts at once). The Riot ID still
+ * resolves — to a *different* puuid — so the walk may re-resolve it once and carry on, instead of
+ * writing the account off. `not_found` is deliberately excluded: a puuid Riot will not list at all
+ * is not something a lookup by label can repair.
+ */
+export function isStalePuuid(error: RiotError): boolean {
+  return error.kind === 'bad_request'
+}
+
+/**
  * What one walk leaves behind.
  *
  * - **Attempted is recorded either way.** A cycle that spent its budget and failed must not look

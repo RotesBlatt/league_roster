@@ -509,7 +509,7 @@ describe('runBackfill — twenty means twenty Rift games', () => {
       db: ctx.db,
       riot,
       bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
-      account: { puuid: 'puuid-1', platform: 'euw1' as Platform },
+      account: { riotAccountId: 'riot-account-1', puuid: 'puuid-1', platform: 'euw1' as Platform },
       since: null,
       pageSize: 10,
       maxPages: 5,

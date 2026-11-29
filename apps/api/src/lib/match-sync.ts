@@ -1,9 +1,12 @@
 import type { Platform } from '@lol/shared'
+import { eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
+import { riotAccounts } from '../db/schema.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
 import { recordSkippedMatches, wasSkipped } from './match-skip.ts'
+import { isStalePuuid } from './match-sync-state.ts'
 import { isIntegrityViolation } from './pg-errors.ts'
 import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
 
@@ -57,7 +60,7 @@ export type SyncAccountInput = {
   db: Db
   riot: RiotClient
   bucket: TokenBucket
-  account: { puuid: string; platform: Platform }
+  account: { riotAccountId: string; puuid: string; platform: Platform }
   /**
    * The account's cursor: only games from here on. `null` on a first sync, which means "from now
    * on" — never "from the epoch", because that would ask for a player's whole history (§4.5).
@@ -166,11 +169,16 @@ export async function syncAccount({
   const kept = () => result.known + result.created
   const reachedGoal = () => goal !== undefined && kept() >= goal
 
-  for (let page = 0; page < maxPages; page += 1) {
-    result.requests += 1
-    const listed = await budgeted(bucket, sleep, () =>
+  let puuid = account.puuid
+
+  /**
+   * One list page. A function because the page is asked **twice** in the stale-puuid case: once with
+   * the puuid the row held, once with the one Riot resolved for the same label.
+   */
+  const listPage = (page: number) =>
+    budgeted(bucket, sleep, () =>
       riot.getMatchIds({
-        puuid: account.puuid,
+        puuid,
         platform: account.platform,
         // no `queue` filter: Riot is known to return nothing for a queue the game exists in, so we
         // classify locally instead of trusting the filter (§4.3)
@@ -179,6 +187,38 @@ export async function syncAccount({
         startTime,
       }),
     )
+
+  // Once per walk, not once per page: a heal that does not fix the puuid must not become a loop.
+  let askedRiotToReResolve = false
+
+  for (let page = 0; page < maxPages; page += 1) {
+    result.requests += 1
+    let listed = await listPage(page)
+
+    /**
+     * **A `bad_request` here is a stale identity, not a dead account** (B3). Riot's "Exception
+     * decrypting <puuid>" means the puuid we hold belongs to no shard it can read, while the label
+     * in the row still resolves — to a different puuid. Try that once, write it back, and ask again;
+     * everything downstream (the probes, the skip list, the budget) is unchanged.
+     */
+    if (!listed.ok && !askedRiotToReResolve && isStalePuuid(listed.error)) {
+      askedRiotToReResolve = true
+      // the lookup costs a request, and an honest budget counts it
+      result.requests += 1
+      const healed = await reResolveStalePuuid({
+        db,
+        riot,
+        bucket,
+        sleep,
+        riotAccountId: account.riotAccountId,
+      })
+
+      if (healed !== null) {
+        puuid = healed
+        result.requests += 1
+        listed = await listPage(page)
+      }
+    }
 
     if (!listed.ok) {
       // the cursor is untouched: the next tick asks again from the same place
@@ -274,4 +314,55 @@ export async function syncAccount({
   // we ran out of pages before we ran out of window
   result.partial = true
   return result
+}
+
+/**
+ * Ask the account endpoint what the current puuid is for the label we stored (B3).
+ *
+ * The row keeps `gameName#tagLine` — the thing a human would re-add — so a puuid Riot refuses to
+ * decrypt can be repaired without asking anybody: a shard transfer or a re-registration mints a new
+ * puuid for the same Riot ID. Returns `null` when the label no longer resolves, or resolves to the
+ * puuid we already hold; in both cases the walk's original `bad_request` is the honest answer.
+ */
+async function reResolveStalePuuid({
+  db,
+  riot,
+  bucket,
+  sleep,
+  riotAccountId,
+}: {
+  db: Db
+  riot: RiotClient
+  bucket: TokenBucket
+  sleep: (ms: number) => Promise<void>
+  riotAccountId: string
+}): Promise<string | null> {
+  const [row] = await db
+    .select({
+      puuid: riotAccounts.puuid,
+      gameName: riotAccounts.gameName,
+      tagLine: riotAccounts.tagLine,
+      platform: riotAccounts.platform,
+    })
+    .from(riotAccounts)
+    .where(eq(riotAccounts.id, riotAccountId))
+
+  if (!row) return null
+
+  const lookup = await budgeted(bucket, sleep, () =>
+    riot.lookupAccount({
+      gameName: row.gameName,
+      tagLine: row.tagLine,
+      platform: row.platform as Platform,
+    }),
+  )
+
+  if (!lookup.ok || lookup.account.puuid === row.puuid) return null
+
+  await db
+    .update(riotAccounts)
+    .set({ puuid: lookup.account.puuid })
+    .where(eq(riotAccounts.id, riotAccountId))
+
+  return lookup.account.puuid
 }

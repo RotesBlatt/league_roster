@@ -3,6 +3,7 @@ import {
   firstSyncFloor,
   isAccountFailure,
   isDue,
+  isStalePuuid,
   retryDelayMs,
   SYNC_INTERVAL_MS,
 } from '../../src/lib/match-sync-state.ts'
@@ -54,6 +55,22 @@ describe('isDue', () => {
 
     expect(isDue(state, new Date(2 * HOUR - 1))).toBe(false)
     expect(isDue(state, new Date(2 * HOUR))).toBe(true)
+  })
+})
+
+describe('isStalePuuid', () => {
+  test('a bad_request is a stale identity we can re-resolve, not a dead account', () => {
+    expect(isStalePuuid({ kind: 'bad_request' })).toBe(true)
+  })
+
+  test('not_found is not repairable by looking the label up again', () => {
+    expect(isStalePuuid({ kind: 'not_found' })).toBe(false)
+  })
+
+  test('our failures are not identity problems at all', () => {
+    expect(isStalePuuid({ kind: 'rate_limited', retryAfterSeconds: null })).toBe(false)
+    expect(isStalePuuid({ kind: 'forbidden' })).toBe(false)
+    expect(isStalePuuid({ kind: 'timeout' })).toBe(false)
   })
 })
 

@@ -124,6 +124,7 @@ export async function runTeamRefresh({
 async function teamAccounts(db: Db, teamId: string) {
   const rows = await db
     .select({
+      riotAccountId: riotAccounts.id,
       puuid: riotAccounts.puuid,
       platform: riotAccounts.platform,
       createdAt: riotAccounts.createdAt,
@@ -142,6 +143,7 @@ async function teamAccounts(db: Db, teamId: string) {
     .orderBy(asc(riotAccounts.createdAt))
 
   return rows.map((row) => ({
+    riotAccountId: row.riotAccountId,
     puuid: row.puuid,
     platform: row.platform as Platform,
     // the same rule the hourly loop uses: a first sync starts at the account's creation, never at

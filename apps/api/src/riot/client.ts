@@ -331,7 +331,7 @@ export type FakeRiotOptions = {
   summoner?: FakeAnswer
   league?: FakeAnswer
   /** The match-v5 list call. Unconfigured answers `[]`: "nothing new" is the honest default. */
-  matchIds?: FakeAnswer
+  matchIds?: FakeAnswer | ((url: string) => FakeAnswer)
   /** One match by id. Unconfigured is 404 — an unknown match genuinely is not found. */
   match?: FakeMatchAnswer
   /** Game ids for a code. Unconfigured is **403**: a key that cannot query codes is the real case. */
@@ -394,7 +394,8 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
       return answer(options.tournamentCode, forbidden)
     }
     if (url.includes('/lol/match/v5/matches/by-puuid/')) {
-      const canned = options.matchIds
+      const canned =
+        typeof options.matchIds === 'function' ? options.matchIds(url) : options.matchIds
       if (canned === undefined) return new Response('[]', { status: 200 })
 
       // A plain list is a real listing, so honour `start`/`count`: Riot paginates, and a fake that

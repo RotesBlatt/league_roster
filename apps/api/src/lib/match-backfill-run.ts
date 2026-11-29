@@ -214,7 +214,11 @@ async function chunk({
       db,
       riot,
       bucket,
-      account: { puuid: account.puuid, platform: account.platform },
+      account: {
+        riotAccountId: account.riotAccountId,
+        puuid: account.puuid,
+        platform: account.platform,
+      },
       // `null`, never a date: a backfill asks for history, not for a window (§4.5)
       since: null,
       // Riot's whole page, so finding twenty Rift games among many ARAM ones costs detail calls
