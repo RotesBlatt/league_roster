@@ -97,7 +97,8 @@ export async function startBackfill(
 
 export type BackfillState = {
   games: number
-  requestedAt: Date
+  /** ISO, not a `Date`: this is what crosses the wire, so the type says so (see `RefreshStateDto`). */
+  requestedAt: string
   /** Spend of the current run. Reset on a top-up, so it never reads as lifetime totals. */
   requestsSpent: number
   /** Rows actually inserted — lower than `accounts × games` whenever members shared a game. */
@@ -123,7 +124,12 @@ export async function loadBackfill(db: Db, teamId: string): Promise<BackfillStat
   const request = rows[0]
   if (!request) return null
 
-  return { ...request, progress: backfillProgress(await accountStates(db, teamId)) }
+  return {
+    ...request,
+    // the route hands this to JSON, which would turn a Date into a string anyway — say it here
+    requestedAt: request.requestedAt.toISOString(),
+    progress: backfillProgress(await accountStates(db, teamId)),
+  }
 }
 
 /** `Db` and a transaction handle both satisfy this — the rules must not care which one runs them. */

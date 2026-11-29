@@ -104,7 +104,7 @@ describe('startBackfill', () => {
 
     expect(state).toMatchObject({
       games: 20,
-      requestedAt: T0,
+      requestedAt: T0.toISOString(),
       requestsSpent: 0,
       gamesStored: 0,
       progress: { status: 'running', accounts: 3, finished: 0, accountsRemaining: 3 },
@@ -151,7 +151,7 @@ describe('startBackfill', () => {
     expect(state).toMatchObject({
       // the amount the running walk was started with, not the amount this click asked for
       games: 20,
-      requestedAt: T0,
+      requestedAt: T0.toISOString(),
       progress: { accounts: 2 },
     })
   })
@@ -187,7 +187,7 @@ describe('startBackfill', () => {
 
     expect(state).toMatchObject({
       games: 100,
-      requestedAt: T1,
+      requestedAt: T1.toISOString(),
       // counters belong to the run that spent them; a new run starts at zero
       requestsSpent: 0,
       gamesStored: 0,
