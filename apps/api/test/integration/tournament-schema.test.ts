@@ -84,6 +84,40 @@ describe('tournament', () => {
     const id = await seedTournament()
     expect(id).toBeTruthy()
   })
+
+  test('a code the league handed out has no Riot ids — and is still storable (§10.12)', async () => {
+    // the useful half of §4.7 is *ingesting* somebody else's code: we never created its provider or
+    // tournament, so those columns must be allowed to be empty
+    const insert = (providerId: number | null) =>
+      db.execute(sql`
+        insert into "tournament" (id, "teamId", "providerId", "riotTournamentId", name, "platformId", kind, "createdAt")
+        values (${crypto.randomUUID()}, ${teamId}, ${providerId}, ${providerId}, 'League code', 'euw1', 'tournament', now())
+      `)
+
+    await insert(null)
+    await insert(null)
+
+    const rows = await db.execute(
+      sql`select 1 from "tournament" where "providerId" is null and "teamId" = ${teamId}`,
+    )
+    // two unknown tournaments coexist: a partial unique index must not collapse NULLs together
+    expect(rows.length).toBe(2)
+  })
+
+  test('(providerId, riotTournamentId) still identifies a tournament *we* minted', async () => {
+    const tournamentId = await seedTournament()
+    const providerId = seeded
+
+    const error = await db
+      .execute(sql`
+        insert into "tournament" (id, "teamId", "providerId", "riotTournamentId", name, "platformId", kind, "createdAt")
+        values (${crypto.randomUUID()}, ${teamId}, ${providerId}, ${providerId}, 'dupe', 'euw1', 'scrim', now())
+      `)
+      .catch((caught: unknown) => caught)
+
+    expect(tournamentId).toBeTruthy()
+    expect(pgCode(error)).toBe('23505')
+  })
 })
 
 describe('tournament_code', () => {

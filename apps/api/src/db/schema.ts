@@ -788,8 +788,11 @@ export const matchSkips = pgTable('match_skip', {
  * **Only `platformId` is stored**, not a region as well: tournament-v5 is platform-routed (`euw1`),
  * and the region is derived everywhere else (riot-api.md §2). Storing both invites the two to drift.
  *
- * `(providerId, riotTournamentId)` is unique because that pair is Riot's identity of a tournament —
- * the same guard `UNIQUE ("riotMatchId")` gives a match, and what makes re-ingesting idempotent.
+ * **`providerId`/`riotTournamentId` are nullable, and that is §10.12's point.** The useful half of
+ * this feature is *ingesting* a code the league handed out: we never minted its provider or
+ * tournament, so neither id exists. Where they do exist they identify the tournament, and the unique
+ * index is therefore **partial** — the same shape `riot_account` needed, because NULLs in a plain
+ * unique index would not collide (and two unknown league tournaments must both be storable).
  */
 export const tournaments = pgTable(
   'tournament',
@@ -798,10 +801,10 @@ export const tournaments = pgTable(
     teamId: text('teamId')
       .notNull()
       .references(() => teams.id, { onDelete: 'cascade' }),
-    /** From `POST /lol/tournament/v5/providers` — registered once per platform, then reused. */
-    providerId: integer('providerId').notNull(),
-    /** Riot's tournament id from `POST /tournaments`. */
-    riotTournamentId: integer('riotTournamentId').notNull(),
+    /** From `POST /lol/tournament/v5/providers`; `null` for a code somebody else minted. */
+    providerId: integer('providerId'),
+    /** Riot's tournament id from `POST /tournaments`; likewise `null` for a league code. */
+    riotTournamentId: integer('riotTournamentId'),
     name: text('name').notNull(),
     /** Platform-routed family (`euw1`), the same family summoner-v4 uses. */
     platformId: text('platformId').notNull(),
@@ -811,7 +814,9 @@ export const tournaments = pgTable(
     createdAt: createdAt.notNull(),
   },
   (table) => [
-    unique('tournament_riot_idx').on(table.providerId, table.riotTournamentId),
+    uniqueIndex('tournament_riot_idx')
+      .on(table.providerId, table.riotTournamentId)
+      .where(sql`${table.providerId} is not null and ${table.riotTournamentId} is not null`),
     index('tournament_teamId_idx').on(table.teamId),
     enumCheck('tournament_kind_check', table.kind, TOURNAMENT_KINDS),
   ],
