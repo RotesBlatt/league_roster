@@ -36,6 +36,7 @@ const match = (overrides: Partial<RiotMatch> = {}): RiotMatch => ({
   gameEndAt: new Date(START.getTime() + 1_800_000),
   durationSeconds: 1800,
   queueId: 440,
+  mapId: 11,
   gameType: 'MATCHED_GAME',
   gameVersion: '16.21.1.1',
   participants: Array.from({ length: 10 }, (_, index) => ({
@@ -70,7 +71,7 @@ afterEach(async () => {
 
 describe('storeRiotMatch — one game is one game', () => {
   test('one match row and all ten participants, ours and theirs', async () => {
-    expect(await store()).toEqual({ created: true })
+    expect(await store()).toEqual({ created: true, ignored: null })
 
     const rows = await allMatches()
     expect(rows).toHaveLength(1)
@@ -118,8 +119,8 @@ describe('storeRiotMatch — one game is one game', () => {
   })
 
   test('storing the same game again writes nothing and says so', async () => {
-    expect(await store()).toEqual({ created: true })
-    expect(await store()).toEqual({ created: false })
+    expect(await store()).toEqual({ created: true, ignored: null })
+    expect(await store()).toEqual({ created: false, ignored: null })
 
     expect(await allMatches()).toHaveLength(1)
     expect(await allParticipants()).toHaveLength(10)
@@ -154,7 +155,7 @@ describe('storeRiotMatch — what the sync may not touch', () => {
     })
 
     // the loop runs again over a window containing this match
-    expect(await store()).toEqual({ created: false })
+    expect(await store()).toEqual({ created: false, ignored: null })
 
     const annotations = await ctx.db
       .select()

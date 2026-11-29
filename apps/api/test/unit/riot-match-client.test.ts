@@ -146,6 +146,7 @@ const matchDto = () => ({
     gameDuration: 1800,
     gameId: 7123456789,
     queueId: 440,
+    mapId: 11,
     gameType: 'MATCHED_GAME',
     gameVersion: '16.21.1.1',
     platformId: 'EUW1',
@@ -207,7 +208,7 @@ describe('createRiotClient.getMatch — the detail call', () => {
   })
 
   test('a body that is JSON but not a storable match is unavailable, never a half-row', async () => {
-    const { fetch } = stubFetch(() => json({ info: { queueId: 440 } }))
+    const { fetch } = stubFetch(() => json({ info: { queueId: 440, mapId: 11 } }))
     expect(await client(fetch).getMatch(detail)).toEqual({
       ok: false,
       error: { kind: 'unavailable' },

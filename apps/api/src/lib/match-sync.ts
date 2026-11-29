@@ -81,6 +81,11 @@ export type SyncAccountResult = {
   /** Ids on the skip list — games Riot listed once and never served again (§4.3). */
   skipped: number
   /**
+   * Games fetched and deliberately not kept, because they are not Summoner's Rift (§6). Each one is
+   * written to the skip list, so this counts the *first* meeting, not every walk.
+   */
+  ignored: number
+  /**
    * Requests actually spent: one per list page plus one per detail call (§4.2). The number a cycle
    * logs, and the only honest way to say what the budget cost — `accounts + fetched` is a lower
    * bound, because a paginated account spends more than one list call.
@@ -130,6 +135,7 @@ export async function syncAccount({
     created: 0,
     known: 0,
     skipped: 0,
+    ignored: 0,
     requests: 0,
     missing: [],
     partial: false,
@@ -201,6 +207,15 @@ export async function syncAccount({
 
       result.fetched += 1
       const stored = await storeRiotMatch(db, detail.match, { now })
+
+      // a game we chose not to keep (not the Rift, §6) is still a game we must not keep asking
+      // about: recorded exactly like a 404, so the next walk spends no detail call on it (§4.3)
+      if (stored.ignored !== null) {
+        result.ignored += 1
+        await recordSkippedMatches(db, { ids: [matchId], reason: stored.ignored, now })
+        continue
+      }
+
       if (stored.created) result.created += 1
     }
 

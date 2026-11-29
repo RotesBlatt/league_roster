@@ -39,6 +39,7 @@ const wire = (overrides: Partial<WireMatch> = {}): WireMatch => ({
   gameEndTimestamp: END_MS,
   gameDuration: 1800,
   queueId: 440,
+  mapId: 11,
   gameType: 'MATCHED_GAME',
   gameVersion: '16.21.1.1',
   participants: Array.from({ length: 10 }, (_, index) => participant(index + 1)),

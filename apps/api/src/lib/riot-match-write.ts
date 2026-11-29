@@ -1,3 +1,4 @@
+import { isSummonersRift } from '@lol/shared'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { matches, matchParticipants } from '../db/schema.ts'
@@ -28,6 +29,12 @@ import type { RiotMatch } from '../riot/mappers.ts'
 export type StoreRiotMatchResult = {
   /** `false` means "this game was already stored" — a success, not a failure (§4.4). */
   created: boolean
+  /**
+   * Set when the game was deliberately **not** stored because it is not one we keep (§6), so the
+   * caller can write it down and stop asking. Distinct from `created: false`, which means "we
+   * already have it": one is a decision, the other is a no-op.
+   */
+  ignored: 'not_summoners_rift' | null
 }
 
 /**
@@ -64,6 +71,18 @@ export async function storeRiotMatch(
   match: RiotMatch,
   { now = new Date() }: StoreRiotMatchOptions = {},
 ): Promise<StoreRiotMatchResult> {
+  /**
+   * **Summoner's Rift only** (§6, decided 2026-11-29) — decided *here*, before any insert, and not
+   * left to a constraint to refuse.
+   *
+   * Arena (`mapId: 30`) sends 18 participants with `participantId` up to 18, and
+   * `match_participant.slot` is checked `between 1 and 10`: the insert threw, the throw reached
+   * `unhandledRejection`, and the API died — every minute, because the game was never recorded. A
+   * gate that runs first turns a crash into a decision. The refusal is returned, not thrown, so the
+   * caller can remember it and never pay a detail call for that id again.
+   */
+  if (!isSummonersRift(match.mapId)) return { created: false, ignored: 'not_summoners_rift' }
+
   return db.transaction(async (tx) => {
     const inserted = await tx
       .insert(matches)
@@ -91,7 +110,7 @@ export async function storeRiotMatch(
 
     const matchId = inserted[0]?.id
     // the game (or a concurrent writer's copy of it) is already stored — participants included
-    if (matchId === undefined) return { created: false }
+    if (matchId === undefined) return { created: false, ignored: null }
 
     await tx.insert(matchParticipants).values(
       match.participants.map((participant) => ({
@@ -114,6 +133,6 @@ export async function storeRiotMatch(
       })),
     )
 
-    return { created: true }
+    return { created: true, ignored: null }
   })
 }

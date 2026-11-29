@@ -46,6 +46,7 @@ const PAYLOAD = (matchId: string) => ({
     gameDuration: 1800,
     gameId: Number(matchId.split('_')[1]),
     queueId: 440,
+    mapId: 11,
     gameType: 'MATCHED_GAME',
     gameVersion: '16.21.1.1',
     platformId: 'EUW1',
@@ -75,6 +76,7 @@ const storedMatch = (riotMatchId: string): RiotMatch => ({
   gameEndAt: new Date(START_MS + 1_800_000),
   durationSeconds: 1800,
   queueId: 0,
+  mapId: 11,
   gameType: 'CUSTOM_GAME',
   gameVersion: '16.21.1.1',
   participants: Array.from({ length: 10 }, (_, index) => ({

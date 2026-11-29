@@ -44,6 +44,7 @@ const CUSTOM_GAME: RiotMatch = {
   gameEndAt: new Date(START_MS + 1_800_000),
   durationSeconds: 1800,
   queueId: 0,
+  mapId: 11,
   gameType: 'CUSTOM_GAME',
   gameVersion: '16.21.1.1',
   participants: Array.from({ length: 10 }, (_, index) => ({

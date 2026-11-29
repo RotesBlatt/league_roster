@@ -36,6 +36,7 @@ const PAYLOAD = (matchId: string) => ({
     gameDuration: 1800,
     gameId: Number(matchId.split('_')[1]),
     queueId: 440,
+    mapId: 11,
     gameType: 'MATCHED_GAME',
     gameVersion: '16.21.1.1',
     platformId: 'EUW1',

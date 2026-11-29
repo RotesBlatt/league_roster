@@ -116,6 +116,8 @@ export type WireMatch = {
   gameEndTimestamp: number | null
   gameDuration: number
   queueId: number
+  /** Riot's map: 11 is Summoner's Rift, 12 Howling Abyss, 30 Arena. Decides what we store (§6). */
+  mapId: number
   gameType: string | null
   gameVersion: string | null
   participants: WireParticipant[]
@@ -195,9 +197,12 @@ export function parseMatch(body: unknown): WireMatch | null {
   const { matchId } = metadata
   if (!isText(matchId)) return null
 
-  const { gameStartTimestamp, gameDuration, queueId, participants } = info
+  const { gameStartTimestamp, gameDuration, queueId, mapId, participants } = info
   if (!isWholeNumber(gameStartTimestamp) || !isWholeNumber(gameDuration)) return null
   if (!isWholeNumber(queueId)) return null
+  // required, not defaulted: without the map we cannot answer "is this a game we keep" (§6), and a
+  // guessed 11 would store an Arena game — or a guessed 12 would silently drop a Rift one
+  if (!isWholeNumber(mapId)) return null
   if (!Array.isArray(participants) || participants.length === 0) return null
 
   const parsed = participants.flatMap((entry): WireParticipant[] => {
@@ -214,6 +219,7 @@ export function parseMatch(body: unknown): WireMatch | null {
     gameEndTimestamp: isWholeNumber(info.gameEndTimestamp) ? info.gameEndTimestamp : null,
     gameDuration,
     queueId,
+    mapId,
     gameType: textOrNull(info.gameType),
     gameVersion: textOrNull(info.gameVersion),
     participants: parsed,

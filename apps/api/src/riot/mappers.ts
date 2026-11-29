@@ -95,6 +95,8 @@ export type RiotMatch = {
   /** Always seconds, whichever unit Riot sent — `isRemake` compares against a seconds threshold. */
   durationSeconds: number
   queueId: number
+  /** Riot's map id — 11 is Summoner's Rift. The gate that decides whether this is stored at all (§6). */
+  mapId: number
   gameType: string | null
   gameVersion: string | null
   participants: RiotParticipant[]
@@ -129,6 +131,7 @@ export function toRiotMatch(match: WireMatch): RiotMatch | null {
     gameEndAt: match.gameEndTimestamp === null ? null : new Date(match.gameEndTimestamp),
     durationSeconds: durationSeconds(match),
     queueId: match.queueId,
+    mapId: match.mapId,
     gameType: match.gameType,
     gameVersion: match.gameVersion,
     participants,
