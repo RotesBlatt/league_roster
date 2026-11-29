@@ -4,6 +4,7 @@ import { kindLabel, resultText, resultTone } from '../../lib/matches/games-view.
 import { formatStatsDate, gameLine } from '../../lib/matches/stats-view.ts'
 import { ChampionLabel } from '../champions/ChampionIcon.tsx'
 import { LaneCellView } from './LaneCell.tsx'
+import { NoteCell } from './NoteCell.tsx'
 
 /**
  * One row of a player's game log (match-history.md §9).
@@ -13,7 +14,7 @@ import { LaneCellView } from './LaneCell.tsx'
  * which is the one column a reader looks for first ("who was I against?"). The pure decision lives in
  * `laneCell`; this component is where it is proved to reach the screen.
  */
-export function GameLogRow({ game }: { game: MatchGameDto }) {
+export function GameLogRow({ slug, game }: { slug: string; game: MatchGameDto }) {
   return (
     <Table.Tr>
       <Table.Td>{formatStatsDate(game.gameStartAt)}</Table.Td>
@@ -43,9 +44,7 @@ export function GameLogRow({ game }: { game: MatchGameDto }) {
         </Text>
       </Table.Td>
       <Table.Td>
-        <Text size="xs" c="dimmed">
-          {game.note ?? '–'}
-        </Text>
+        <NoteCell slug={slug} matchId={game.matchId} note={game.note} />
       </Table.Td>
     </Table.Tr>
   )

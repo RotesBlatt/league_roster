@@ -110,7 +110,11 @@ export function PlayerStatsPage() {
                 </Table.Thead>
                 <Table.Tbody>
                   {rows.map((game) => (
-                    <GameLogRow key={`${game.matchId}:${game.championId ?? 'x'}`} game={game} />
+                    <GameLogRow
+                      key={`${game.matchId}:${game.championId ?? 'x'}`}
+                      slug={slug}
+                      game={game}
+                    />
                   ))}
                 </Table.Tbody>
               </Table>

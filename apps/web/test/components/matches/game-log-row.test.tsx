@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { MatchGameDto } from '@lol/api/schema-types'
 import { MantineProvider, Table } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { apiState, installApiMock, resetApiState } from '../../api-mock.ts'
 
 /**
@@ -93,7 +93,7 @@ beforeEach(() => {
 
 describe('GameLogRow', () => {
   test('names the champion the player was against', async () => {
-    ui(<GameLogRow game={game()} />)
+    ui(<GameLogRow slug="team-a" game={game()} />)
 
     // the enemy is shown by champion: we hold no account for them, so there is no name to show
     expect(await screen.findByText('Jax')).toBeDefined()
@@ -102,6 +102,7 @@ describe('GameLogRow', () => {
   test('a game with no entered opponent shows a dash, not an empty cell', async () => {
     ui(
       <GameLogRow
+        slug="team-a"
         game={game({
           lane: { partner: null, laneOpponent: null, opponentPartner: null },
         })}
@@ -116,6 +117,7 @@ describe('GameLogRow', () => {
   test('a teammate partner is named rather than hidden', async () => {
     ui(
       <GameLogRow
+        slug="team-a"
         game={game({
           lane: {
             partner: { puuid: 'p', userId: 'u2', displayName: 'Supp Guy', championId: null },
@@ -127,5 +129,31 @@ describe('GameLogRow', () => {
     )
 
     expect(await screen.findByText('Jax')).toBeDefined()
+  })
+
+  test('the note is editable inline, and saving sends the trimmed note', async () => {
+    apiState.matchNote = { data: { note: 'good draft' }, error: null, status: 200 }
+    ui(<GameLogRow slug="team-a" game={game()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /note/i }))
+
+    const input = await screen.findByRole('textbox', { name: /game note/i })
+    fireEvent.change(input, { target: { value: '  good draft  ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() =>
+      expect(apiState.sentMatchNote).toEqual({ matchId: 'm1', body: { note: 'good draft' } }),
+    )
+  })
+
+  test('Escape abandons an edit without writing', async () => {
+    ui(<GameLogRow slug="team-a" game={game()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /note/i }))
+    const input = await screen.findByRole('textbox', { name: /game note/i })
+    fireEvent.change(input, { target: { value: 'never sent' } })
+    fireEvent.keyDown(input, { key: 'Escape' })
+
+    expect(apiState.sentMatchNote).toBeUndefined()
   })
 })

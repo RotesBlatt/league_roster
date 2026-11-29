@@ -31,6 +31,10 @@ export const apiState: {
   profile: Result
   /** PUT /api/me/profile */
   profileSave: Result
+  /** PATCH /api/teams/:slug/matches/:matchId/annotation */
+  matchNote: Result
+  /** GET /api/teams/:slug/matches */
+  matchGames: Result
   /** GET /api/teams/:slug/roster */
   rosterList: Result
   /** POST /api/teams/:slug/roster */
@@ -91,6 +95,8 @@ export const apiState: {
   /** the bodies handed to the roster writes, for assertions */
   sentRoster: unknown
   sentRosterPatch: unknown
+  /** the match note write, for assertions */
+  sentMatchNote: { matchId: string; body: unknown } | undefined
   /** how often each GET was called, so cache behaviour is observable */
   calls: {
     profileGet: number
@@ -124,6 +130,12 @@ export const apiState: {
   profile: { data: null, error: null, status: 200 },
   profileSave: { data: null, error: null, status: 200 },
   rosterList: { data: [], error: null, status: 200 },
+  matchNote: { data: { note: null }, error: null, status: 200 },
+  matchGames: {
+    data: { games: [], nextCursor: null, scope: 'all' },
+    error: null,
+    status: 200,
+  },
   rosterAdd: { data: { ok: true }, error: null, status: 200 },
   rosterUpdate: { data: { ok: true }, error: null, status: 200 },
   rosterRemove: { data: { ok: true }, error: null, status: 200 },
@@ -157,6 +169,7 @@ export const apiState: {
   sentAccountId: undefined,
   sentRoster: undefined,
   sentRosterPatch: undefined,
+  sentMatchNote: undefined,
   calls: {
     profileGet: 0,
     riotAccountsGet: 0,
@@ -190,6 +203,12 @@ export function resetApiState() {
   apiState.profile = { data: null, error: null, status: 200 }
   apiState.profileSave = { data: null, error: null, status: 200 }
   apiState.rosterList = { data: [], error: null, status: 200 }
+  apiState.matchNote = { data: { note: null }, error: null, status: 200 }
+  apiState.matchGames = {
+    data: { games: [], nextCursor: null, scope: 'all' },
+    error: null,
+    status: 200,
+  }
   apiState.rosterAdd = { data: { ok: true }, error: null, status: 200 }
   apiState.rosterUpdate = { data: { ok: true }, error: null, status: 200 }
   apiState.rosterRemove = { data: { ok: true }, error: null, status: 200 }
@@ -223,6 +242,7 @@ export function resetApiState() {
   apiState.sentAccountId = undefined
   apiState.sentRoster = undefined
   apiState.sentRosterPatch = undefined
+  apiState.sentMatchNote = undefined
   apiState.calls = {
     profileGet: 0,
     riotAccountsGet: 0,
@@ -328,6 +348,21 @@ export function installApiMock() {
             },
           ),
           members: { get: () => Promise.resolve(apiState.memberList) },
+          // callable for :matchId, with verbs on the nested annotation resource — same shape as
+          // `roster` and `planner`
+          matches: Object.assign(
+            (params: { matchId: string }) => ({
+              annotation: {
+                patch: (body: unknown) => {
+                  apiState.sentMatchNote = { matchId: params.matchId, body }
+                  return Promise.resolve(apiState.matchNote)
+                },
+              },
+            }),
+            {
+              get: () => Promise.resolve(apiState.matchGames),
+            },
+          ),
           pools: {
             get: () => {
               apiState.calls.poolsGet += 1

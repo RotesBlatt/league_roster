@@ -387,6 +387,23 @@ export function useCreateManualMatch(slug: string) {
   })
 }
 
+/**
+ * The team's note on one game (match-history.md §5.5, §9).
+ *
+ * Invalidates the whole games key for this team: the note is the same row in the team list and in
+ * every player's log, so patching only the open one would leave another tab disagreeing.
+ */
+export function useSetMatchNote(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ matchId, note }: { matchId: string; note: string }) =>
+      unwrap(api.teams({ slug }).matches({ matchId }).annotation.patch({ note })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...GAMES_KEY, slug] })
+    },
+  })
+}
+
 export const STATS_KEY = ['stats'] as const
 
 /**
