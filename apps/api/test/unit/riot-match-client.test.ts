@@ -239,4 +239,32 @@ describe('createFakeRiotClient — one match', () => {
       error: { kind: 'not_found' },
     })
   })
+
+  test('a function answer lets every match id carry its own payload', async () => {
+    // the sync test needs *different* games out of one fake; a single canned body would collapse
+    // them onto one `riotMatchId` and the conflict clause would hide the bug
+    const riot = createFakeRiotClient({
+      match: (matchId) => ({
+        body: { ...matchDto(), metadata: { ...matchDto().metadata, matchId } },
+      }),
+    })
+
+    const first = await riot.getMatch({ ...detail, matchId: 'EUW1_1' })
+    const second = await riot.getMatch({ ...detail, matchId: 'EUW1_2' })
+
+    expect(first.ok && first.match.riotMatchId).toBe('EUW1_1')
+    expect(second.ok && second.match.riotMatchId).toBe('EUW1_2')
+  })
+
+  test('a function answer can refuse one id and serve the next', async () => {
+    const riot = createFakeRiotClient({
+      match: (matchId) => (matchId === 'EUW1_404' ? { status: 404 } : { body: matchDto() }),
+    })
+
+    expect(await riot.getMatch({ ...detail, matchId: 'EUW1_404' })).toEqual({
+      ok: false,
+      error: { kind: 'not_found' },
+    })
+    expect((await riot.getMatch(detail)).ok).toBe(true)
+  })
 })

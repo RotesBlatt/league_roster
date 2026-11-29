@@ -262,6 +262,13 @@ export type FakeAnswer = { body: unknown } | { status: number; retryAfter?: stri
  */
 type FakeAccountAnswer = FakeAnswer | 'echo'
 
+/**
+ * A detail answer, fixed or derived from the id. The sync tests need *different* games out of one
+ * fake: a single canned body collapses every id onto one `riotMatchId`, and the writer's conflict
+ * clause would then hide the very bug those tests exist to catch.
+ */
+type FakeMatchAnswer = FakeAnswer | ((matchId: string) => FakeAnswer)
+
 export type FakeRiotOptions = {
   account?: FakeAccountAnswer
   summoner?: FakeAnswer
@@ -269,7 +276,7 @@ export type FakeRiotOptions = {
   /** The match-v5 list call. Unconfigured answers `[]`: "nothing new" is the honest default. */
   matchIds?: FakeAnswer
   /** One match by id. Unconfigured is 404 — an unknown match genuinely is not found. */
-  match?: FakeAnswer
+  match?: FakeMatchAnswer
 }
 
 export type FakeRiotClient = RiotClient & {
@@ -321,7 +328,12 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
     }
     // after by-puuid: `/matches/{matchId}` also matches the prefix, and the timeline is not ours
     if (url.includes('/lol/match/v5/matches/') && !url.includes('/timeline')) {
-      return answer(options.match, notFound)
+      const path = new URL(url).pathname
+      const matchId = decodeURIComponent(path.slice(path.lastIndexOf('/') + 1))
+      const canned = options.match
+      const resolved = typeof canned === 'function' ? canned(matchId) : canned
+
+      return answer(resolved, notFound)
     }
 
     return answer(options.league, () => new Response('[]', { status: 200 }))
