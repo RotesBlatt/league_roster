@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { matchAnnotations, matches, matchParticipants } from '../../src/db/schema.ts'
-import { storeRiotMatch } from '../../src/lib/riot-match-write.ts'
+import { hasRiotMatch, storeRiotMatch } from '../../src/lib/riot-match-write.ts'
 import type { RiotMatch } from '../../src/riot/mappers.ts'
 import {
   addMembership,
@@ -179,5 +179,34 @@ describe('storeRiotMatch — what the sync may not touch', () => {
     expect(rows).toHaveLength(2)
     expect(rows.find((row) => row.id === 'manual-1')?.source).toBe('manual')
     expect(rows.find((row) => row.id === 'manual-1')?.riotMatchId).toBeNull()
+  })
+})
+
+describe('hasRiotMatch — the probe that pays for the budget', () => {
+  test('true for a game we hold, false for one we do not', async () => {
+    expect(await hasRiotMatch(ctx.db, 'EUW1_7123456789')).toBe(false)
+
+    await store()
+
+    expect(await hasRiotMatch(ctx.db, 'EUW1_7123456789')).toBe(true)
+    expect(await hasRiotMatch(ctx.db, 'EUW1_0000000000')).toBe(false)
+  })
+
+  test('writes nothing — the loop asks this before it spends a request', async () => {
+    await hasRiotMatch(ctx.db, 'EUW1_7123456789')
+    await hasRiotMatch(ctx.db, 'EUW1_7123456789')
+
+    expect(await allMatches()).toHaveLength(0)
+    expect(await allParticipants()).toHaveLength(0)
+  })
+
+  test('a manual row never answers for a Riot id — it has none, so a sync cannot mistake it', async () => {
+    await ctx.db.insert(matches).values({
+      id: 'manual-1',
+      source: 'manual',
+      gameStartAt: START,
+    })
+
+    expect(await hasRiotMatch(ctx.db, 'manual-1')).toBe(false)
   })
 })

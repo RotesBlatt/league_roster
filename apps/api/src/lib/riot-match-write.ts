@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { matches, matchParticipants } from '../db/schema.ts'
 import type { RiotMatch } from '../riot/mappers.ts'
@@ -27,6 +28,30 @@ import type { RiotMatch } from '../riot/mappers.ts'
 export type StoreRiotMatchResult = {
   /** `false` means "this game was already stored" — a success, not a failure (§4.4). */
   created: boolean
+}
+
+/**
+ * "Do we already hold this game?" — the single most valuable request in the whole sync (§4.2).
+ *
+ * The loop asks this **before** `getMatch`, because a detail call we did not need is a call the
+ * budget never gets back: a Flex game all five of our players saw costs one detail fetch, not five,
+ * and re-running the same window costs none. `ON CONFLICT DO NOTHING` in `storeRiotMatch` still
+ * makes a double write *safe*; this is what makes it *unnecessary*.
+ *
+ * A probe on the same unique index the conflict target uses, so it is a local index lookup and no
+ * network at all. Deliberately a plain read: asking twice writes nothing and undoes nothing.
+ *
+ * A `manual` row never answers `true`, because it carries no `riotMatchId` (§5.8) — a hand-entered
+ * scrim is not the Riot game we are about to fetch.
+ */
+export async function hasRiotMatch(db: Db, riotMatchId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(eq(matches.riotMatchId, riotMatchId))
+    .limit(1)
+
+  return rows.length > 0
 }
 
 export type StoreRiotMatchOptions = {
