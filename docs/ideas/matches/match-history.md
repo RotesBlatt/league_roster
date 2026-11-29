@@ -1,7 +1,7 @@
 # Idea — match history + champion stats (automated, per team)
 
-**Status:** in progress — **the manual path is live end to end and the Riot read path is built; the
-hourly loop is not.**
+**Status:** in progress — **the manual path is live, the Riot read path is built, and the hourly
+loop is built and wired; running it against Riot needs the production key (§10.1).**
 
 *Landed:*
 - `packages/shared`: the match vocabulary (`MATCH_SOURCES`, `MATCH_SIDES`, `TAGGABLE_KINDS`,
@@ -22,14 +22,50 @@ hourly loop is not.**
   `''` position → `null`, a side outside 100/200 refusing the match), the fake extended to both
   calls, and `storeRiotMatch` — one row per Riot id, `ON CONFLICT ("riotMatchId") DO NOTHING`,
   insert-only, and a file that never names `match_annotation`.
+- `apps/api`, the loop (2026-11-29, §12 step 4): the shared token bucket (`20` burst, `100/120` per
+  second sustained), `syncAccount` (list → probe → skip-list → fetch → store, `maxPages`, the
+  `startTime` margin, failures as values), `match_skip` (`wasSkipped` before every fetch, a 404
+  written where it happens), `account_sync` (`dueAccounts` + `retryDelayMs` + `recordSyncOutcome`),
+  `runMatchSyncTick` under `pg_try_advisory_lock` on a reserved connection, `MATCH_SYNC_MINUTES`, the
+  minute timer in `index.ts`, and one `match.sync` log line per cycle carrying its request count.
 
-*Not built:* the hourly loop (§12 step 4) and with it the advisory-locked tick, the `match_skip`
-write, the `createApp` wiring and the cycle log line — plus optional history loading (§4.5),
-tournament codes (§4.7/§10.12), the refresh button and its cooldown (§4.6), editing a note, the
-pool / "WR-Basis" split (§13), and the pool grouping the target screenshot shows in the champion
-table. `riot_account.archived_at` (§5.6) is also still missing: today the delete route removes the
-row outright, so a deleted account's games lose the join that names the player. §10.1 (the production
-key) blocks *running* the loop, not building or testing it — see the 2026-11-29 note.
+*Not built:* optional history loading (§4.5), tournament codes (§4.7/§10.12), the refresh button and
+its cooldown (§4.6), editing a note, the pool / "WR-Basis" split (§13), and the pool grouping the
+target screenshot shows in the champion table. `riot_account.archived_at` (§5.6) is also still
+missing: today the delete route removes the row outright, so a deleted account's games lose the join
+that names the player. The loop is **built and started**, so what §10.1 blocks is the first real
+cycle — with no key the timer is not even started and one `match.sync.disabled` line says why.
+
+**Decided while implementing (2026-11-29) — the loop (§12 step 4):**
+- **The walk writes its own skip row.** `syncAccount` both consults `match_skip` and records into it,
+  rather than returning `missing` for the caller to write. Reading and writing live in the same
+  module so "an id Riot refused is never asked for twice" holds for every caller, not for the one
+  loop that remembered. `missing` stays in the result for the log line.
+- **A skip is a gap, not a cursor.** A *known* id ends the page (ids are newest-first, so everything
+  behind it is older than our cursor); a *skipped* id does not. Ending the page on a skip would hide
+  every older un-fetched game behind one 404 — data loss that would look like a working sync.
+- **Back-off: the third consecutive failure doubles, capped at 16×.** One or two failures are
+  usually a timeout; from three on it is a pattern, and an account must not be forgotten forever
+  because the fix is usually ours. `retryDelayMs` is a pure function and `dueAccounts` filters
+  through it in JS, so the SQL and the rule cannot disagree (`quick-wins` B2).
+- **A global failure defers, it does not blame.** `isAccountFailure` says a `not_found`/`bad_request`
+  belongs to the account; a 429, an expired key, an outage or a timeout is ours. The cycle stops on
+  ours (§4.2) and the account's `consecutiveFailures` is left alone — a dead key overnight must not
+  back every player off to sixteen hours.
+- **`summary.error` means "the cycle stopped early", nothing else.** A per-account failure is
+  recorded on that account and the cycle carries on; setting the cycle's error as well made the log
+  line claim a failure that did not stop anything.
+- **Requests are counted, not inferred.** `accounts + fetched` is a lower bound once paging exists,
+  so `syncAccount` counts each list page and each detail call. A log line that understates the budget
+  is worse than no log line.
+- **The lock is a `try` on a reserved connection, named `as locked`.** `pg_try_advisory_lock` on a
+  pooled connection is a wedge waiting to happen: without the alias the row reads as unacquired while
+  Postgres holds the key, and the early return skips the unlock, leaving it held by a connection that
+  goes back to the pool. One test failed six times over before that showed up.
+- **The timer lives in `index.ts`, and there is no `isRunning` boolean.** A boolean dies with the
+  process and lies across instances; the advisory lock is released by Postgres when the connection
+  drops. `index.ts` builds **one** `RiotClient` and hands it to both the app and the loop, so the two
+  cannot end up with separate budgets.
 
 **Decided while implementing (2026-11-29) — the Riot read path (§12 step 3):**
 - **The fetch path did not need the key.** The client, the parser, the mapper and the writer are all
