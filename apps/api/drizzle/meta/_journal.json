@@ -155,6 +155,13 @@
       "when": 1795957492590,
       "tag": "0021_faithful_dust",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795959896680,
+      "tag": "0022_high_exodus",
+      "breakpoints": true
     }
   ]
 }

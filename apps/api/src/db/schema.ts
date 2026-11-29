@@ -7,6 +7,7 @@ import {
   ROLES,
   TAGGABLE_KINDS,
   TIERS,
+  TOURNAMENT_KINDS,
   USER_ROLES,
 } from '@lol/shared'
 import { sql } from 'drizzle-orm'
@@ -778,6 +779,103 @@ export const matchSkips = pgTable('match_skip', {
 })
 
 /**
+ * A tournament or practice block whose codes we can query (match-history.md §4.7, §6).
+ *
+ * **`teamId` is ours, not Riot's.** The membership rows come from Riot, but the *label* — is this a
+ * tournament, a scrim block or practice — is one human decision per team, and a captain of one team
+ * must never see or relabel another's. The doc's §5 sketch predates tenancy and omitted it.
+ *
+ * **Only `platformId` is stored**, not a region as well: tournament-v5 is platform-routed (`euw1`),
+ * and the region is derived everywhere else (riot-api.md §2). Storing both invites the two to drift.
+ *
+ * `(providerId, riotTournamentId)` is unique because that pair is Riot's identity of a tournament —
+ * the same guard `UNIQUE ("riotMatchId")` gives a match, and what makes re-ingesting idempotent.
+ */
+export const tournaments = pgTable(
+  'tournament',
+  {
+    id: text('id').primaryKey(),
+    teamId: text('teamId')
+      .notNull()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    /** From `POST /lol/tournament/v5/providers` — registered once per platform, then reused. */
+    providerId: integer('providerId').notNull(),
+    /** Riot's tournament id from `POST /tournaments`. */
+    riotTournamentId: integer('riotTournamentId').notNull(),
+    name: text('name').notNull(),
+    /** Platform-routed family (`euw1`), the same family summoner-v4 uses. */
+    platformId: text('platformId').notNull(),
+    /** The human label every game on these codes inherits (§6). */
+    kind: text('kind', { enum: TOURNAMENT_KINDS }).notNull(),
+    createdBy: text('createdBy').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt.notNull(),
+  },
+  (table) => [
+    unique('tournament_riot_idx').on(table.providerId, table.riotTournamentId),
+    index('tournament_teamId_idx').on(table.teamId),
+    enumCheck('tournament_kind_check', table.kind, TOURNAMENT_KINDS),
+  ],
+)
+
+/**
+ * One code, which is **the only way back to the games played on it** (match-history.md §4.7).
+ *
+ * Keyed by Riot's own string, because that string is what `games/by-code` takes. A code belongs to
+ * exactly one tournament, and a code from a league we cannot query is still recorded — it just never
+ * yields games, which the UI shows as "Turnierdaten fehlen" rather than as a missing game.
+ *
+ * `lastCheckedAt`/`lastGameId` are polling state: "when did we last ask, and what was the newest
+ * game id then?" — the cheapest way to skip a request that cannot have new games.
+ */
+export const tournamentCodes = pgTable(
+  'tournament_code',
+  {
+    code: text('code').primaryKey(),
+    tournamentId: text('tournamentId')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    platformId: text('platformId').notNull(),
+    lastCheckedAt: timestamp('lastCheckedAt', { withTimezone: true, mode: 'date' }),
+    /** Riot's numeric `gameId` (not our `match.id`): the newest one we have seen for this code. */
+    lastGameId: integer('lastGameId'),
+  },
+  (table) => [index('tournament_code_tournamentId_idx').on(table.tournamentId)],
+)
+
+/**
+ * "This match was played on that code" — the **exact** join (match-history.md §4.7).
+ *
+ * A membership fact from Riot, not a guess: `games/by-code/{code}` returns numeric game ids, and
+ * `matchId` is `{PLATFORM}_{gameId}`. Pairwise counters and timestamp matching were the alternatives,
+ * and both are precisely the guess this removes.
+ *
+ * `PRIMARY KEY (tournamentId, matchId)` is the ingest path's idempotency, exactly as
+ * `UNIQUE ("riotMatchId")` is for matches: polling the same code twice writes nothing new.
+ *
+ * A game is **not** duplicated here — a tournament game is an ordinary `match` row plus this link
+ * (§5.9). Storing it twice would double-count it in every champion stat.
+ */
+export const tournamentGames = pgTable(
+  'tournament_game',
+  {
+    tournamentId: text('tournamentId')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    matchId: text('matchId')
+      .notNull()
+      .references(() => matches.id, { onDelete: 'cascade' }),
+    /** Which of the tournament's codes produced it — a series can span several. */
+    tournamentCode: text('tournamentCode')
+      .notNull()
+      .references(() => tournamentCodes.code, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tournamentId, table.matchId] }),
+    index('tournament_game_matchId_idx').on(table.matchId),
+  ],
+)
+
+/**
  * The manual refresh cooldown, per **team** (match-history.md §4.6, §5).
  *
  * Per team, not per user or per account: the thing being protected is one shared Riot budget and one
@@ -845,4 +943,7 @@ export type MatchParticipantRow = typeof matchParticipants.$inferSelect
 export type MatchAnnotationRow = typeof matchAnnotations.$inferSelect
 export type MatchSkipRow = typeof matchSkips.$inferSelect
 export type MatchRefreshRow = typeof matchRefreshes.$inferSelect
+export type TournamentRow = typeof tournaments.$inferSelect
+export type TournamentCodeRow = typeof tournamentCodes.$inferSelect
+export type TournamentGameRow = typeof tournamentGames.$inferSelect
 export type AccountSyncRow = typeof accountSyncs.$inferSelect

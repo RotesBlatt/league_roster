@@ -73,6 +73,10 @@ const SEED_OVERRIDES: Record<string, unknown> = {
   'match_participant.side': 100,
   'match_participant.slot': 1,
   'match_annotation.taggedKind': 'scrim',
+  // 0022 (match-history.md §4.7): the same reason again — 'seed' is not one of the three labels a
+  // tournament can carry. The generic literal satisfies the other two new tables, whose foreign keys
+  // the seeder disables anyway.
+  'tournament.kind': 'tournament',
 }
 
 /**
