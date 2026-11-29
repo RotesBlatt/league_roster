@@ -1,7 +1,9 @@
 # Idea — match history + champion stats (automated, per team)
 
-**Status:** in progress — **the manual path is live, the Riot read path is built, and the hourly
-loop is built and wired; running it against Riot needs the production key (§10.1).**
+**Status:** in progress — **every §12 step except the tournament UI is built and wired: the manual
+path, the Riot read path, the hourly loop, the refresh button and tournament codes. Running any of it
+against Riot needs the production key (§10.1), and the tournament join needs a key Riot will let us
+query codes with at all.**
 
 *Landed:*
 - `packages/shared`: the match vocabulary (`MATCH_SOURCES`, `MATCH_SIDES`, `TAGGABLE_KINDS`,
@@ -28,13 +30,52 @@ loop is built and wired; running it against Riot needs the production key (§10.
   written where it happens), `account_sync` (`dueAccounts` + `retryDelayMs` + `recordSyncOutcome`),
   `runMatchSyncTick` under `pg_try_advisory_lock` on a reserved connection, `MATCH_SYNC_MINUTES`, the
   minute timer in `index.ts`, and one `match.sync` log line per cycle carrying its request count.
+- `apps/api` + `apps/web`, removing an account is an **archive** (2026-11-29, §5.6):
+  `riot_account.archivedAt` with the label index made partial, the delete route writing it instead of
+  deleting, and every reader but `loadTeamAccounts` filtering it — so a removed account stops being
+  listed and stops costing budget, while its stored games keep naming the player.
+- `apps/api` + `apps/web`, **Refresh now** (2026-11-29, §4.6): `manualRefreshState` in
+  `packages/shared`, the `match_refresh` row (the cooldown, per team, spent on attempt),
+  `runTeamRefresh` under the same lock and bucket as the loop, `POST`/`GET
+  /api/teams/:slug/matches/refresh`, and a button on `/stats` with the server's countdown.
+- `apps/api`, **tournament codes** (2026-11-29, §4.7/§10.12): the `tournament` / `tournament_code` /
+  `tournament_game` tables, `getGamesByCode` / `getCode` on the client, `linkTournamentGames` (the
+  exact `EUW1_{gameId}` join, probe-before-fetch, idempotent membership), `createTournamentFromCode`
+  (ingest a league's code), `POST`/`GET /api/teams/:slug/tournaments` (captain writes, members read),
+  the poll in the hourly cycle, and the read resolving `tournament.kind` in **both** the row's kind
+  and the scope filter.
 
-*Not built:* optional history loading (§4.5), tournament codes (§4.7/§10.12), the refresh button and
-its cooldown (§4.6), editing a note, the pool / "WR-Basis" split (§13), and the pool grouping the
-target screenshot shows in the champion table. `riot_account.archived_at` (§5.6) is also still
-missing: today the delete route removes the row outright, so a deleted account's games lose the join
-that names the player. The loop is **built and started**, so what §10.1 blocks is the first real
-cycle — with no key the timer is not even started and one `match.sync.disabled` line says why.
+*Not built:* a **tournament screen** — the routes exist, but nothing in the SPA records a code or
+lists one, so the feature is reachable only by hand today; optional history loading (§4.5); editing a
+note; the pool / "WR-Basis" split (§13); and the pool grouping the target screenshot shows in the
+champion table. Two things are built but **unexercised** for want of a key: the hourly cycle has never
+run against Riot (§10.1), and `games/by-code` is the one endpoint no key we hold can call (below).
+
+**Decided while implementing (2026-11-29) — tournaments (§4.7, §12 step 7):**
+- **`tournament.teamId` is ours, not Riot's.** The §5 sketch predates tenancy and has only
+  `createdBy`. The membership rows are Riot's fact, but the *label* is one human decision per team, so
+  without `teamId` a captain of one team could relabel another's tournament — and the reads could not
+  use `TeamScope`.
+- **`platformId` only, no `region`.** tournament-v5 is platform-routed (`euw1`) and riot-api.md §2
+  already settled "store the platform, derive the region". Two columns that must agree is how they
+  stop agreeing.
+- **`providerId`/`riotTournamentId` are nullable, with a partial unique index.** The useful half of
+  §10.12 is *ingesting somebody else's code*, where we never minted either id. A plain unique index
+  would not collide NULLs, so it would have silently stopped enforcing anything.
+- **`tournament_code.lastGameId` is `bigint`.** Riot game ids are int64 and a real one (7123456789)
+  exceeds `int4`. Caught by an integration test, not by reading the spec.
+- **Two different "no"s when ingesting.** Riot saying the code does not exist is a `422` the captain
+  can act on; Riot *not being askable* (403/503/429/timeout) stores the code `verified: false`, because
+  that is our problem and refusing would make the captain wait on an operator (§4.7).
+- **The read uses a scalar subquery for `tournament.kind`, not a join.** A match can be linked by two
+  teams, and a join would return it twice with different `kind` values — one game shown twice, only
+  once a second team links the same match.
+- **The filter moved in the same patch as the row** (§8.1): a linked game is included in the
+  `scrim`/`tournament` scopes and excluded from every queue scope, so a page cannot say "Tournament"
+  next to a `?scope=tournament` list that omits it.
+- **Codes are polled after the accounts, once per code per cycle.** A code is shared by the whole
+  team, so one call serves everyone; and a cycle that already stopped on a 429 does not go on to poll
+  codes with a budget that just ran out.
 
 **Decided while implementing (2026-11-29) — the loop (§12 step 4):**
 - **The walk writes its own skip row.** `syncAccount` both consults `match_skip` and records into it,
@@ -397,8 +438,12 @@ The relevant routes:
   *scrim block* must not show up as a tournament game — which is why the `tournament` row carries its
   own `kind` (`tournament` | `scrim` | `practice`), set once by a human, inherited by every game on
   its codes.
-- **The production key goes from "nice" to "required"** for this scope: the tournament endpoints are
-  not available to a development key, and provider registration is an approval step (§10.1, §10.12).
+- **The production key goes from "nice" to "required"** for this scope — and the reason is sharper
+  than this doc first guessed. Corrected 2026-11-29 against the pinned spec: a development key is not
+  refused outright, it gets the **`tournament-stub-v5`** family, which offers `providers`,
+  `tournaments`, `codes` and `lobby-events` but **not `games/by-code`** — the one endpoint the join
+  rests on. So the stub can exercise our request shapes and nothing else, and the membership path is
+  built and tested against a fake. Provider registration is also an approval step (§10.1, §10.12).
   The champion table does not depend on it (§12 step 5), which is why that step comes first.
 - **What it does *not* cover:** only games played on codes our provider can query. A Prime League
   match played on the organiser's codes is visible **only if** those codes are queryable with our key
