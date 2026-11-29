@@ -1,7 +1,7 @@
 import { TOURNAMENT_KINDS, type TournamentKind } from '@lol/shared'
 import { Badge, Button, Group, Modal, Select, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
-import { useCreateTournament, useTournaments } from '../../api/hooks.ts'
+import { useCreateTournament, useDeleteTournamentCode, useTournaments } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
 import {
   codeStatus,
@@ -26,12 +26,15 @@ import {
 export function TournamentCodesButton({ slug }: { slug: string }) {
   const list = useTournaments(slug)
   const create = useCreateTournament(slug)
+  const remove = useDeleteTournamentCode(slug)
 
   const [opened, setOpened] = useState(false)
   const [code, setCode] = useState('')
   const [kind, setKind] = useState<TournamentKind>('tournament')
   const [name, setName] = useState('')
   const [problems, setProblems] = useState<string[]>([])
+  // which code is waiting for a second click; a destructive action should not be one stray click
+  const [confirming, setConfirming] = useState<string | null>(null)
 
   const submit = () => {
     const validated = validateTournamentDraft({ code, kind, name })
@@ -65,7 +68,8 @@ export function TournamentCodesButton({ slug }: { slug: string }) {
       >
         <Text size="xs" c="dimmed" mb="sm">
           Games played on a code appear here with their label — Tournament, Scrim or Practice —
-          mixed in with every other game.
+          mixed in with every other game. Removing a code never deletes a game: it keeps its result
+          and simply falls back to its own queue.
         </Text>
 
         <form
@@ -139,9 +143,45 @@ export function TournamentCodesButton({ slug }: { slug: string }) {
                   </Badge>
                 </Group>
                 {tournament.codes.map((entry) => (
-                  <Text key={entry.code} size="xs" c="dimmed">
-                    {entry.code} — {codeStatus(entry)}
-                  </Text>
+                  <Group key={entry.code} justify="space-between" wrap="nowrap" gap="xs">
+                    <Text size="xs" c="dimmed">
+                      {entry.code} — {codeStatus(entry)}
+                    </Text>
+
+                    {confirming === entry.code ? (
+                      // the games are not at risk, and saying so before the click is the whole point
+                      <Group gap={4} wrap="nowrap">
+                        <Button
+                          size="compact-xs"
+                          color="red"
+                          loading={remove.isPending}
+                          onClick={() =>
+                            remove.mutate(entry.code, {
+                              onSuccess: () => setConfirming(null),
+                            })
+                          }
+                        >
+                          Remove
+                        </Button>
+                        <Button
+                          size="compact-xs"
+                          variant="default"
+                          onClick={() => setConfirming(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </Group>
+                    ) : (
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => setConfirming(entry.code)}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </Group>
                 ))}
               </div>
             ))

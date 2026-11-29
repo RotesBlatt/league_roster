@@ -492,3 +492,21 @@ export function useCreateTournament(slug: string) {
     },
   })
 }
+
+/**
+ * Remove a recorded code (match-history.md §4.7) — the undo for a paste that was wrong.
+ *
+ * The stats are invalidated as well as the list: unlinking changes the games' **kind**, so a
+ * champion table still calling them "Tournament" would be showing a label we just deleted.
+ */
+export function useDeleteTournamentCode(slug: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (code: string) => unwrap(api.teams({ slug }).tournaments.codes({ code }).delete()),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...TOURNAMENTS_KEY, slug] })
+      void queryClient.invalidateQueries({ queryKey: [...STATS_KEY, slug] })
+    },
+  })
+}
