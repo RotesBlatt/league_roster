@@ -3,6 +3,7 @@ import { Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/c
 import { Link, useParams } from 'react-router'
 import { useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
+import { BackfillPanel } from '../components/matches/BackfillPanel.tsx'
 import { ChampionStatsTable } from '../components/matches/ChampionStatsTable.tsx'
 import { RefreshButton } from '../components/matches/RefreshButton.tsx'
 import { TournamentCodesButton } from '../components/matches/TournamentCodesButton.tsx'
@@ -44,6 +45,13 @@ export function StatsPage() {
           <RefreshButton slug={slug} />
         </Group>
       </Group>
+
+      {/*
+       * A new team's table is empty, and this is the only way to fill it with the past (§4.5). It
+       * renders nothing for a member on a team whose history is already loaded, so it is not a
+       * permanent row — the panel decides that, not this page.
+       */}
+      <BackfillPanel slug={slug} />
 
       {/* team totals: the same four numbers, summed over the columns below */}
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">

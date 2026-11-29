@@ -461,6 +461,44 @@ export function useRefreshMatches(slug: string) {
   })
 }
 
+const BACKFILL_KEY = ['match-backfill'] as const
+
+/**
+ * The team's backfill state (match-history.md §4.5): the scope, the counts, and whether it is done.
+ *
+ * **Polled while a run walks, and only then.** Watching `2 / 5` become `5 / 5` is how a captain knows
+ * the empty table is filling; polling a finished run forever would be a request every three seconds
+ * for a number that cannot change.
+ */
+export function useBackfillState(slug: string) {
+  return useQuery({
+    queryKey: [...BACKFILL_KEY, slug],
+    queryFn: () => unwrap(api.teams({ slug }).matches.backfill.get()),
+    enabled: slug.length > 0,
+    refetchInterval: (query) =>
+      query.state.data?.backfill?.progress.status === 'running' ? 3_000 : false,
+  })
+}
+
+/**
+ * **Load past games** (§4.5) — a captain's action, answered `202` because the walk runs behind it.
+ *
+ * The state is invalidated on success so the poll starts immediately; the stats and games queries are
+ * invalidated too, so a fast run shows up without a reload.
+ */
+export function useStartBackfill(slug: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (games: number) => unwrap(api.teams({ slug }).matches.backfill.post({ games })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...BACKFILL_KEY, slug] })
+      void queryClient.invalidateQueries({ queryKey: [...STATS_KEY, slug] })
+      void queryClient.invalidateQueries({ queryKey: [...GAMES_KEY, slug] })
+    },
+  })
+}
+
 const TOURNAMENTS_KEY = ['tournaments'] as const
 
 /**
