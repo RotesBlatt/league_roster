@@ -3,6 +3,7 @@ import { Elysia } from 'elysia'
 import type { createDb, Db } from '../db/index.ts'
 import type { MatchGamesPage } from '../db/schema.types.ts'
 import { createManualMatch } from '../lib/manual-match-write.ts'
+import { setMatchNote } from '../lib/match-annotation-write.ts'
 import { runBackfill } from '../lib/match-backfill-run.ts'
 import { loadBackfill, startBackfill } from '../lib/match-backfill-store.ts'
 import { parseGamesQuery, readGames } from '../lib/match-read.ts'
@@ -68,6 +69,31 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
           if (!result.ok) return status(result.status, { message: result.message })
 
           return status(201, { matchId: result.matchId })
+        },
+        { teamMember: true },
+      )
+      /**
+       * The manual note on one game (§5.5, §9). **Any member** may write it, like hand entry
+       * (§10.14): a teammate who played is the one who wants the scrim written down.
+       *
+       * The note lives in `match_annotation`, per team — not on `match` — so the sync cannot overwrite
+       * it. `setMatchNote` owns the rule that the match must be one this team actually played.
+       *
+       * No `body` schema on purpose: `normalizeMatchNote` reports the one useful sentence, and an
+       * Elysia schema would turn a too-long note into a generic validation error.
+       */
+      .patch(
+        '/:matchId/annotation',
+        async ({ team, me, body, params, status }) => {
+          const result = await setMatchNote(db, {
+            matchId: params.matchId,
+            teamId: team.id,
+            userId: me.id,
+            note: (body as { note?: unknown } | null)?.note,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
+
+          return { note: result.note }
         },
         { teamMember: true },
       )
