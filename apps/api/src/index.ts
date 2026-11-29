@@ -4,6 +4,7 @@ import { client, db } from './db/index.ts'
 import { env } from './env.ts'
 import { createDestinations } from './lib/log/destinations.ts'
 import {
+  logBackfillDrain,
   logDbConnectFailed,
   logMatchSync,
   logServerStart,
@@ -11,6 +12,7 @@ import {
   logUnhandled,
 } from './lib/log/lifecycle.ts'
 import { createLogger } from './lib/log/logger.ts'
+import { drainBackfills } from './lib/match-backfill-run.ts'
 import { runMatchSyncTick } from './lib/match-sync-tick.ts'
 import { createTokenBucket } from './riot/bucket.ts'
 import { createRiotClient } from './riot/client.ts'
@@ -60,7 +62,29 @@ const syncTimer = env.riotConfigured
         bucket: syncBucket,
         intervalMs: env.matchSync.minutes * 60_000,
       })
-        .then((result) => logMatchSync(logger, result))
+        .then(async (result) => {
+          logMatchSync(logger, result)
+
+          // the tick did not get the lock, so the drain will not either: skip the query, not the minute
+          if (!result.ran) return
+
+          /**
+           * **Backfill, after the cycle and beside it** (match-history.md §4.5). By this line the
+           * tick's advisory lock is already released, so a queued backfill can never make the tick
+           * skip — and the drain re-acquires that same lock for each chunk, so the two still never
+           * walk at the same moment.
+           *
+           * A drain with nothing queued costs one query and logs at `debug`. That is the point: the
+           * timer does not need to know whether a captain pressed anything.
+           */
+          const drained = await drainBackfills({
+            db,
+            client,
+            riot,
+            bucket: syncBucket,
+          })
+          logBackfillDrain(logger, drained)
+        })
         .catch((error: unknown) => logUnhandled(logger, 'unhandledRejection', error))
     }, 60_000)
   : null

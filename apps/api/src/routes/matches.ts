@@ -3,6 +3,7 @@ import { Elysia } from 'elysia'
 import type { createDb, Db } from '../db/index.ts'
 import type { MatchGamesPage } from '../db/schema.types.ts'
 import { createManualMatch } from '../lib/manual-match-write.ts'
+import { runBackfill } from '../lib/match-backfill-run.ts'
 import { loadBackfill, startBackfill } from '../lib/match-backfill-store.ts'
 import { parseGamesQuery, readGames } from '../lib/match-read.ts'
 import { refreshStateFor, runTeamRefresh } from '../lib/match-refresh-write.ts'
@@ -146,6 +147,26 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
 
           const result = await startBackfill(db, { teamId: team.id, userId: me.id, games })
           if (!result.ok) return status(409, { reason: result.reason })
+
+          /**
+           * **Start it now** (§4.5), without awaiting.
+           *
+           * The minute timer would pick the run up within 60 s, and that is the safety net — but a
+           * captain who clicks and sees `0 / 10` for a minute concludes nothing happened. The walk
+           * can be minutes of rate budget (§4.2), which no request may wait for, so this is fired and
+           * forgotten: the answer above already said how many accounts were queued.
+           *
+           * A failure here needs no handling. The request row and its pending accounts survive, so
+           * the timer retries within the minute, and whatever went wrong is already written on the
+           * account row as `lastError` by `recordBackfillAccount` — there is nobody left to tell.
+           */
+          void runBackfill({
+            db,
+            client: deps.client,
+            riot: deps.riot,
+            bucket: deps.bucket,
+            teamId: team.id,
+          }).catch(() => undefined)
 
           return status(202, { queued: true as const, games, accounts: result.accounts })
         },
