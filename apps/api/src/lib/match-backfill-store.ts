@@ -127,7 +127,7 @@ export async function loadBackfill(db: Db, teamId: string): Promise<BackfillStat
 }
 
 /** `Db` and a transaction handle both satisfy this — the rules must not care which one runs them. */
-type Handle = Pick<Db, 'select'>
+type Handle = Pick<Db, 'select' | 'selectDistinct'>
 
 /** The only part of a progress row the rule reads. */
 function accountStates(handle: Handle, teamId: string) {
@@ -201,6 +201,26 @@ export type RecordBackfillAccountInput = {
   /** `null` is a finished account. Anything else leaves it pending and names the reason. */
   error: string | null
   now?: Date
+}
+
+/**
+ * The teams a drain should serve: a request exists **and** at least one account is still owed its
+ * walk (§4.5).
+ *
+ * A `selectDistinct` over the join is the whole rule — "is this run over" is not a column, it is
+ * whether any row below it is pending, which is the same answer `backfillProgress` gives the page.
+ * `ORDER BY` keeps a drain that is limited to three teams from serving the same three forever.
+ */
+export async function teamsWithRunningBackfill(handle: Handle, limit: number): Promise<string[]> {
+  const rows = await handle
+    .selectDistinct({ teamId: matchBackfills.teamId })
+    .from(matchBackfills)
+    .innerJoin(matchBackfillAccounts, eq(matchBackfillAccounts.teamId, matchBackfills.teamId))
+    .where(isNull(matchBackfillAccounts.doneAt))
+    .orderBy(asc(matchBackfills.teamId))
+    .limit(limit)
+
+  return rows.map((row) => row.teamId)
 }
 
 /**

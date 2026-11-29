@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
 import { and, eq, isNull } from 'drizzle-orm'
 import { matchBackfillAccounts, riotAccounts } from '../../src/db/schema.ts'
-import { runBackfill } from '../../src/lib/match-backfill-run.ts'
+import { drainBackfills, runBackfill } from '../../src/lib/match-backfill-run.ts'
 import { loadBackfill, startBackfill } from '../../src/lib/match-backfill-store.ts'
 import { withMatchSyncLock } from '../../src/lib/match-sync-tick.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
@@ -282,3 +282,72 @@ describe('runBackfill — resumable and honest about it', () => {
     expect(state?.gamesStored).toBe(2)
   })
 })
+
+/**
+ * Wiring: the process drains whatever teams have a running backfill (§4.5).
+ *
+ * The property that matters is **isolation** — one team's failure is that team's, not the cycle's.
+ * A 429 or a dead key must not stop the other teams from being drained, exactly like the hourly
+ * loop's rule that a per-account failure is not a cycle failure (§4.2).
+ *
+ * A platform outside our list is the cheapest way to make one team fail deterministically: the Riot
+ * client refuses it with `bad_request` before a single request is spent.
+ */
+describe('drainBackfills', () => {
+  test('drains every team that has a running backfill, and only those', async () => {
+    const first = await seedQueued(2)
+    const second = await seedQueued(1)
+    // a third team that never asked
+    const captainId = await createUser(ctx)
+    const idleTeam = await seedTeam(ctx, { createdBy: captainId })
+    await addMembership(ctx, { teamId: idleTeam, userId: captainId, role: 'captain' })
+
+    const riot = fakeRiot(['EUW1_777'])
+    const result = await drain(riot)
+
+    expect(result).toMatchObject({ teams: 2, complete: 2, accounts: 3 })
+    expect(await pending(first.teamId)).toHaveLength(0)
+    expect(await pending(second.teamId)).toHaveLength(0)
+    // two list calls + one detail call for the shared game, plus the second team's list call
+    expect(listCalls(riot)).toBe(3)
+  })
+
+  test("one team's failure leaves the other teams drained", async () => {
+    const broken = await seedQueued(1)
+    const healthy = await seedQueued(1)
+
+    // a platform the client does not know: refused before any request is made
+    await ctx.db
+      .update(riotAccounts)
+      .set({ platform: 'xx9' })
+      .where(eq(riotAccounts.userId, broken.captainId))
+
+    const result = await drain(fakeRiot(['EUW1_777']))
+
+    expect(result).toMatchObject({ teams: 2, complete: 1 })
+    // the broken team is still owed its walk, and says why
+    expect(await pending(broken.teamId)).toHaveLength(1)
+    // the healthy team does not pay for it
+    expect(await pending(healthy.teamId)).toHaveLength(0)
+  })
+
+  test('nothing queued is a normal, empty drain', async () => {
+    const riot = fakeRiot(['EUW1_777'])
+
+    expect(await drain(riot)).toMatchObject({ teams: 0, accounts: 0, requests: 0 })
+    expect(riot.calls).toHaveLength(0)
+  })
+})
+
+/** Same deps as `run`, minus the team: the drain finds the teams itself. */
+const drain = (
+  riot: FakeRiotClient,
+  overrides: Partial<Parameters<typeof drainBackfills>[0]> = {},
+) =>
+  drainBackfills({
+    db: ctx.db,
+    client: ctx.client,
+    riot,
+    bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
+    ...overrides,
+  })

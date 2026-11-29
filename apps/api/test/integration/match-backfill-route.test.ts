@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
 import { matchBackfillAccounts, riotAccounts } from '../../src/db/schema.ts'
 import { loadBackfill } from '../../src/lib/match-backfill-store.ts'
+import { createFakeRiotClient } from '../../src/riot/client.ts'
 import {
   addMembership,
   createSessionCookie,
@@ -68,6 +69,51 @@ async function startBackfillRoute(slug: string, cookie: string, body: unknown) {
   })
 
   return { status: response.status, body: await response.json().catch(() => null) }
+}
+
+/** Riot's own shape, just enough for the parser to accept it. */
+const START_MS = 1795780800000
+const PAYLOAD = (matchId: string) => ({
+  metadata: { dataVersion: '2', matchId, participants: [] },
+  info: {
+    gameStartTimestamp: START_MS,
+    gameEndTimestamp: START_MS + 1_800_000,
+    gameDuration: 1800,
+    gameId: Number(matchId.split('_')[1]),
+    queueId: 440,
+    gameType: 'MATCHED_GAME',
+    gameVersion: '16.21.1.1',
+    platformId: 'EUW1',
+    participants: Array.from({ length: 10 }, (_, index) => ({
+      puuid: `puuid-${index + 1}`,
+      teamId: index < 5 ? 100 : 200,
+      participantId: index + 1,
+      championId: 101 + index,
+      teamPosition: 'MIDDLE',
+      win: index < 5,
+      kills: 1,
+      deaths: 1,
+      assists: 2,
+      totalMinionsKilled: 100,
+      neutralMinionsKilled: 4,
+      goldEarned: 10_000,
+      visionScore: 20,
+    })),
+  },
+})
+
+/**
+ * The kick is fire-and-forget, so its effect is polled for. Bounded on purpose: a walk of two
+ * accounts against a fake client is milliseconds, and a test that waits forever hides the bug it
+ * was meant to catch behind a timeout.
+ */
+async function waitFor(predicate: () => Promise<boolean>, budgetMs = 2_000): Promise<boolean> {
+  const until = Date.now() + budgetMs
+  while (Date.now() < until) {
+    if (await predicate()) return true
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  return predicate()
 }
 
 async function readBackfill(slug: string, cookie: string) {
@@ -178,6 +224,44 @@ describe('POST /matches/backfill — the happy path', () => {
 
     expect(second.status).toBe(409)
     expect(second.body).toEqual({ reason: 'running' })
+  })
+})
+
+describe('POST /matches/backfill — the kick', () => {
+  test('a queued run starts walking at once, not on the next timer tick', async () => {
+    const fixture = await seed()
+    const riot = createFakeRiotClient({
+      matchIds: { body: ['EUW1_777'] },
+      match: (id) => ({ body: PAYLOAD(id) }),
+    })
+    server = createTestApp(ctx, { riot })
+    call = server.call
+
+    const response = await startBackfillRoute(fixture.slug, fixture.captainCookie, { games: 20 })
+    expect(response.status).toBe(202)
+
+    const team = await ctx.db.query.teams.findFirst()
+    const walked = await waitFor(
+      async () => (await loadBackfill(ctx.db, team?.id ?? ''))?.progress.status === 'done',
+    )
+
+    // the minute timer would have taken up to 60 s; this proves the click itself started the walk
+    expect(walked).toBe(true)
+    expect(riot.calls.filter((url) => url.includes('/by-puuid/')).length).toBe(2)
+    expect(riot.calls.filter((url) => /\/matches\/EUW1_/.test(url)).length).toBe(1)
+  })
+
+  test('an off-preset request walks nothing at all', async () => {
+    const fixture = await seed()
+    const riot = createFakeRiotClient({ matchIds: { body: ['EUW1_777'] } })
+    server = createTestApp(ctx, { riot })
+    call = server.call
+
+    await startBackfillRoute(fixture.slug, fixture.captainCookie, { games: 21 })
+    // nothing was queued, so nothing may be walked — a refused request spends no budget
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(riot.calls).toHaveLength(0)
   })
 })
 

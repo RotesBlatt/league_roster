@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  logBackfillDrain,
   logDbConnectFailed,
   logMatchSync,
   logMigrate,
@@ -140,5 +141,35 @@ describe('match.sync event', () => {
     logMatchSync(s.logger, { ran: false })
 
     expect(s.records()[0]).toMatchObject({ event: 'match.sync.skipped' })
+  })
+})
+
+/**
+ * The backfill drain (match-history.md §4.5) runs beside the hourly cycle, so its line has to answer
+ * one question at a glance: *did the cycle I just read also spend budget on history?*
+ *
+ * Same two-level rule as `match.sync`: a drain with no waiting team is `debug`, because the timer
+ * wakes every minute and most of those minutes have nothing to serve.
+ */
+describe('logBackfillDrain', () => {
+  test('a drain that served teams reports what it spent', () => {
+    const s = capture()
+    logBackfillDrain(s.logger, { teams: 2, complete: 1, accounts: 3, requests: 61 })
+
+    expect(s.records()[0]).toMatchObject({
+      event: 'match.backfill.drain',
+      level: 'info',
+      teams: 2,
+      complete: 1,
+      accounts: 3,
+      requests: 61,
+    })
+  })
+
+  test('a drain with nothing waiting is debug, not an info line every minute', () => {
+    const s = capture()
+    logBackfillDrain(s.logger, { teams: 0, complete: 0, accounts: 0, requests: 0 })
+
+    expect(s.records()[0]).toMatchObject({ event: 'match.backfill.drain', level: 'debug' })
   })
 })

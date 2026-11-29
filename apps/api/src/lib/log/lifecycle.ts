@@ -91,3 +91,33 @@ export function logMatchSync(logger: Logger, summary: MatchSyncSummary): void {
   if (summary.accounts === 0) logger.debug('match.sync', fields)
   else logger.info('match.sync', fields)
 }
+
+/**
+ * The backfill drain (match-history.md §4.5). One line per drain, answering the question the
+ * `match.sync` line beside it cannot: *did this cycle also spend budget on history?*
+ *
+ * Same two-level rule: the timer wakes every minute, and a minute with no waiting team would
+ * otherwise bury the line that mattered under an hour of info noise.
+ */
+export type BackfillDrainSummary = {
+  /** Teams the drain attempted. `0` means nothing was queued, not that it failed. */
+  teams: number
+  /** Teams whose run finished during this drain. */
+  complete: number
+  accounts: number
+  requests: number
+}
+
+export function logBackfillDrain(logger: Logger, summary: BackfillDrainSummary): void {
+  if (summary.teams === 0) {
+    logger.debug('match.backfill.drain', { teams: 0 })
+    return
+  }
+
+  logger.info('match.backfill.drain', {
+    teams: summary.teams,
+    complete: summary.complete,
+    accounts: summary.accounts,
+    requests: summary.requests,
+  })
+}

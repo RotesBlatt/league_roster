@@ -5,6 +5,7 @@ import {
   loadBackfill,
   pendingBackfillAccounts,
   recordBackfillAccount,
+  teamsWithRunningBackfill,
 } from './match-backfill-store.ts'
 import { syncAccount } from './match-sync.ts'
 import { withMatchSyncLock } from './match-sync-tick.ts'
@@ -114,6 +115,56 @@ export async function runBackfill(input: RunBackfillInput): Promise<RunBackfillR
 }
 
 type ChunkInput = Omit<RunBackfillInput, 'client' | 'maxChunks'>
+
+export type DrainBackfillsInput = Omit<RunBackfillInput, 'teamId'> & {
+  /** Teams served per drain. Three keeps one cycle from becoming a backfill job (§4.2). */
+  limit?: number
+}
+
+export type DrainBackfillsResult = {
+  /** Teams the drain attempted — not every team that has ever asked. */
+  teams: number
+  /** Teams whose run finished during this drain. */
+  complete: number
+  accounts: number
+  requests: number
+}
+
+/**
+ * Serves the teams whose backfill is still owed a walk (§4.5), one after another.
+ *
+ * **A failure is that team's, not the drain's** — the same rule the hourly loop applies to a broken
+ * account (§4.2). A dead key or a busy budget leaves the run `running` and the next drain resumes;
+ * it must never stop another team from being served.
+ *
+ * `limit` is small on purpose: this runs beside the hourly cycle, and a drain that served every
+ * waiting team would be the "one impatient click parks the API budget for twenty minutes" failure
+ * the refresh button was designed to avoid (§4.6).
+ */
+export async function drainBackfills({
+  db,
+  limit = 3,
+  ...rest
+}: DrainBackfillsInput): Promise<DrainBackfillsResult> {
+  const teamIds = await teamsWithRunningBackfill(db, limit)
+
+  let complete = 0
+  let accounts = 0
+  let requests = 0
+
+  for (const teamId of teamIds) {
+    const result = await runBackfill({ db, teamId, ...rest })
+
+    // the lock went to a tick (or another instance): the rest of this drain would too
+    if (!result.ran) break
+
+    accounts += result.accounts
+    requests += result.requests
+    if (result.complete) complete += 1
+  }
+
+  return { teams: teamIds.length, complete, accounts, requests }
+}
 
 async function chunk({
   db,
