@@ -12,6 +12,7 @@ import type { components, paths } from './generated/riot-api'
 type AccountDto = components['schemas']['account-v1.AccountDto']
 type SummonerDto = components['schemas']['summoner-v4.SummonerDTO']
 type LeagueEntryDto = components['schemas']['league-v4.LeagueEntryDTO']
+type ParticipantDto = components['schemas']['match-v5.ParticipantDto']
 
 export type WireAccount = Required<Pick<AccountDto, 'puuid' | 'gameName' | 'tagLine'>>
 export type WireSummoner = Required<Pick<SummonerDto, 'summonerLevel' | 'profileIconId'>>
@@ -70,6 +71,149 @@ export function parseMatchIds(body: unknown): string[] | null {
   if (!Array.isArray(body)) return null
 
   return body.filter(isText)
+}
+
+/**
+ * One participant, narrowed to the columns we store (match-history.md §5, §5.1). Everything else a
+ * real payload carries — perks, challenges, pings, `champLevel` — is deliberately not copied: a
+ * column nobody reads is a column that can drift.
+ */
+export type WireParticipant = Required<
+  Pick<
+    ParticipantDto,
+    | 'puuid'
+    | 'teamId'
+    | 'participantId'
+    | 'championId'
+    | 'teamPosition'
+    | 'win'
+    | 'kills'
+    | 'deaths'
+    | 'assists'
+    | 'totalMinionsKilled'
+    | 'neutralMinionsKilled'
+    | 'goldEarned'
+    | 'visionScore'
+  >
+>
+
+/**
+ * One match, verbatim and narrow. `gameStartTimestamp`/`gameEndTimestamp` stay Riot's epoch
+ * **milliseconds** here; turning them into instants is the mapper's job, not the parser's.
+ *
+ * The nullable three are labels, not facts we need: a missing `gameVersion` costs a "gespielt auf
+ * …" line, not the game. Everything in `WireParticipant` is stored, so it is required.
+ */
+export type WireMatch = {
+  matchId: string
+  platformId: string | null
+  gameStartTimestamp: number
+  /** Absent on payloads older than patch 11.20 — which is also how `gameDuration`'s unit is read. */
+  gameEndTimestamp: number | null
+  gameDuration: number
+  queueId: number
+  gameType: string | null
+  gameVersion: string | null
+  participants: WireParticipant[]
+}
+
+const textOrNull = (value: unknown): string | null => (isText(value) ? value : null)
+
+/** All thirteen stored fields, or `null` — a participant with a hole in it is not a participant. */
+function parseParticipant(body: unknown): WireParticipant | null {
+  if (!isRecord(body)) return null
+
+  const {
+    puuid,
+    teamId,
+    participantId,
+    championId,
+    teamPosition,
+    win,
+    kills,
+    deaths,
+    assists,
+    totalMinionsKilled,
+    neutralMinionsKilled,
+    goldEarned,
+    visionScore,
+  } = body
+
+  if (!isText(puuid)) return null
+  // `''` is a real value — "no lane" on ARAM — and nulling it is the mapper's decision (§7)
+  if (typeof teamPosition !== 'string') return null
+  if (typeof win !== 'boolean') return null
+
+  const numbers = [
+    teamId,
+    participantId,
+    championId,
+    kills,
+    deaths,
+    assists,
+    totalMinionsKilled,
+    neutralMinionsKilled,
+    goldEarned,
+    visionScore,
+  ]
+  if (!numbers.every(isWholeNumber)) return null
+
+  return {
+    puuid,
+    teamId: teamId as number,
+    participantId: participantId as number,
+    championId: championId as number,
+    teamPosition,
+    win,
+    kills: kills as number,
+    deaths: deaths as number,
+    assists: assists as number,
+    totalMinionsKilled: totalMinionsKilled as number,
+    neutralMinionsKilled: neutralMinionsKilled as number,
+    goldEarned: goldEarned as number,
+    visionScore: visionScore as number,
+  }
+}
+
+/**
+ * `GET /lol/match/v5/matches/{matchId}` → the parts we store, or `null`.
+ *
+ * `null` is reserved for "we cannot store this": one unreadable participant rejects the whole
+ * match, because nine stored participants and a hole is a game that silently lies about who was in
+ * it. Unknown *extra* fields pass freely — Riot adds them every few patches.
+ */
+export function parseMatch(body: unknown): WireMatch | null {
+  if (!isRecord(body)) return null
+
+  const { metadata, info } = body
+  if (!isRecord(metadata) || !isRecord(info)) return null
+
+  const { matchId } = metadata
+  if (!isText(matchId)) return null
+
+  const { gameStartTimestamp, gameDuration, queueId, participants } = info
+  if (!isWholeNumber(gameStartTimestamp) || !isWholeNumber(gameDuration)) return null
+  if (!isWholeNumber(queueId)) return null
+  if (!Array.isArray(participants) || participants.length === 0) return null
+
+  const parsed = participants.flatMap((entry): WireParticipant[] => {
+    const value = parseParticipant(entry)
+    return value === null ? [] : [value]
+  })
+  // a dropped participant is an incomplete game, which is the one thing this store must not hold
+  if (parsed.length !== participants.length) return null
+
+  return {
+    matchId,
+    platformId: textOrNull(info.platformId),
+    gameStartTimestamp,
+    gameEndTimestamp: isWholeNumber(info.gameEndTimestamp) ? info.gameEndTimestamp : null,
+    gameDuration,
+    queueId,
+    gameType: textOrNull(info.gameType),
+    gameVersion: textOrNull(info.gameVersion),
+    participants: parsed,
+  }
 }
 
 /**
