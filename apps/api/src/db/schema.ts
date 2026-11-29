@@ -778,6 +778,33 @@ export const matchSkips = pgTable('match_skip', {
 })
 
 /**
+ * The manual refresh cooldown, per **team** (match-history.md §4.6, §5).
+ *
+ * Per team, not per user or per account: the thing being protected is one shared Riot budget and one
+ * shared dataset, so five members clicking in turn must not buy five refreshes. One row, so the
+ * state survives a deploy — a `lastClick` in memory would hand everyone a fresh reset exactly when
+ * the server restarts.
+ *
+ * `lastOutcome` is written **on attempt**, not on success (§4.6): a cycle that died on a 429 must
+ * still spend the cooldown, otherwise the retry storm is free.
+ */
+export const matchRefreshes = pgTable('match_refresh', {
+  teamId: text('teamId')
+    .primaryKey()
+    .references(() => teams.id, { onDelete: 'cascade' }),
+  lastManualRefreshAt: timestamp('lastManualRefreshAt', {
+    withTimezone: true,
+    mode: 'date',
+  }).notNull(),
+  /** Who pressed it — accountability for a shared, rate-limited action. */
+  lastManualRefreshBy: text('lastManualRefreshBy').references(() => user.id, {
+    onDelete: 'set null',
+  }),
+  /** A short label (`ok`, `partial`, a Riot error kind), so the next reader knows how it went. */
+  lastOutcome: text('lastOutcome').notNull(),
+})
+
+/**
  * The per-account sync cursor (match-history.md §4.1, §4.3) — the state that makes an hourly loop
  * resumable after a deploy instead of "due" only in a timer that died with the process.
  *
@@ -817,4 +844,5 @@ export type MatchRow = typeof matches.$inferSelect
 export type MatchParticipantRow = typeof matchParticipants.$inferSelect
 export type MatchAnnotationRow = typeof matchAnnotations.$inferSelect
 export type MatchSkipRow = typeof matchSkips.$inferSelect
+export type MatchRefreshRow = typeof matchRefreshes.$inferSelect
 export type AccountSyncRow = typeof accountSyncs.$inferSelect
