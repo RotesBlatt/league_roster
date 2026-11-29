@@ -23,12 +23,13 @@ hourly loop is not.**
   calls, and `storeRiotMatch` — one row per Riot id, `ON CONFLICT ("riotMatchId") DO NOTHING`,
   insert-only, and a file that never names `match_annotation`.
 
-*Not built:* the hourly loop (§12 step 4) and with it the `hasRiotMatch` probe, the advisory-locked
-tick, the shared token bucket, the `account_sync` state machine and the `match_skip` write — plus
-optional history loading (§4.5), tournament codes (§4.7/§10.12), the refresh button and its cooldown
-(§4.6), editing a note, the pool / "WR-Basis" split (§13), and the pool grouping the target
-screenshot shows in the champion table. §10.1 (the production key) blocks *running* the loop, not
-building or testing it — see the 2026-11-29 note.
+*Not built:* the hourly loop (§12 step 4) and with it the advisory-locked tick, the `match_skip`
+write, the `createApp` wiring and the cycle log line — plus optional history loading (§4.5),
+tournament codes (§4.7/§10.12), the refresh button and its cooldown (§4.6), editing a note, the
+pool / "WR-Basis" split (§13), and the pool grouping the target screenshot shows in the champion
+table. `riot_account.archived_at` (§5.6) is also still missing: today the delete route removes the
+row outright, so a deleted account's games lose the join that names the player. §10.1 (the production
+key) blocks *running* the loop, not building or testing it — see the 2026-11-29 note.
 
 **Decided while implementing (2026-11-29) — the Riot read path (§12 step 3):**
 - **The fetch path did not need the key.** The client, the parser, the mapper and the writer are all
@@ -55,6 +56,17 @@ building or testing it — see the 2026-11-29 note.
   label of record, and the membership row from §4.7 is.
 - **The writer is insert-only and never names `match_annotation`**, so a note and a re-tag survive
   every re-store structurally rather than by discipline (§5.5).
+- **Only active members' accounts are due.** `dueAccounts` gates on `membership.status = 'active'`
+  through an `in (subquery)`, not a join — a person on two teams would otherwise be listed, and
+  synced, once per team. An account whose owner left every team stops costing the shared budget,
+  while its stored games stay readable, because history is a join rather than a copy (§5.6). It is
+  **not** a team filter: an account on another team is still due, since one fetched game serves every
+  team that has a player in it (§5.2).
+- **Opponents are never due, and never fetched.** Being due requires a `riot_account` row, and only
+  a signed-in user can create one — an opponent is not a `user` here. They exist only as the other
+  nine `match_participant` rows of a game we did fetch (§5.1), which is what the lane columns read.
+  We therefore know what an opponent played *against us* and nothing else; scouting their history is
+  `opgg-meta`'s or `matchdays`' job, not this one.
 
 **Decided while implementing (2026-11-27):**
 - §10.4 **merged per person** — a champion row never splits by account; the account stays visible on
