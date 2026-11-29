@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
 import { and, eq, isNull } from 'drizzle-orm'
-import { matchBackfillAccounts, riotAccounts } from '../../src/db/schema.ts'
+import { matchBackfillAccounts, matches, matchSkips, riotAccounts } from '../../src/db/schema.ts'
 import { drainBackfills, runBackfill } from '../../src/lib/match-backfill-run.ts'
 import { loadBackfill, startBackfill } from '../../src/lib/match-backfill-store.ts'
+import { syncAccount } from '../../src/lib/match-sync.ts'
 import { withMatchSyncLock } from '../../src/lib/match-sync-tick.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
@@ -406,5 +407,120 @@ describe('runBackfill — an account Riot will never serve', () => {
 
     expect(await run(teamId, riot)).toMatchObject({ ran: true, accounts: 0, complete: false })
     expect(await pending(teamId)).toHaveLength(1)
+  })
+})
+
+/**
+ * **"The last 20" means twenty stored Rift games** (decided 2026-11-29).
+ *
+ * Riot's id list cannot say what map a game was played on, so the number in the list is not the
+ * number we keep: asking for 20 and listing 20 gives 18 stored when two of them were Arena. The goal
+ * therefore counts **games we keep** (`known + created`), and the walk keeps paging past the
+ * discards until it has them.
+ *
+ * The cost is honest and worth stating: finding 20 Rift games in a history that is half ARAM means
+ * fetching ~40 details. We cannot know before fetching, and quietly returning 12 would be worse.
+ */
+
+/** A payload on a chosen map: map 11 is the Rift, 30 is Arena (18 participants, as Riot sends it). */
+function payloadOn(mapId: number, matchId: string) {
+  const arena = mapId !== 11
+  const size = arena ? 18 : 10
+
+  return {
+    metadata: { dataVersion: '2', matchId, participants: [] },
+    info: {
+      gameStartTimestamp: START_MS,
+      gameEndTimestamp: START_MS + 1_800_000,
+      gameDuration: 1800,
+      gameId: Number(matchId.split('_')[1]),
+      queueId: arena ? 1750 : 440,
+      mapId,
+      gameType: 'MATCHED_GAME',
+      gameVersion: '16.21.1.1',
+      platformId: 'EUW1',
+      participants: Array.from({ length: size }, (_, index) => ({
+        puuid: `puuid-${index + 1}`,
+        teamId: index < size / 2 ? 100 : 200,
+        participantId: index + 1,
+        championId: 101 + index,
+        teamPosition: 'MIDDLE',
+        win: index < size / 2,
+        kills: 1,
+        deaths: 1,
+        assists: 2,
+        totalMinionsKilled: 100,
+        neutralMinionsKilled: 4,
+        goldEarned: 10_000,
+        visionScore: 20,
+      })),
+    },
+  }
+}
+
+describe('runBackfill — twenty means twenty Rift games', () => {
+  test('stores 20 Rift games even when the newest ids include Arena', async () => {
+    const { teamId } = await seedQueued(1)
+
+    // explicit, not clever: 30 ids where #3, #6 … #30 are Arena — 20 Rift games, 10 thrown away
+    const history = Array.from({ length: 30 }, (_, index) => ({
+      id: `EUW1_${index + 1}`,
+      mapId: (index + 1) % 3 === 0 ? 30 : 11,
+    }))
+    const riot = createFakeRiotClient({
+      matchIds: { body: history.map((entry) => entry.id) },
+      match: (id) => ({
+        body: payloadOn(history.find((entry) => entry.id === id)?.mapId ?? 11, id),
+      }),
+    })
+
+    const result = await run(teamId, riot)
+
+    expect(result).toMatchObject({ ran: true, complete: true })
+    // twenty stored, not eighteen — the whole point
+    expect((await ctx.db.select().from(matches)).length).toBe(20)
+
+    // the discards are recorded, so a second run does not pay for them again. **Nine, not ten**:
+    // the walk stops the moment the twentieth Rift game lands, so the Arena game at the very end of
+    // the list is never fetched at all. Not fetching the tail is exactly what a goal buys.
+    const skips = await ctx.db.select().from(matchSkips)
+    expect(skips).toHaveLength(9)
+    expect(skips.every((row) => row.reason === 'not_summoners_rift')).toBe(true)
+  })
+
+  test('pages past a page that holds too few Rift games to reach the goal', async () => {
+    // the goal lives in the walk, and the walk needs nothing from the team but a stored account
+    await seedQueued(1)
+
+    // alternating Rift/Arena, so ten ids per page yield only five kept
+    const history = Array.from({ length: 40 }, (_, index) => ({
+      id: `EUW1_${index + 1}`,
+      mapId: (index + 1) % 2 === 0 ? 30 : 11,
+    }))
+    const riot = createFakeRiotClient({
+      matchIds: { body: history.map((entry) => entry.id) },
+      match: (id) => ({
+        body: payloadOn(history.find((entry) => entry.id === id)?.mapId ?? 11, id),
+      }),
+    })
+
+    // the goal lives in the walk, so this pins it directly: 10-per-page, 5 pages, goal 20
+    const walked = await syncAccount({
+      db: ctx.db,
+      riot,
+      bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
+      account: { puuid: 'puuid-1', platform: 'euw1' as Platform },
+      since: null,
+      pageSize: 10,
+      maxPages: 5,
+      goal: 20,
+    })
+
+    // twenty kept, nineteen discarded: the goal is met on id #39, so #40 is never fetched. Every id
+    // the walk *did* visit is accounted for as kept or discarded — nothing vanishes silently.
+    expect(walked.created).toBe(20)
+    expect(walked.created + walked.ignored).toBe(39)
+    // 40 ids in pages of ten: the goal is only reachable after the fourth page
+    expect(listCalls(riot)).toBe(4)
   })
 })

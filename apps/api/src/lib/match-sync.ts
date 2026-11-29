@@ -64,6 +64,16 @@ export type SyncAccountInput = {
   since: Date | null
   /** Injected so `fetchedAt` is assertable. */
   now?: Date
+  /**
+   * Stop once this many **kept** games (`known + created`) have been seen — not this many ids.
+   *
+   * Set only by the backfill (§4.5): "the last 20" means twenty stored Rift games, and Riot's id
+   * list cannot say what map a game was on. In goal mode a known id is progress rather than a
+   * terminator, so the walk pages past games we already hold and past the ones we discard (§6).
+   *
+   * Unset for the periodic sync, where the cursor is the terminator and "enough" is meaningless.
+   */
+  goal?: number
   pageSize?: number
   maxPages?: number
   marginMs?: number
@@ -128,6 +138,7 @@ export async function syncAccount({
   pageSize = DEFAULT_PAGE_SIZE,
   maxPages = DEFAULT_MAX_PAGES,
   marginMs = DEFAULT_MARGIN_MS,
+  goal,
   sleep = defaultSleep,
 }: SyncAccountInput): Promise<SyncAccountResult> {
   const result: SyncAccountResult = {
@@ -143,6 +154,10 @@ export async function syncAccount({
   }
 
   const startTime = since === null ? undefined : new Date(since.getTime() - marginMs)
+
+  /** Rift games accounted for: what "the last 20" actually counts (§4.5). */
+  const kept = () => result.known + result.created
+  const reachedGoal = () => goal !== undefined && kept() >= goal
 
   for (let page = 0; page < maxPages; page += 1) {
     result.requests += 1
@@ -175,6 +190,8 @@ export async function syncAccount({
       if (await hasRiotMatch(db, matchId)) {
         result.known += 1
         pageHeldAKnownId = true
+        // in goal mode a game we already hold still counts toward the twenty (§4.5)
+        if (reachedGoal()) return result
         continue
       }
 
@@ -217,10 +234,12 @@ export async function syncAccount({
       }
 
       if (stored.created) result.created += 1
+      if (reachedGoal()) return result
     }
 
-    // ids are newest first, so a known id means everything behind it is older than our cursor
-    if (pageHeldAKnownId) return result
+    // ids are newest first, so a known id means everything behind it is older than our cursor —
+    // except in goal mode, where what we hold is exactly the progress we are counting (§4.5)
+    if (pageHeldAKnownId && goal === undefined) return result
     // a short page is Riot saying "that was all of it"
     if (ids.length < pageSize) return result
   }

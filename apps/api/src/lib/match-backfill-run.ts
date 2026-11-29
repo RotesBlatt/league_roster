@@ -1,3 +1,4 @@
+import { RIOT_MATCH_ID_PAGE_MAX } from '@lol/shared'
 import type { createDb, Db } from '../db/index.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
@@ -214,11 +215,18 @@ async function chunk({
       riot,
       bucket,
       account: { puuid: account.puuid, platform: account.platform },
-      // `null`, never a date: a backfill asks for the newest N games, not for a window (§4.5)
+      // `null`, never a date: a backfill asks for history, not for a window (§4.5)
       since: null,
-      pageSize: state.games,
-      // one page is the cap, because `games` never exceeds Riot's page maximum
-      maxPages: 1,
+      // Riot's whole page, so finding twenty Rift games among many ARAM ones costs detail calls
+      // rather than extra list pages — the goal is what stops us, not the page size
+      pageSize: RIOT_MATCH_ID_PAGE_MAX,
+      /**
+       * **Twenty means twenty stored Rift games** (§4.5), not twenty ids of which two may be Arena.
+       * Bounded by `maxPages` so a history that is almost entirely ARAM cannot walk for ever:
+       * 5 × 100 ids of pure ARAM is 500 detail calls, and no more.
+       */
+      goal: state.games,
+      maxPages: 5,
       now,
       sleep,
     })

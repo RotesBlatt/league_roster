@@ -364,12 +364,17 @@ shape changed on purpose, and the reasons matter more than the shape:
   data", which no individual member can fix for the other nine. Captain-only, like every other action
   that spends something the whole team shares — the refresh button (§4.6) is any-member because one
   game is a personal want, while this is the team's first impression.
-- **X is chosen from {20, 50, 100}, per account.** Riot's `by-puuid/ids` page tops out at 100, so the
-  upper preset is exactly one list call — no paging loop, no second code path, and a job whose cost is
-  arithmetic rather than "however long it takes". Per **account**, not per member: a member with a
-  main and two smurfs gets 20 each, which is what §10.4's "all accounts" already means everywhere
-  else. The consequence is honest and stated: a smurf's 20 soloq games land in that person's merged
-  champion stats.
+- **X is chosen from {20, 50, 100}, and it means stored Rift games, per account.** Riot's
+  `by-puuid/ids` page tops out at 100, so the preset is a count of **kept** games (`known +
+  created`), not of ids: two Arena games among the newest twenty would otherwise deliver 18. A
+  `queue` filter cannot help — Riot's own filter is not trustworthy (§4.3), and a game's map is only
+  known from its detail call. So the walk pages past what it discards and stops **the moment the
+  goal is met**, which also means the tail of the last page is never fetched. Bounded by 5 pages: a
+  history that is almost entirely ARAM costs 500 detail calls at worst, never an unbounded walk.
+  The honest cost: 20 Rift games in a half-ARAM history is ~40 detail calls, not 20.
+  Per **account**, not per member: a member with a main and two smurfs gets X each, which is what
+  §10.4's "all accounts" already means everywhere else. The consequence is stated: a smurf's games
+  land in that person's merged champion stats.
 - **No queue filter, so no date floor either.** Fetch unfiltered and classify locally (§4.3), which
   keeps the scope selector working from day one. The 90-day floor this doc previously proposed is
   **dropped**: a hard request cap now bounds the cost, and a date floor's only remaining effect would
