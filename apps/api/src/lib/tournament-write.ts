@@ -1,4 +1,4 @@
-import type { Platform } from '@lol/shared'
+import { isPlatform, type Platform, TOURNAMENT_KINDS, type TournamentKind } from '@lol/shared'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { matches, tournamentCodes, tournamentGames, tournaments } from '../db/schema.ts'
@@ -6,6 +6,7 @@ import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
 import { budgeted } from './match-sync.ts'
+import { uniqueViolation } from './pg-errors.ts'
 import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
 
 /**
@@ -132,4 +133,120 @@ export async function linkTournamentGames({
     .where(and(eq(tournamentCodes.code, code), eq(tournamentCodes.tournamentId, tournamentId)))
 
   return { ok: true, linked, alreadyLinked, fetched }
+}
+
+export type CreateTournamentFromCodeInput = {
+  db: Db
+  riot: RiotClient
+  bucket: TokenBucket
+  teamId: string
+  createdBy: string
+  /** What the captain pasted — Riot's code for a league block, or one they were handed. */
+  code: string
+  kind: TournamentKind
+  name: string
+  platform: Platform
+  now?: Date
+  sleep?: (ms: number) => Promise<void>
+}
+
+export type CreateTournamentFromCodeResult =
+  | { ok: true; tournamentId: string; code: string; verified: boolean }
+  /** `409` is "this code is already recorded"; `422` is "this is not a code we can accept". */
+  | { ok: false; status: 409 | 422; message: string }
+
+/** The Riot error kinds that mean "we cannot ask", as opposed to "this code does not exist". */
+const CANNOT_ASK = new Set(['forbidden', 'rate_limited', 'unavailable', 'timeout'])
+
+/**
+ * Ingests a code the league handed out (match-history.md §4.7, §10.12) — the useful half of the
+ * tournament idea, since minting our own codes can wait.
+ *
+ * Two answers, and the difference is the design:
+ *
+ * - **Riot says the code does not exist → `422`.** A typo must not become a tournament that silently
+ *   never produces games, and "check the code" is a sentence the captain can act on.
+ * - **Riot cannot be asked → still stored, `verified: false`.** No provider registered, an expired
+ *   key, an outage: those are *our* problems, and refusing the code would make the captain wait on
+ *   an operator. The row starts producing games the day the key can query it (§4.7).
+ *
+ * The code is the primary key of `tournament_code`, so "one code, one tournament" is the database's
+ * rule as well as this function's — the pre-check is only there to give a sentence instead of a 500,
+ * and the conflict clause covers the race.
+ */
+export async function createTournamentFromCode({
+  db,
+  riot,
+  bucket,
+  teamId,
+  createdBy,
+  code: rawCode,
+  kind,
+  name,
+  platform,
+  now = new Date(),
+  sleep,
+}: CreateTournamentFromCodeInput): Promise<CreateTournamentFromCodeResult> {
+  const code = rawCode.trim()
+
+  if (code.length === 0) return { ok: false, status: 422, message: 'Enter a tournament code' }
+  if (!(TOURNAMENT_KINDS as readonly string[]).includes(kind)) {
+    return { ok: false, status: 422, message: 'Unknown tournament kind' }
+  }
+  if (!isPlatform(platform)) {
+    return { ok: false, status: 422, message: 'Unknown platform' }
+  }
+
+  const [existing] = await db
+    .select({ tournamentId: tournamentCodes.tournamentId })
+    .from(tournamentCodes)
+    .where(eq(tournamentCodes.code, code))
+    .limit(1)
+
+  if (existing !== undefined) {
+    return { ok: false, status: 409, message: 'This code is already recorded' }
+  }
+
+  const checked = await budgeted(bucket, sleep, () =>
+    riot.getCode({ platform, tournamentCode: code }),
+  )
+
+  // the one refusal: Riot answered, and the answer was "no such code"
+  if (!checked.ok && checked.error.kind === 'not_found') {
+    return { ok: false, status: 422, message: 'Riot does not know this code' }
+  }
+  const verified = checked.ok
+  if (!checked.ok && !CANNOT_ASK.has(checked.error.kind)) {
+    // `bad_request` is the only remaining kind, and it is the captain's typo after all
+    return { ok: false, status: 422, message: 'Riot rejected this code' }
+  }
+
+  const tournamentId = crypto.randomUUID()
+  const tournamentName = name.trim().length > 0 ? name.trim() : `Tournament ${code}`
+
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(tournaments).values({
+        id: tournamentId,
+        teamId,
+        // we did not mint it: Riot's ids genuinely do not exist for a league's code (§10.12)
+        providerId: null,
+        riotTournamentId: null,
+        name: tournamentName,
+        platformId: platform,
+        kind,
+        createdBy,
+        createdAt: now,
+      })
+      await tx.insert(tournamentCodes).values({ code, tournamentId, platformId: platform })
+    })
+  } catch (error) {
+    // the race the pre-check cannot close: somebody recorded it between the select and the insert
+    if (uniqueViolation(error) !== null) {
+      return { ok: false, status: 409, message: 'This code is already recorded' }
+    }
+    throw error
+  }
+
+  return { ok: true, tournamentId, code, verified }
 }
