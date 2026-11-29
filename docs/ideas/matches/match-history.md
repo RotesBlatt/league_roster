@@ -601,8 +601,10 @@ match_refresh       teamId (PK) → team, lastManualRefreshAt, lastManualRefresh
                     lastOutcome                    ← the cooldown, per team (§4.6)
 
 match_backfill      teamId (PK) → team, games (20|50|100), requestedBy, requestedAt,
-                    startedAt, finishedAt (nullable), requestsSpent, gamesStored
-                                                 ← the request a captain made (§4.5)
+                    requestsSpent, gamesStored
+                                                 ← the request a captain made (§4.5). No
+                                                   `finishedAt`: "is it over" is `backfillProgress`
+                                                   over the rows below, never a stored copy
 
 match_backfill_account  teamId → match_backfill, riotAccountId → riot_account,
                     doneAt (nullable), lastAttemptAt, lastError,

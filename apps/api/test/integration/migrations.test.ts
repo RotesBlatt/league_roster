@@ -77,6 +77,9 @@ const SEED_OVERRIDES: Record<string, unknown> = {
   // tournament can carry. The generic literal satisfies the other two new tables, whose foreign keys
   // the seeder disables anyway.
   'tournament.kind': 'tournament',
+  // 0025 (match-history.md §4.5): `match_backfill.games` is a closed set of presets — the generic 0
+  // is not one of them, and picking 20 is the honest fixture: the smallest run a captain can ask for.
+  'match_backfill.games': 20,
 }
 
 /**

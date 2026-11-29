@@ -1,4 +1,5 @@
 import {
+  BACKFILL_PRESETS,
   DIVISIONS,
   MATCH_SIDES,
   MATCH_SOURCES,
@@ -915,6 +916,76 @@ export const matchRefreshes = pgTable('match_refresh', {
 })
 
 /**
+ * The captain's backfill request (match-history.md §4.5): "load the last N games of every active
+ * member's accounts", once, when a team has no data yet.
+ *
+ * **The primary key is the team**, which is what makes "one run at a time" a constraint rather than a
+ * convention: a second request cannot exist beside the first, so a double click cannot buy two walks
+ * of the same roster.
+ *
+ * `games` is a closed set (`BACKFILL_PRESETS`) with a CHECK generated from the shared array — the
+ * same reason every other vocabulary has one (quick-wins.md D1): the route refuses 21, and the
+ * database must not disagree about how much of the shared budget a request may spend.
+ *
+ * There is deliberately **no** `finishedAt`: whether the run is over is `backfillProgress` over
+ * `match_backfill_account.doneAt` (§4.5), and a stored copy of a derivation is a copy that can
+ * silently disagree. `requestsSpent` and `gamesStored` stay because they are the opposite — actual
+ * spend, which nothing in `match` can reconstruct (a game belongs to Riot, not to a team, §5.2).
+ */
+export const matchBackfills = pgTable(
+  'match_backfill',
+  {
+    teamId: text('teamId')
+      .primaryKey()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    /** Per **account**, not per member (§10.4). */
+    games: integer('games').notNull(),
+    requestedBy: text('requestedBy').references(() => user.id, { onDelete: 'set null' }),
+    requestedAt: timestamp('requestedAt', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    /** Requests spent so far — the number the budget in §4.5 is measured in. */
+    requestsSpent: integer('requestsSpent').notNull().default(0),
+    /** Rows this run actually inserted. Lower than `accounts × games` whenever a game was shared. */
+    gamesStored: integer('gamesStored').notNull().default(0),
+  },
+  (table) => [enumNumberCheck('match_backfill_games_check', table.games, BACKFILL_PRESETS)],
+)
+
+/**
+ * One account's progress in one team's backfill (§4.5).
+ *
+ * **Keyed by (team, account) rather than by account alone**, and that is the whole point: `riot_account`
+ * is global (`match` carries no `teamId`, §5.2), so a member can be backfilled by two teams. A "done"
+ * flag on the account row would let team A's run silently complete team B's — which is why the two
+ * backfill columns this doc once reserved on `account_sync` are not there.
+ *
+ * `doneAt` **null means pending** and nothing else does: the worker writes the date it finished, and
+ * `backfillProgress` counts it. `lastError` exists so a chunk that died on a 429 is visible instead of
+ * looking like an account nobody got to.
+ */
+export const matchBackfillAccounts = pgTable(
+  'match_backfill_account',
+  {
+    teamId: text('teamId')
+      .notNull()
+      .references(() => matchBackfills.teamId, { onDelete: 'cascade' }),
+    riotAccountId: text('riotAccountId')
+      .notNull()
+      .references(() => riotAccounts.id, { onDelete: 'cascade' }),
+    doneAt: timestamp('doneAt', { withTimezone: true, mode: 'date' }),
+    lastAttemptAt: timestamp('lastAttemptAt', { withTimezone: true, mode: 'date' }),
+    lastError: text('lastError'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.teamId, table.riotAccountId] }),
+    // Postgres does not index a foreign key on its own: without this, deleting a `riot_account`
+    // scans this table to find the rows to cascade.
+    index('match_backfill_account_riotAccountId_idx').on(table.riotAccountId),
+  ],
+)
+
+/**
  * The per-account sync cursor (match-history.md §4.1, §4.3) — the state that makes an hourly loop
  * resumable after a deploy instead of "due" only in a timer that died with the process.
  *
@@ -922,8 +993,9 @@ export const matchRefreshes = pgTable('match_refresh', {
  * `riotMatchId` it already holds, because Riot's timestamps and ours differ by seconds and a
  * time-only boundary drops or re-fetches games forever (§4.3).
  *
- * History loading (§4.5) is deliberately absent: it is optional and undecided (§10.2), so its
- * columns (`backfilledThrough`, `backfillRemaining`) wait for the patch that builds it.
+ * History loading (§4.5) keeps nothing here: its progress is per **(team, account)** — see
+ * `match_backfill_account` — because a member can be backfilled by two teams and a flag on this
+ * globally shared row would let one team's run complete another's.
  */
 export const accountSyncs = pgTable('account_sync', {
   riotAccountId: text('riotAccountId')
@@ -955,6 +1027,8 @@ export type MatchParticipantRow = typeof matchParticipants.$inferSelect
 export type MatchAnnotationRow = typeof matchAnnotations.$inferSelect
 export type MatchSkipRow = typeof matchSkips.$inferSelect
 export type MatchRefreshRow = typeof matchRefreshes.$inferSelect
+export type MatchBackfillRow = typeof matchBackfills.$inferSelect
+export type MatchBackfillAccountRow = typeof matchBackfillAccounts.$inferSelect
 export type TournamentRow = typeof tournaments.$inferSelect
 export type TournamentCodeRow = typeof tournamentCodes.$inferSelect
 export type TournamentGameRow = typeof tournamentGames.$inferSelect

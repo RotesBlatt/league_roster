@@ -176,6 +176,13 @@
       "when": 1795960625219,
       "tag": "0024_late_black_tarantula",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795965433918,
+      "tag": "0025_ordinary_magma",
+      "breakpoints": true
     }
   ]
 }
