@@ -1,7 +1,7 @@
 # Idea — match history + champion stats (automated, per team)
 
-**Status:** in progress — **every §12 step except the tournament UI is built and wired: the manual
-path, the Riot read path, the hourly loop, the refresh button and tournament codes. Running any of it
+**Status:** in progress — **every §12 step is built and wired: the manual path, the Riot read path,
+the hourly loop, the refresh button and tournament codes. Running any of it
 against Riot needs the production key (§10.1), and the tournament join needs a key Riot will let us
 query codes with at all.**
 
@@ -45,10 +45,12 @@ query codes with at all.**
   the poll in the hourly cycle, and the read resolving `tournament.kind` in **both** the row's kind
   and the scope filter.
 
-*Not built:* a **tournament screen** — the routes exist, but nothing in the SPA records a code or
-lists one, so the feature is reachable only by hand today; optional history loading (§4.5); editing a
-note; the pool / "WR-Basis" split (§13); and the pool grouping the target screenshot shows in the
-champion table. Two things are built but **unexercised** for want of a key: the hourly cycle has never
+*Not built:* optional history loading (§4.5), editing a note, the pool / "WR-Basis" split (§13), and
+the pool grouping the target screenshot shows in the champion table. There is deliberately no
+tournament **page**: a linked game is an ordinary row of the stats site, and the only thing that tells
+it apart is its kind, exactly like a scrim (decided 2026-11-29). Recording a code is a **button in the
+stats header** opening a dialog — not a section at the bottom of the page, which drifts out of reach
+exactly on the teams whose champion tables are longest. Two things are built but **unexercised** for want of a key: the hourly cycle has never
 run against Riot (§10.1), and `games/by-code` is the one endpoint no key we hold can call (below).
 
 **Decided while implementing (2026-11-29) — tournaments (§4.7, §12 step 7):**
@@ -73,6 +75,16 @@ run against Riot (§10.1), and `games/by-code` is the one endpoint no key we hol
 - **The filter moved in the same patch as the row** (§8.1): a linked game is included in the
   `scrim`/`tournament` scopes and excluded from every queue scope, so a page cannot say "Tournament"
   next to a `?scope=tournament` list that omits it.
+- **Any member may record a code**, not only a captain — the same rule as entering a match by hand
+  (§10.14): the teammate who knows the code is the one who wants those games to exist, and a
+  captain-only form is a form that does not get filled in. The label being wrong is a mistake a member
+  can make and fix, exactly like a wrong manual match.
+- **No tournament page.** A tournament game is an ordinary row of the stats site; the only thing that
+  tells it apart is its `kind`, exactly like a scrim. So there is one list, one champion table and one
+  game log — the alternative (a tournament tab) would have meant a second read path, a second filter
+  and a second place for the tag to disagree with the data. The only surface a code needs is a
+  **member-facing button in the stats header** opening a dialog with the form and the recorded codes —
+  a header control survives a long page, and a dialog does not push the stats around while it is open.
 - **Codes are polled after the accounts, once per code per cycle.** A code is shared by the whole
   team, so one call serves everyone; and a cycle that already stopped on a 429 does not go on to poll
   codes with a budget that just ran out.
