@@ -9,11 +9,14 @@ import {
 } from './mappers.ts'
 import {
   parseAccount,
+  parseGameIds,
   parseLeague,
   parseMatch,
   parseMatchIds,
   parseSummoner,
+  parseTournamentCode,
   RiotPaths,
+  type WireTournamentCode,
 } from './wire.ts'
 
 /**
@@ -71,10 +74,31 @@ export type MatchInput = { matchId: string; platform: Platform }
 
 export type MatchResult = { ok: true; match: RiotMatch } | { ok: false; error: RiotError }
 
+/** One tournament code, on the **platform** family — the same host shape as summoner-v4. */
+export type TournamentCodeInput = { platform: Platform; tournamentCode: string }
+
+export type TournamentGameIdsResult =
+  | { ok: true; gameIds: number[] }
+  | { ok: false; error: RiotError }
+
+export type TournamentCodeResult =
+  | { ok: true; code: WireTournamentCode }
+  | { ok: false; error: RiotError }
+
 export type RiotClient = {
   lookupAccount(input: LookupInput): Promise<LookupResult>
   getMatchIds(input: MatchIdsInput): Promise<MatchIdsResult>
   getMatch(input: MatchInput): Promise<MatchResult>
+  /**
+   * The **exact join** (§4.7): the numeric game ids played on a code. Riot's `matchId` is
+   * `{PLATFORM}_{gameId}`, so each id here is a match row, not a guess.
+   *
+   * `forbidden` is the expected answer for a key that cannot query codes — the caller degrades to
+   * "Turnierdaten fehlen" rather than failing the request.
+   */
+  getGamesByCode(input: TournamentCodeInput): Promise<TournamentGameIdsResult>
+  /** A code Riot knows, so ingesting a league's code proves it exists before it becomes a row. */
+  getCode(input: TournamentCodeInput): Promise<TournamentCodeResult>
 }
 
 export type RiotClientOptions = {
@@ -250,6 +274,39 @@ export function createRiotClient({
 
       return result.ok ? { ok: true, match: result.value } : result
     },
+
+    /**
+     * Which games were played on one tournament code (§4.7).
+     *
+     * Note the host: `platform`, not the region `by-puuid` uses. tournament-v5 is platform-routed,
+     * and getting this wrong is a 404 that looks like "this code has no games".
+     */
+    async getGamesByCode({ platform, tournamentCode }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+      if (platformRegion(platform) === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const result = await request(
+        platform,
+        fillPath(RiotPaths.tournamentGamesByCode, { tournamentCode }),
+        parseGameIds,
+      )
+
+      return result.ok ? { ok: true, gameIds: result.value } : result
+    },
+
+    /** A code's configuration, narrowed to "it exists and makes this size of lobby". */
+    async getCode({ platform, tournamentCode }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+      if (platformRegion(platform) === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const result = await request(
+        platform,
+        fillPath(RiotPaths.tournamentCode, { tournamentCode }),
+        parseTournamentCode,
+      )
+
+      return result.ok ? { ok: true, code: result.value } : result
+    },
   }
 }
 
@@ -277,6 +334,10 @@ export type FakeRiotOptions = {
   matchIds?: FakeAnswer
   /** One match by id. Unconfigured is 404 — an unknown match genuinely is not found. */
   match?: FakeMatchAnswer
+  /** Game ids for a code. Unconfigured is **403**: a key that cannot query codes is the real case. */
+  tournamentGameIds?: FakeAnswer
+  /** One tournament code. Unconfigured is 403 for the same reason. */
+  tournamentCode?: FakeAnswer
 }
 
 export type FakeRiotClient = RiotClient & {
@@ -304,6 +365,9 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
 
   const notFound = () => new Response(JSON.stringify({ status: 404 }), { status: 404 })
 
+  /** The honest default for the tournament family: no provider, or a development key. */
+  const forbidden = () => new Response(JSON.stringify({ status: 403 }), { status: 403 })
+
   /** `…/accounts/by-riot-id/{gameName}/{tagLine}` answered as the caller asked it. */
   const echo = (url: string) => {
     const [, , , , , , rawName, rawTag] = new URL(url).pathname.split('/')
@@ -323,6 +387,12 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
       return options.account === 'echo' ? echo(url) : answer(options.account, notFound)
     }
     if (url.includes('/lol/summoner/v4/')) return answer(options.summoner, notFound)
+    if (url.includes('/lol/tournament/v5/games/by-code/')) {
+      return answer(options.tournamentGameIds, forbidden)
+    }
+    if (url.includes('/lol/tournament/v5/codes/')) {
+      return answer(options.tournamentCode, forbidden)
+    }
     if (url.includes('/lol/match/v5/matches/by-puuid/')) {
       const canned = options.matchIds
       if (canned === undefined) return new Response('[]', { status: 200 })

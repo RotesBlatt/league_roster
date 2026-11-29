@@ -31,6 +31,9 @@ export const RiotPaths = {
   leagueEntriesByPuuid: '/lol/league/v4/entries/by-puuid/{encryptedPUUID}',
   matchIdsByPuuid: '/lol/match/v5/matches/by-puuid/{puuid}/ids',
   matchById: '/lol/match/v5/matches/{matchId}',
+  // tournament-v5 is the **platform** family (`euw1`), like summoner-v4 — not the regional one
+  tournamentGamesByCode: '/lol/tournament/v5/games/by-code/{tournamentCode}',
+  tournamentCode: '/lol/tournament/v5/codes/{tournamentCode}',
 } as const satisfies Record<string, keyof paths>
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -215,6 +218,33 @@ export function parseMatch(body: unknown): WireMatch | null {
     gameVersion: textOrNull(info.gameVersion),
     participants: parsed,
   }
+}
+
+/**
+ * The numeric game ids played on one tournament code (match-history.md §4.7).
+ *
+ * This is the join: Riot's `matchId` is `{PLATFORM}_{gameId}`, so each of these becomes a match row
+ * directly — no timestamp guessing, no roster similarity. `[]` is "no games yet", which is why the
+ * parser only refuses a body that is not a list of whole numbers.
+ */
+export function parseGameIds(body: unknown): number[] | null {
+  if (!Array.isArray(body)) return null
+  if (!body.every(isWholeNumber)) return null
+
+  return body
+}
+
+/** What we keep from a code's configuration; the pick/spectator rules are Riot's business. */
+export type WireTournamentCode = { code: string; teamSize: number }
+
+/** A code Riot knows: enough to prove it exists and to record what kind of lobby it makes. */
+export function parseTournamentCode(body: unknown): WireTournamentCode | null {
+  if (!isRecord(body)) return null
+
+  const { tournamentCode, teamSize } = body
+  if (!isText(tournamentCode) || !isWholeNumber(teamSize)) return null
+
+  return { code: tournamentCode, teamSize }
 }
 
 /**
