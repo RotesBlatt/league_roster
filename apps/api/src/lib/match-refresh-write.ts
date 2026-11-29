@@ -5,7 +5,7 @@ import { accountSyncs, matchRefreshes, memberships, riotAccounts } from '../db/s
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import { syncAccount } from './match-sync.ts'
-import { isAccountFailure } from './match-sync-state.ts'
+import { firstSyncFloor, isAccountFailure } from './match-sync-state.ts'
 import { withMatchSyncLock } from './match-sync-tick.ts'
 
 /**
@@ -126,6 +126,7 @@ async function teamAccounts(db: Db, teamId: string) {
     .select({
       puuid: riotAccounts.puuid,
       platform: riotAccounts.platform,
+      createdAt: riotAccounts.createdAt,
       since: accountSyncs.newestMatchStartAt,
     })
     .from(memberships)
@@ -143,7 +144,9 @@ async function teamAccounts(db: Db, teamId: string) {
   return rows.map((row) => ({
     puuid: row.puuid,
     platform: row.platform as Platform,
-    since: row.since,
+    // the same rule the hourly loop uses: a first sync starts at the account's creation, never at
+    // Riot's newest page — otherwise "refresh" imports a year of history (§4.5)
+    since: firstSyncFloor(row.since, row.createdAt),
   }))
 }
 

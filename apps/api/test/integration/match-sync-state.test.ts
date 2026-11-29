@@ -111,12 +111,10 @@ describe('dueAccounts', () => {
     const due = await dueAccounts(ctx.db, { now: START })
 
     expect(due).toHaveLength(1)
-    expect(due[0]).toEqual({
-      riotAccountId: id,
-      puuid: 'puuid-1',
-      platform: 'euw1',
-      since: null,
-    })
+    expect(due[0]).toMatchObject({ riotAccountId: id, puuid: 'puuid-1', platform: 'euw1' })
+    // **not `null`**: the floor is the account's own `createdAt`, so a first tick asks for "since
+    // you joined", not for Riot's newest hundred games (match-history.md §4.5)
+    expect(due[0]?.since).toBeInstanceOf(Date)
   })
 
   test('an account nobody on a roster owns is not due — we do not spend budget on strangers', async () => {

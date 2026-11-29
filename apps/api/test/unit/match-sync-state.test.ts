@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  firstSyncFloor,
   isAccountFailure,
   isDue,
   retryDelayMs,
@@ -74,5 +75,28 @@ describe('isAccountFailure', () => {
     expect(isAccountFailure({ kind: 'forbidden' })).toBe(false)
     expect(isAccountFailure({ kind: 'unavailable' })).toBe(false)
     expect(isAccountFailure({ kind: 'timeout' })).toBe(false)
+  })
+})
+
+/**
+ * Where a first sync starts (match-history.md §4.5).
+ *
+ * `null` used to mean "no floor", and Riot answered that with its **newest hundred games**. Observed
+ * for real on 2026-11-29: re-adding an account created a fresh `riot_account` with no `account_sync`
+ * row, so the very next tick imported **eleven months** — 94 games in one cycle, from a request that
+ * wanted twenty. The floor is therefore the account's own age, and `since: null` survives only where
+ * it is meant: inside the backfill, which asks for history on purpose.
+ */
+describe('firstSyncFloor', () => {
+  const createdAt = new Date('2026-11-21T20:59:16.876Z')
+
+  test('a brand-new account starts at its own creation, not at the newest game', () => {
+    expect(firstSyncFloor(null, createdAt)).toBe(createdAt)
+  })
+
+  test('once there is a cursor, the cursor wins — the account age must not re-import', () => {
+    const cursor = new Date('2026-11-29T13:08:14.075Z')
+
+    expect(firstSyncFloor(cursor, createdAt)).toBe(cursor)
   })
 })

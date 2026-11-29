@@ -64,8 +64,27 @@ export type DueAccount = {
   riotAccountId: string
   puuid: string
   platform: Platform
-  /** The cursor, or `null` for a first sync ("from now on", never "from the epoch"). */
-  since: Date | null
+  /**
+   * The floor for this walk. **Never `null`** for the periodic sync: a first sync starts at the
+   * account's own creation (`firstSyncFloor`), so "from now on" is true.
+   */
+  since: Date
+}
+
+/**
+ * Where a periodic walk starts: the cursor, or **the moment the account was added**.
+ *
+ * The second half is a bug fix, not a default. `null` used to mean "no floor", which Riot answered
+ * with its newest hundred games — observed 2026-11-29: re-adding an account created a fresh
+ * `riot_account` with no `account_sync` row, and the next tick imported **eleven months**, 94 games
+ * in one cycle, for a team that had asked for twenty. §4.5 always said a new account "starts empty
+ * and accumulates from now on"; this is what makes that sentence true.
+ *
+ * `since: null` therefore survives in exactly one place — inside the backfill, which asks for
+ * history on purpose and says so (§4.5).
+ */
+export function firstSyncFloor(newestMatchStartAt: Date | null, accountCreatedAt: Date): Date {
+  return newestMatchStartAt ?? accountCreatedAt
 }
 
 export type DueAccountsOptions = {
@@ -108,6 +127,7 @@ export async function dueAccounts(
       riotAccountId: riotAccounts.id,
       puuid: riotAccounts.puuid,
       platform: riotAccounts.platform,
+      createdAt: riotAccounts.createdAt,
       lastAttemptAt: accountSyncs.lastAttemptAt,
       consecutiveFailures: accountSyncs.consecutiveFailures,
       newestMatchStartAt: accountSyncs.newestMatchStartAt,
@@ -146,7 +166,8 @@ export async function dueAccounts(
       puuid: row.puuid,
       // the column is text; a value outside our list is refused by the client (bad_request), not here
       platform: row.platform as Platform,
-      since: row.newestMatchStartAt,
+      // never `null`: a first sync starts where the account does, not at Riot's newest page (§4.5)
+      since: firstSyncFloor(row.newestMatchStartAt, row.createdAt),
     }))
 }
 
