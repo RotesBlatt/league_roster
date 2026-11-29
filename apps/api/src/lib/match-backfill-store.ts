@@ -1,5 +1,5 @@
-import { type BackfillProgress, backfillProgress } from '@lol/shared'
-import { and, eq, isNull } from 'drizzle-orm'
+import { type BackfillProgress, backfillProgress, type Platform } from '@lol/shared'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { matchBackfillAccounts, matchBackfills, memberships, riotAccounts } from '../db/schema.ts'
 import { uniqueViolation } from './pg-errors.ts'
@@ -153,4 +153,85 @@ function rosterAccounts(handle: Handle, teamId: string) {
       and(eq(memberships.userId, riotAccounts.userId), eq(memberships.teamId, teamId)),
     )
     .where(and(isNull(riotAccounts.archivedAt), eq(memberships.status, 'active')))
+}
+
+/** What one pending walk needs: the puuid to list, the platform to list it on. */
+export type PendingBackfillAccount = {
+  riotAccountId: string
+  puuid: string
+  platform: Platform
+}
+
+/**
+ * The next accounts to walk, lowest key first so a resumed chunk cannot starve one account.
+ *
+ * `ORDER BY riotAccountId` rather than "whatever Postgres returns": a resumable job whose order
+ * changes between calls can loop on the same account while another never gets a turn.
+ *
+ * `platform` is a `text` column, so it is cast here rather than trusted — a value outside our list is
+ * refused by the Riot client (`bad_request`), not by this query, exactly as `dueAccounts` does it.
+ */
+export async function pendingBackfillAccounts(
+  handle: Handle,
+  teamId: string,
+  limit: number,
+): Promise<PendingBackfillAccount[]> {
+  const rows = await handle
+    .select({
+      riotAccountId: matchBackfillAccounts.riotAccountId,
+      puuid: riotAccounts.puuid,
+      platform: riotAccounts.platform,
+    })
+    .from(matchBackfillAccounts)
+    .innerJoin(riotAccounts, eq(riotAccounts.id, matchBackfillAccounts.riotAccountId))
+    .where(and(eq(matchBackfillAccounts.teamId, teamId), isNull(matchBackfillAccounts.doneAt)))
+    .orderBy(asc(matchBackfillAccounts.riotAccountId))
+    .limit(limit)
+
+  return rows.map((row) => ({ ...row, platform: row.platform as Platform }))
+}
+
+export type RecordBackfillAccountInput = {
+  teamId: string
+  riotAccountId: string
+  /** Requests the walk spent, including a failed one — spend is recorded on attempt (§4.6). */
+  requests: number
+  /** Rows actually inserted by this walk. */
+  created: number
+  /** `null` is a finished account. Anything else leaves it pending and names the reason. */
+  error: string | null
+  now?: Date
+}
+
+/**
+ * What one account's walk leaves behind.
+ *
+ * **`doneAt` is written only on success**, so a rate limit or an outage leaves the account pending
+ * and the run resumable — a backfill that marked its accounts done on failure would be a run that
+ * silently never happens.
+ *
+ * **Spend is recorded either way**, and incremented in the database: two chunks must not both write
+ * `1`, and a failed walk still cost the budget it spent.
+ */
+export async function recordBackfillAccount(
+  db: Db,
+  { teamId, riotAccountId, requests, created, error, now = new Date() }: RecordBackfillAccountInput,
+): Promise<void> {
+  await db
+    .update(matchBackfillAccounts)
+    .set({ lastAttemptAt: now, doneAt: error === null ? now : null, lastError: error })
+    .where(
+      and(
+        eq(matchBackfillAccounts.teamId, teamId),
+        eq(matchBackfillAccounts.riotAccountId, riotAccountId),
+      ),
+    )
+
+  await db
+    .update(matchBackfills)
+    .set({
+      requestsSpent: sql`${matchBackfills.requestsSpent} + ${requests}`,
+      gamesStored: sql`${matchBackfills.gamesStored} + ${created}`,
+    })
+    .where(eq(matchBackfills.teamId, teamId))
 }

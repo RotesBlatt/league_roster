@@ -394,10 +394,15 @@ four minutes** of the shared budget (§4.2). Four minutes is longer than any HTT
   happens behind it. The captain sees `142 / 210 Spiele` on the page, not a spinner that might be a
   timeout.
 - **Chunks, under the cycle's own lock.** The worker takes the same advisory lock as the hourly cycle
-  (§4.1) — never a second lock, because these are the same budget and the same tables — spends a
-  bounded chunk (~10 s / ~20 requests), releases, and takes it again for the next chunk. The hourly
-  tick therefore either runs *between* chunks or sees `{ ran: false }`, which is already a normal
-  answer. A backfill cannot starve the loop, and the loop cannot starve a backfill.
+  (§4.1) — never a second lock, because these are the same budget and the same tables — walks **one
+  account**, releases, and takes it again for the next one. The hourly tick therefore either runs
+  *between* chunks or sees `{ ran: false }`, which is already a normal answer. A backfill cannot
+  starve the loop, and the loop cannot starve a backfill.
+- **The account is the chunk, because the account is the resumable state.** `match_backfill_account`
+  is where a run records progress, so one account is the largest thing a deploy can lose. That makes
+  the largest preset a ~101-request chunk (over a minute), not the ~20 requests this section first
+  imagined — the honest fix for that is an offset *inside* the account, not a smaller chunk, and it
+  is not worth building until someone asks for 100 and complains.
 - **Resumable per account, so a deploy loses at most one chunk.** Progress is a row, not a closure.
 - **Re-running is cheap and harmless.** The stop-on-known-id rule means an account that already has
   its last 20 spends one list call and stops, so a second identical request costs ten list calls and
