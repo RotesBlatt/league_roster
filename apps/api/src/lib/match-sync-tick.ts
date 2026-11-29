@@ -1,4 +1,5 @@
 import type { createDb, Db } from '../db/index.ts'
+import { tournamentCodes } from '../db/schema.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
@@ -9,6 +10,7 @@ import {
   recordSyncOutcome,
   SYNC_INTERVAL_MS,
 } from './match-sync-state.ts'
+import { linkTournamentGames } from './tournament-write.ts'
 
 /**
  * One cycle of the hourly loop (match-history.md §4.1, §4.2, §4.3).
@@ -101,6 +103,12 @@ export type MatchSyncTickResult =
       missing: number
       /** Requests actually spent this cycle — list pages plus detail calls (§4.2). */
       requests: number
+      /** Tournament codes polled this cycle (§4.7). */
+      codes: number
+      /** Membership links written from those codes. */
+      tournamentLinked: number
+      /** Codes Riot refused — one per code, never a cycle failure (§4.7 "degrade, never block"). */
+      tournamentErrors: number
       /** Set when the cycle stopped early; the account that hit it has its `lastError` recorded. */
       error: RiotError | null
     }
@@ -136,6 +144,9 @@ async function cycle({
     onSkipList: 0,
     missing: 0,
     requests: 0,
+    codes: 0,
+    tournamentLinked: 0,
+    tournamentErrors: 0,
     error: null,
   }
 
@@ -182,5 +193,55 @@ async function cycle({
     }
   }
 
+  /**
+   * Tournament codes, after the accounts (§4.7). One call per known code per cycle rather than one
+   * per account, and a code Riot refuses is counted and skipped: a development key that cannot query
+   * codes must not turn the whole cycle into a failure.
+   */
+  const polled = await pollCodes({ db, riot, bucket, now })
+  summary.codes = polled.codes
+  summary.tournamentLinked = polled.linked
+  summary.tournamentErrors = polled.errors
+
   return summary
+}
+
+/** Every recorded code, once. Cheap by design: the join is one request per code. */
+async function pollCodes({
+  db,
+  riot,
+  bucket,
+  now,
+}: {
+  db: Db
+  riot: RiotClient
+  bucket: TokenBucket
+  now: Date
+}): Promise<{ codes: number; linked: number; errors: number }> {
+  const codes = await db
+    .select({ code: tournamentCodes.code, tournamentId: tournamentCodes.tournamentId })
+    .from(tournamentCodes)
+
+  let linked = 0
+  let errors = 0
+
+  for (const row of codes) {
+    const result = await linkTournamentGames({
+      db,
+      riot,
+      bucket,
+      tournamentId: row.tournamentId,
+      code: row.code,
+      now,
+    })
+
+    if (!result.ok) {
+      errors += 1
+      continue
+    }
+
+    linked += result.linked
+  }
+
+  return { codes: codes.length, linked, errors }
 }

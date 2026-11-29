@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
-import { accountSyncs, riotAccounts } from '../../src/db/schema.ts'
+import {
+  accountSyncs,
+  riotAccounts,
+  tournamentCodes,
+  tournamentGames,
+  tournaments,
+} from '../../src/db/schema.ts'
 import { runMatchSyncTick, withMatchSyncLock } from '../../src/lib/match-sync-tick.ts'
+import { storeRiotMatch } from '../../src/lib/riot-match-write.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
+import type { RiotMatch } from '../../src/riot/mappers.ts'
 import {
   addMembership,
   createTestContext,
@@ -57,6 +65,32 @@ const PAYLOAD = (matchId: string) => ({
       visionScore: 20,
     })),
   },
+})
+
+/** Our shape for a game the account loop is meant to have stored already. */
+const storedMatch = (riotMatchId: string): RiotMatch => ({
+  riotMatchId,
+  platformId: 'EUW1',
+  gameStartAt: START,
+  gameEndAt: new Date(START_MS + 1_800_000),
+  durationSeconds: 1800,
+  queueId: 0,
+  gameType: 'CUSTOM_GAME',
+  gameVersion: '16.21.1.1',
+  participants: Array.from({ length: 10 }, (_, index) => ({
+    puuid: `puuid-${index + 1}`,
+    side: index < 5 ? 100 : 200,
+    slot: index + 1,
+    championId: 101 + index,
+    teamPosition: 'MIDDLE',
+    win: index < 5,
+    kills: 1,
+    deaths: 1,
+    assists: 2,
+    cs: 104,
+    goldEarned: 10_000,
+    visionScore: 20,
+  })),
 })
 
 const detailCalls = (riot: FakeRiotClient) =>
@@ -225,5 +259,74 @@ describe('withMatchSyncLock — one cycle at a time', () => {
     await withMatchSyncLock(ctx.client, async () => 'first')
 
     expect(await withMatchSyncLock(ctx.client, async () => 'second')).toBe('second')
+  })
+})
+
+/**
+ * Tournament codes in the same cycle (match-history.md §4.7).
+ *
+ * One call per known code per cycle — cheap enough to ride along, and the reason a recorded code
+ * eventually becomes games. Two rules: a link nothing can move costs one request, and **a code we
+ * cannot query degrades on its own** without taking the account sync down with it.
+ */
+describe('runMatchSyncTick — tournament codes', () => {
+  /** A code whose tournament owns the one stored game. */
+  async function seedCode(): Promise<void> {
+    const userId = await createUser(ctx)
+    const teamId = await seedTeam(ctx, { createdBy: userId })
+    const tournamentId = crypto.randomUUID()
+
+    await ctx.db.insert(tournaments).values({
+      id: tournamentId,
+      teamId,
+      name: 'Prime League',
+      platformId: 'euw1',
+      kind: 'tournament',
+      createdAt: new Date(),
+    })
+    await ctx.db
+      .insert(tournamentCodes)
+      .values({ code: 'EUW1-CODE', tournamentId, platformId: 'euw1' })
+  }
+
+  test('a recorded code is polled and its game is linked', async () => {
+    await seedCode()
+    // the account loop already stored this game; the poll must link it, not re-fetch it
+    await storeRiotMatch(ctx.db, storedMatch('EUW1_7123456789'), { now: START })
+
+    const riot = createFakeRiotClient({
+      matchIds: { body: [] },
+      tournamentGameIds: { body: [7123456789] },
+    })
+    const result = await tick(riot)
+
+    expect(result.ran).toBe(true)
+    if (!result.ran) return
+
+    expect(result.codes).toBe(1)
+    expect(result.tournamentLinked).toBe(1)
+    expect(await ctx.db.select().from(tournamentGames)).toHaveLength(1)
+  })
+
+  test('a code we cannot query does not stop the cycle', async () => {
+    await seedCode()
+    await seedAccount('puuid-account')
+
+    const riot = createFakeRiotClient({
+      matchIds: { body: ['EUW1_777'] },
+      match: (matchId) => ({ body: PAYLOAD(matchId) }),
+      // no provider registered, or a development key: the expected state (§4.7)
+      tournamentGameIds: { status: 403 },
+    })
+    const result = await tick(riot)
+
+    expect(result.ran).toBe(true)
+    if (!result.ran) return
+
+    // the accounts still synced, and the cycle did not report a failure
+    expect(result.created).toBe(1)
+    expect(result.error).toBeNull()
+    expect(result.tournamentLinked).toBe(0)
+    expect(result.tournamentErrors).toBe(1)
   })
 })
