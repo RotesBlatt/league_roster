@@ -3,6 +3,7 @@ import type { Db } from '../db/index.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
+import { recordSkippedMatches, wasSkipped } from './match-skip.ts'
 import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
 
 /**
@@ -14,6 +15,7 @@ import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
  * for each page of ids, newest first:
  *     for each id:
  *         if we already store it  → skip, spend nothing          (§4.4)
+ *         if Riot already refused it → skip, spend nothing       (§4.3)
  *         else fetch the detail, store it                        (one request)
  *     stop if this page held a known id                          (ids are newest first)
  *     stop if the page was short                                 (the window is exhausted)
@@ -30,8 +32,9 @@ import { hasRiotMatch, storeRiotMatch } from './riot-match-write.ts'
  *
  * **Failures are values, never exceptions.** A 429 mid-walk returns what was stored so far plus the
  * error, so the caller can stop the cycle and record `lastError` without losing the cursor or the
- * games already fetched. A 404 is different: Riot has gaps and prunes old games, so it is reported
- * in `missing` for the caller to record in `match_skip`, and the walk carries on (§4.3).
+ * games already fetched. A 404 is different: Riot has gaps and prunes old games, so it is written to
+ * `match_skip` — inside this module, because "never ask twice" must hold for every caller — and the
+ * walk carries on (§4.3).
  */
 
 /**
@@ -75,6 +78,8 @@ export type SyncAccountResult = {
   created: number
   /** Ids we already held, each one a request that was never spent (§4.4). */
   known: number
+  /** Ids on the skip list — games Riot listed once and never served again (§4.3). */
+  skipped: number
   /** 404s — the caller records these and never asks again; the retry would be the bug (§4.3). */
   missing: string[]
   /** True when the walk stopped before the window was exhausted. */
@@ -117,6 +122,7 @@ export async function syncAccount({
     fetched: 0,
     created: 0,
     known: 0,
+    skipped: 0,
     missing: [],
     partial: false,
     error: null,
@@ -157,6 +163,14 @@ export async function syncAccount({
         continue
       }
 
+      // …and so does one Riot already refused: asking again every hour is the bug (§4.3). This is
+      // deliberately *not* a reason to stop paging — a skip is one gap, and unlike a known id in a
+      // newest-first list it says nothing about the ids behind it.
+      if (await wasSkipped(db, matchId)) {
+        result.skipped += 1
+        continue
+      }
+
       const detail = await budgeted(bucket, sleep, () =>
         riot.getMatch({ matchId, platform: account.platform }),
       )
@@ -168,8 +182,10 @@ export async function syncAccount({
           return result
         }
 
-        // Riot lists a game it will not serve. Recorded, not logged; the caller owns the skip row.
+        // Riot lists a game it will not serve. Written down here, because "never ask twice" has to
+        // hold for every caller of this function — not for the one loop that remembered to do it.
         result.missing.push(matchId)
+        await recordSkippedMatches(db, { ids: [matchId], reason: detail.error.kind, now })
         continue
       }
 

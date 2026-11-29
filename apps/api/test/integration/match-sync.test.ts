@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
-import { matches, matchParticipants } from '../../src/db/schema.ts'
+import { matches, matchParticipants, matchSkips } from '../../src/db/schema.ts'
+import { recordSkippedMatches } from '../../src/lib/match-skip.ts'
 import { syncAccount } from '../../src/lib/match-sync.ts'
 import { createTokenBucket, type TokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
@@ -129,6 +130,7 @@ describe('syncAccount — the first walk', () => {
       fetched: 2,
       created: 2,
       known: 0,
+      skipped: 0,
       missing: [],
       partial: false,
       error: null,
@@ -153,6 +155,7 @@ describe('syncAccount — the second walk costs nothing', () => {
       fetched: 0,
       created: 0,
       known: 2,
+      skipped: 0,
       missing: [],
       partial: false,
       error: null,
@@ -265,5 +268,38 @@ describe('syncAccount — Riot saying no', () => {
     expect(result.error).toEqual({ kind: 'unavailable' })
     expect(result.partial).toBe(true)
     expect(detailCalls(riot)).toHaveLength(0)
+  })
+})
+
+describe('syncAccount — the skip list', () => {
+  test('a 404 is recorded, so the next walk never asks for it again (§4.3)', async () => {
+    const first = fakeRiot(['EUW1_1'], { refuse: () => ({ status: 404 }) })
+    const one = await walk(first)
+
+    expect(one.result.missing).toEqual(['EUW1_1'])
+    expect(one.result.skipped).toBe(0)
+
+    const rows = await ctx.db.select().from(matchSkips)
+    expect(rows.map((row) => row.matchId)).toEqual(['EUW1_1'])
+
+    // a second walk over the same listing must spend nothing on it
+    const second = fakeRiot(['EUW1_1'])
+    const two = await walk(second)
+
+    expect(two.result.skipped).toBe(1)
+    expect(two.result.missing).toEqual([])
+    expect(detailCalls(second)).toHaveLength(0)
+  })
+
+  test('a skipped id does not end the page — it is a gap, not a cursor', async () => {
+    await recordSkippedMatches(ctx.db, { ids: ['EUW1_2'], reason: 'not_found' })
+
+    const riot = fakeRiot(['EUW1_3', 'EUW1_2', 'EUW1_1'])
+    const { result } = await walk(riot)
+
+    // unlike a known id, a skip says nothing about the ids behind it: both neighbours still land
+    expect(result.skipped).toBe(1)
+    expect(result.created).toBe(2)
+    expect(detailCalls(riot)).toHaveLength(2)
   })
 })
