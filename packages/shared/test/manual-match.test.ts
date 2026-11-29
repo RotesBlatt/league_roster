@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { validateManualMatch } from '../src/manual-match.ts'
+import { MANUAL_NOTE_MAX, normalizeMatchNote, validateManualMatch } from '../src/manual-match.ts'
 
 /**
  * Hand-entered matches (match-history.md §5.8, §10.14).
@@ -197,6 +197,39 @@ describe('the note', () => {
     // truncating silently loses what somebody wrote; the form can say "too long" instead
     const result = validateManualMatch({ ...minimal, note: 'x'.repeat(501) }, { now })
     expect(result.ok).toBe(false)
+  })
+})
+
+/**
+ * The note rule on its own (match-history.md §5.5, §9).
+ *
+ * It is shared by the hand-entry form and the inline edit on an existing game, so it lives in a
+ * plain function: two validators would drift, and one of them would accept a 501st character.
+ */
+describe('normalizeMatchNote', () => {
+  test('trims, and turns a blank note into null rather than an empty string', () => {
+    expect(normalizeMatchNote('  good draft  ')).toEqual({ ok: true, note: 'good draft' })
+    expect(normalizeMatchNote('   ')).toEqual({ ok: true, note: null })
+  })
+
+  test('absent and null are both "no note"', () => {
+    expect(normalizeMatchNote(null)).toEqual({ ok: true, note: null })
+    expect(normalizeMatchNote(undefined)).toEqual({ ok: true, note: null })
+  })
+
+  test('a note at the limit is kept, one character more is refused, not truncated', () => {
+    const atLimit = 'x'.repeat(MANUAL_NOTE_MAX)
+    expect(normalizeMatchNote(atLimit)).toEqual({ ok: true, note: atLimit })
+
+    const tooLong = normalizeMatchNote('x'.repeat(MANUAL_NOTE_MAX + 1))
+    expect(tooLong.ok).toBe(false)
+    if (!tooLong.ok) expect(tooLong.message).toContain('at most 500 characters')
+  })
+
+  test('a non-string is refused instead of stringified', () => {
+    const result = normalizeMatchNote(42)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.message).toContain('must be text')
   })
 })
 

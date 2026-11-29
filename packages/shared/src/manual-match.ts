@@ -18,6 +18,26 @@ export const MANUAL_NOTE_MAX = 500
 export const MANUAL_PLAYERS_MAX = 5
 export const MANUAL_OPPONENTS_MAX = 5
 
+/**
+ * The note rule on its own: trim, blank → `null`, over the limit → refused (never truncated).
+ *
+ * Shared by hand entry (§5.8) and the inline edit on an existing game (§9). Two copies of "500
+ * characters, trimmed" would drift, and the one that drifted would quietly discard somebody's text.
+ */
+export function normalizeMatchNote(
+  value: unknown,
+): { ok: true; note: string | null } | { ok: false; message: string } {
+  if (value === undefined || value === null) return { ok: true, note: null }
+  if (typeof value !== 'string') return { ok: false, message: 'note must be text' }
+
+  const trimmed = value.trim()
+  if (trimmed.length > MANUAL_NOTE_MAX) {
+    return { ok: false, message: `note must be at most ${MANUAL_NOTE_MAX} characters` }
+  }
+
+  return { ok: true, note: trimmed.length === 0 ? null : trimmed }
+}
+
 /** A clock a few minutes ahead is a browser, not a foretelling — refuse only the clear typo. */
 const FUTURE_SKEW_MS = 5 * 60_000
 
@@ -187,18 +207,9 @@ export function validateManualMatch(
   }
 
   // --- the note ----------------------------------------------------------------------------------
-  let note: string | null = null
-  if (input.note !== undefined && input.note !== null) {
-    if (typeof input.note !== 'string') {
-      errors.push('note must be text')
-    } else if (input.note.trim().length > MANUAL_NOTE_MAX) {
-      // truncated silently would lose what somebody wrote; the form can say "too long"
-      errors.push(`note must be at most ${MANUAL_NOTE_MAX} characters`)
-    } else {
-      const trimmed = input.note.trim()
-      note = trimmed.length === 0 ? null : trimmed
-    }
-  }
+  const noteResult = normalizeMatchNote(input.note)
+  if (!noteResult.ok) errors.push(noteResult.message)
+  const note = noteResult.ok ? noteResult.note : null
 
   if (errors.length > 0) return { ok: false, errors }
 
