@@ -1,5 +1,12 @@
-import { type Division, isDivision, isTier, type Tier } from '@lol/shared'
-import type { WireLeagueEntry } from './wire.ts'
+import {
+  type Division,
+  isDivision,
+  isTier,
+  MATCH_SIDES,
+  type MatchSide,
+  type Tier,
+} from '@lol/shared'
+import type { WireLeagueEntry, WireMatch, WireParticipant } from './wire.ts'
 
 /**
  * Status → value, not exception (riot-api.md §6). Each kind is a different sentence to a different
@@ -51,6 +58,101 @@ export function toRiotError(status: number, retryAfter?: string | null): RiotErr
   return { kind: 'unavailable' }
 }
 
+/**
+ * Riot's payload → the shape we store (match-history.md §5). The parser already chose what is
+ * acceptable; this decides what it *means*, and it is the only place that knows:
+ *
+ * - `gameDuration`'s unit (seconds post-11.20, milliseconds before — the presence of
+ *   `gameEndTimestamp` is the discriminator, per the pinned spec);
+ * - that `cs` is a column and `totalMinionsKilled + neutralMinionsKilled` is arithmetic;
+ * - that `''` is not a lane, and a `side` outside 100/200 is not storable at all.
+ */
+
+export type RiotParticipant = {
+  puuid: string
+  side: MatchSide
+  /** Riot's `participantId`, 1–10: the only stable ordering within one match. */
+  slot: number
+  championId: number
+  /** Riot's string (`TOP`/`JUNGLE`/…), or `null` where the game has no lanes (§7). */
+  teamPosition: string | null
+  win: boolean
+  kills: number
+  deaths: number
+  assists: number
+  /** Our one number: lane minions plus jungle monsters, which is what a player reads as "CS". */
+  cs: number
+  goldEarned: number
+  visionScore: number
+}
+
+export type RiotMatch = {
+  /** Riot's `EUW1_7123456789` — the idempotency key of the whole sync (§4.4). */
+  riotMatchId: string
+  platformId: string | null
+  gameStartAt: Date
+  gameEndAt: Date | null
+  /** Always seconds, whichever unit Riot sent — `isRemake` compares against a seconds threshold. */
+  durationSeconds: number
+  queueId: number
+  gameType: string | null
+  gameVersion: string | null
+  participants: RiotParticipant[]
+}
+
+/**
+ * The same field means two things depending on the patch it came from: before 11.20 it was the
+ * milliseconds between start and end, after it is the longest `timePlayed` in seconds. `match-v4`
+ * behaved like the first, so the change is real and not a docs artefact. `gameEndTimestamp` is the
+ * field that tells them apart — it did not exist before 11.20.
+ */
+function durationSeconds(match: WireMatch): number {
+  return match.gameEndTimestamp === null
+    ? Math.round(match.gameDuration / 1000)
+    : match.gameDuration
+}
+
+export function toRiotMatch(match: WireMatch): RiotMatch | null {
+  const participants = match.participants.flatMap((entry): RiotParticipant[] => {
+    // the CHECK in the schema only knows 100 and 200; a third side is a row we cannot store, and
+    // half a game is worse than a retry, so the whole match is refused
+    if (!(MATCH_SIDES as readonly number[]).includes(entry.teamId)) return []
+
+    return [toRiotParticipant(entry, entry.teamId as MatchSide)]
+  })
+  if (participants.length !== match.participants.length) return null
+
+  return {
+    riotMatchId: match.matchId,
+    platformId: match.platformId,
+    gameStartAt: new Date(match.gameStartTimestamp),
+    gameEndAt: match.gameEndTimestamp === null ? null : new Date(match.gameEndTimestamp),
+    durationSeconds: durationSeconds(match),
+    queueId: match.queueId,
+    gameType: match.gameType,
+    gameVersion: match.gameVersion,
+    participants,
+  }
+}
+
+function toRiotParticipant(entry: WireParticipant, side: MatchSide): RiotParticipant {
+  return {
+    puuid: entry.puuid,
+    side,
+    slot: entry.participantId,
+    championId: entry.championId,
+    // `''` is Riot's way of saying "this game has no lanes"; storing it would make an empty string
+    // look like a position somebody could be matched against
+    teamPosition: entry.teamPosition === '' ? null : entry.teamPosition,
+    win: entry.win,
+    kills: entry.kills,
+    deaths: entry.deaths,
+    assists: entry.assists,
+    cs: entry.totalMinionsKilled + entry.neutralMinionsKilled,
+    goldEarned: entry.goldEarned,
+    visionScore: entry.visionScore,
+  }
+}
 /**
  * One entry → one rank. Master and above keep their tier and drop the division, because the game
  * has none there — verified live on EUW1 (2026-11-21): all 300 challenger, 700 grandmaster and
