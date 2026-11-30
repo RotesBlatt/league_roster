@@ -21,6 +21,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -28,6 +29,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
+import type { components } from '../riot/generated/riot-api'
 import { sqlNumberList, sqlStringList } from './enum-list.ts'
 
 /**
@@ -666,6 +668,43 @@ export const matches = pgTable(
     ),
   ],
 )
+
+/**
+ * Riot's `match-v5` body, as stored — the *reading* type of `match_raw.payload`, not a validator.
+ *
+ * The generated DTO gives research code `payload.info.participants[0].challenges` with autocomplete,
+ * and a rename in Riot's spec breaks compilation instead of silently reading `undefined`. It must
+ * never become a runtime gate: `parseMatch` (riot/wire.ts) is the trust boundary that decides what
+ * the *derived* rows may contain, and it deliberately ignores unknown fields. Validating the whole
+ * DTO on the way in would turn "Riot added a field" into "we refused the game" (riot-api.md §2.1).
+ */
+type RiotMatchPayload = components['schemas']['match-v5.MatchDto']
+
+/**
+ * The **verbatim Riot payload** for one game (match-history.md §5), kept beside the derived rows.
+ *
+ * Why a table and not more columns: `match`/`match_participant` hold the fields we *read*, and
+ * "what else was in that game?" would otherwise cost one column and one migration per question —
+ * forever, because Riot ships new fields every patch. The payload is an archive, so it is stored
+ * uninterpreted and every fact we do read stays a real column (an indexed `match_participant.kills`
+ * answers statistics; `payload #>> '{info,...}'` is a full scan of a TOASTed blob).
+ *
+ * Why its own table: a games list must not drag 60 KB per row through the driver because somebody
+ * wrote `select *`. Nothing joins here by default, and `matchId` as the **primary key** gives the
+ * writer the same `ON CONFLICT DO NOTHING` idempotency `UNIQUE ("riotMatchId")` gives `match`.
+ *
+ * `payloadVersion` is what lets a future reader tell "written under the v5 shape of 2026" from
+ * "written under whatever replaced it". Defaulted, so a writer never has to pass today's number.
+ */
+export const matchRaw = pgTable('match_raw', {
+  matchId: text('matchId')
+    .primaryKey()
+    .references(() => matches.id, { onDelete: 'cascade' }),
+  payload: jsonb('payload').$type<RiotMatchPayload>().notNull(),
+  payloadVersion: integer('payloadVersion').notNull().default(1),
+  /** When the body was received, which is not `match.fetchedAt`: a later backfill must not fake it. */
+  fetchedAt: timestamp('fetchedAt', { withTimezone: true, mode: 'date' }).notNull(),
+})
 
 /**
  * One participant of one game — **all ten of them, not just ours** (match-history.md §5.1).
