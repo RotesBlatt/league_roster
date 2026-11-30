@@ -1,27 +1,21 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
-import { drizzle } from 'drizzle-orm/postgres-js'
-import postgres from 'postgres'
 import { env } from '../env.ts'
+import { createDb, type Db } from './create.ts'
 import * as schema from './schema.ts'
 
-export type Db = ReturnType<typeof createDb>['db']
-
+export type { Db }
 /**
- * No hidden singletons: the app receives a Db, tests build their own.
- * postgres-js connects lazily, so creating this does not require a server.
+ * The application's database module: re-exports the pure factory from `create.ts` **and** builds the
+ * default `Db` from `env` for the app. Importing this file validates the whole environment, which is
+ * correct for the API and wrong for a maintenance entrypoint — those import `create.ts` directly.
  */
-export function createDb(url: string) {
-  const client = postgres(url, { max: 10, idle_timeout: 20, onnotice: () => {} })
-  const db = drizzle({ client, schema })
-  return { db, client, close: () => client.end({ timeout: 5 }) }
-}
+export { createDb, schema }
 
 const defaultDb = createDb(env.databaseUrl)
 
 export const db = defaultDb.db
 export const client = defaultDb.client
 export const closeDb = defaultDb.close
-export { schema }
 
 /** Better Auth adapter for an arbitrary Db (used by createAuth). */
 export const createAuthDatabase = (database: Db) =>
