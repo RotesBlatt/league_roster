@@ -140,3 +140,4 @@ reused.
 | `bun run typecheck`                  | tsc, all workspaces                                      |
 | `bun run check`                      | Biome lint + format (write)                              |
 | `bun run db:generate` / `db:migrate` | Drizzle migrations                                       |
+| `bun run db:wipe:matches --yes`      | deletes all stored games; keeps teams/accounts           |

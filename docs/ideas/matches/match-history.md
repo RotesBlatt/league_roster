@@ -48,6 +48,11 @@ query codes with at all.**
   (ingest a league's code), `POST`/`GET /api/teams/:slug/tournaments` (captain writes, members read),
   the poll in the hourly cycle, and the read resolving `tournament.kind` in **both** the row's kind
   and the scope filter.
+- `apps/api`, **the raw payload archive** (2026-11-30, §5.10): migration `0027` adds `match_raw` (one
+  row per game, `jsonb`, `payloadVersion`, FK cascade), `getMatch` hands the body back beside our
+  shape, `storeRiotMatch` archives it in the same transaction (`raw` is a **required** option, so no
+  caller can silently stop archiving), and `bun run db:wipe:matches` deletes every stored game so the
+  window can be re-read by the archiving writer.
 
 *Not built:* optional history loading (§4.5), the pool / "WR-Basis" split (§13), and
 the pool grouping the target screenshot shows in the champion table. There is deliberately no
@@ -564,7 +569,7 @@ first two get a column.
 
 | Bucket | Examples | Where it lives | Why |
 | --- | --- | --- | --- |
-| **Riot fact** — immutable, and obtaining it costs a rate-limited request | `queueId`, `gameStartAt`, `durationSeconds`, `gameVersion`, `platformId`, the ten `puuid`s, `side`, `teamPosition`, `championId`, K/D/A, CS, gold, vision, `win` | `match` + `match_participant` | re-deriving means re-fetching, and Riot is the only source |
+| **Riot fact** — immutable, and obtaining it costs a rate-limited request | `queueId`, `gameStartAt`, `durationSeconds`, `gameVersion`, `platformId`, the ten `puuid`s, `side`, `teamPosition`, `championId`, K/D/A, CS, gold, vision, `win` — and the whole body they were read from | `match` + `match_participant` for the fields we read, `match_raw` for the rest (§5.10) | re-deriving means re-fetching, and Riot is the only source |
 | **Membership fact** — from the tournament API | which match was played on which tournament code, and under which tournament (and its kind) | `tournament`, `tournament_code`, `tournament_game` | the code → game id relation exists only in Riot's data; it cannot be reconstructed from the match rows |
 | **External fact** — from a person | a hand-entered scrim's champions, W/L, opponent names, and any round/series label nobody else provides | `match` / `match_participant` with `source = 'manual'` | not derivable from Riot data at all — no amount of local computation produces "we lost that series 1–2" |
 | **Derivation** — a pure function of stored facts | remake (`duration < 300s`), `kind` (`classifyQueue`), `teamCount`, `partner` / `laneOpponent` / `opponentPartner`, champion `games`, `W/L`, `winrate`, `lastPlayedAt`, every champion name and icon, every player display name | **no column** — computed on read (§8) | one source of truth; a stored derivation can silently disagree with the rows it came from |
@@ -815,6 +820,51 @@ Easy to over-read the fact that three things write into the model:
 - manual entry is **not** a fallback for a broken Riot integration, it is a first-class source that
   happens to also work when Riot is unavailable (which is what makes step 4 of §12 possible).
 
+### 5.10 The archive: keep the payload, not one column per fact
+
+Decided 2026-11-30 (product owner): **store the games in their entirety**, not only the fields the
+current screens read — because we may later research the games, or compute statistics over tens of
+thousands of them.
+
+A column per field is the wrong shape for that: Riot adds fields every patch, so it costs one
+migration per question forever, and "what else was in that game?" would only ever answer what
+somebody already thought to ask. The body is therefore archived **verbatim** in `match_raw`, beside
+the derived rows:
+
+- **one row per game**, `PRIMARY KEY ("matchId")` → `match` `ON DELETE CASCADE`. Its own table rather
+  than a column on `match`: the games list must not drag ~60 KB per row through the driver because
+  somebody wrote `select *`;
+- **`jsonb`, not `text`** — the point is that research asks `payload #>> '{info,participants,0,...}'`
+  in SQL. Fetching 10 000 payloads into Node to filter them is 600 MB through the driver to answer
+  one question; the query belongs in Postgres, which parses only the rows a predicate survived;
+- **`payloadVersion`** (default `1`), so a later reader can tell which body shape a row was written
+  under — the thing a backfill or a future parser change most needs;
+- **`fetchedAt`** is *this body's* arrival, not `match.fetchedAt`: a late re-fetch must not fake it;
+- typed `$type<match-v5.MatchDto>()` as a **reading** convenience only. It never validates at runtime:
+  `parseMatch` is the trust boundary and deliberately ignores unknown fields, while a whole-DTO
+  validator would turn "Riot added a field" into "we refused the game" (riot-api.md §2.1).
+
+**The derived columns stay, and stay authoritative for reads.** An indexed `match_participant.kills`
+answers a statistic with an index scan; `payload->'info'->…` is a full scan of a TOASTed blob. The
+archive is for the questions the columns cannot answer — not a replacement for them.
+
+**"Verbatim" means semantically, not byte for byte.** Postgres stores `jsonb` keys in its own order
+(shortest first, then bytewise), so a round-tripped body is the same data in a different key order.
+Do not hash the payload to detect change.
+
+**The Summoner's Rift gate still applies (§6).** An Arena or ARAM game is refused before any insert,
+archive included: `slot between 1 and 10` cannot hold 18 participants, and "not stored" has to mean
+exactly one thing. Their bodies are therefore thrown away too — revisiting that is a §10 question,
+not a reader's.
+
+**Why a wipe exists.** Games stored before this table cannot get their payload back by migrating, so
+`bun run db:wipe:matches --yes` deletes `match` (cascading to participants, payloads, notes and
+tournament links) together with `match_skip` and the backfill progress: a skip keyed by Riot's id
+would otherwise suppress the re-fetch of a game that no longer exists, and a `doneAt` over an empty
+table would make the next backfill a no-op. Teams, accounts, tournaments, the champion cache,
+`account_sync` and `match_refresh` survive — the cursor is harmless because backfill walks with
+`since: null` (§4.5). Wipe, then backfill: the window is re-read by the writer that archives.
+
 ## 6. Flex / SoloQ / Tournament — the classification
 
 `queueId` answers most of it, `tournament_game` answers the tournament question exactly, and one human
@@ -1051,6 +1101,7 @@ the kind of half-applied filter that reads as a data bug. Hence `{ scope }` as a
 | Hexserve (web + one integration) | a champion the cache does not know renders as its id with a placeholder and no crash; a game whose `gameVersion` predates the dump renders with the **current** icon like every other game (§5.7); the cache's own suite lives in `hexserve-champion-data.md` §10 |
 | source integrity (integration) | a manual match appears in champion stats with `–` instead of KDA; linking it to a Riot row leaves one row and `UNIQUE (riotMatchId)` refuses a second link; a Riot sync over a window containing a manual row writes nothing; `resolveKind` precedence survives a re-sync (a `taggedKind` scrim is still a scrim, and a tournament-game is still a tournament-game) |
 | tournament codes (integration + fake Riot) | `games/by-code` returning `[7123456789]` produces/links exactly one match `EUW1_7123456789` and one `tournament_game` row; the same code polled twice writes nothing new; a code with no games yet writes nothing and still updates `lastCheckedAt`; a game already stored via the account loop gains the membership link without being re-fetched; a practice-code game inherits `scrim`; 403 (no provider / dev key) degrades to "Turnierdaten fehlen" and never blocks the games list |
+| raw archive (integration) | a stored game carries its payload with `payloadVersion` 1 and the fields no column holds; the same game stored twice writes **one** payload, not two; an Arena game writes no payload at all (§6 — the gate runs before any insert); `wipeMatches` empties every game table including `match_raw` and `match_skip`, keeps teams/accounts/tournaments/cursor/cooldown, and a second wipe is zeros rather than an error |
 | fake client | `createFakeRiotClient` (from `player-profiles.md`) replays recorded payloads: normal, remake, custom-tagged, 429, partial page, an unknown champion id |
 
 The end-to-end test worth writing first: **one recorded Flex game with five of our accounts, fetched
