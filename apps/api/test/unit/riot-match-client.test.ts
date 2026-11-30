@@ -164,6 +164,11 @@ const matchDto = () => ({
       neutralMinionsKilled: 4,
       goldEarned: 10_000,
       visionScore: 20,
+      // fields the narrowing deliberately drops, and the archive must keep (§5)
+      champLevel: 16,
+      item0: 6655,
+      challenges: { abilityUses: 42 },
+      perks: { styles: [{ style: 8000 }] },
     })),
   },
 })
@@ -189,6 +194,23 @@ describe('createRiotClient.getMatch — the detail call', () => {
     expect(result.match.participants).toHaveLength(10)
     expect(result.match.participants[0]?.cs).toBe(104)
     expect(result.match.participants[9]?.side).toBe(200)
+  })
+
+  test('hands back the body verbatim, so what the narrowing drops is still archived', async () => {
+    const dto = matchDto()
+    const { fetch } = stubFetch(() => json(dto))
+    const result = await client(fetch).getMatch(detail)
+
+    if (!result.ok) throw new Error(`expected a match, got ${result.error.kind}`)
+
+    // the whole body, unchanged — compared as JSON so the assertion needs no legal `MatchDto`:
+    // this fixture is a *partial* payload, and "we did not touch it" is the claim being tested
+    expect(JSON.stringify(result.raw)).toBe(JSON.stringify(dto))
+    // and specifically: the fields `parseMatch` drops on purpose are in the archive
+    expect(result.raw.info.participants[0]?.challenges).toEqual({ abilityUses: 42 })
+    expect(result.raw.info.participants[0]?.champLevel).toBe(16)
+    expect(result.raw.info.participants[0]?.item0).toBe(6655)
+    expect(result.raw.info.participants[0]?.perks?.styles?.[0]?.style).toBe(8000)
   })
 
   test('404 is not_found — the one answer the loop records in `match_skip` and never retries', async () => {

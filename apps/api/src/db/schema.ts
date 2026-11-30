@@ -29,7 +29,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import type { components } from '../riot/generated/riot-api'
+import type { RiotMatchPayload } from '../riot/wire.ts'
 import { sqlNumberList, sqlStringList } from './enum-list.ts'
 
 /**
@@ -668,17 +668,6 @@ export const matches = pgTable(
     ),
   ],
 )
-
-/**
- * Riot's `match-v5` body, as stored — the *reading* type of `match_raw.payload`, not a validator.
- *
- * The generated DTO gives research code `payload.info.participants[0].challenges` with autocomplete,
- * and a rename in Riot's spec breaks compilation instead of silently reading `undefined`. It must
- * never become a runtime gate: `parseMatch` (riot/wire.ts) is the trust boundary that decides what
- * the *derived* rows may contain, and it deliberately ignores unknown fields. Validating the whole
- * DTO on the way in would turn "Riot added a field" into "we refused the game" (riot-api.md §2.1).
- */
-type RiotMatchPayload = components['schemas']['match-v5.MatchDto']
 
 /**
  * The **verbatim Riot payload** for one game (match-history.md §5), kept beside the derived rows.

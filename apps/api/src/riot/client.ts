@@ -15,6 +15,7 @@ import {
   parseMatchIds,
   parseSummoner,
   parseTournamentCode,
+  type RiotMatchPayload,
   RiotPaths,
   type WireTournamentCode,
 } from './wire.ts'
@@ -72,7 +73,17 @@ export type MatchIdsResult = { ok: true; matchIds: string[] } | { ok: false; err
 /** The *detail* half of match-v5: one game, every participant, as our shape (§4.4, §5.1). */
 export type MatchInput = { matchId: string; platform: Platform }
 
-export type MatchResult = { ok: true; match: RiotMatch } | { ok: false; error: RiotError }
+/**
+ * Two things come back and they are not the same thing: `match` is what the derived rows store, and
+ * `raw` is the body Riot actually sent — unvalidated beyond the narrow parse that produced `match`,
+ * and kept so `match_raw` can archive what the columns drop (§5). Carrying both here, rather than
+ * inside `RiotMatch`, keeps "our shape" honest: nothing downstream has to know a DTO is in flight.
+ *
+ * A failure carries neither: there is no archive of a game we could not parse.
+ */
+export type MatchResult =
+  | { ok: true; match: RiotMatch; raw: RiotMatchPayload }
+  | { ok: false; error: RiotError }
 
 /** One tournament code, on the **platform** family — the same host shape as summoner-v4. */
 export type TournamentCodeInput = { platform: Platform; tournamentCode: string }
@@ -256,7 +267,9 @@ export function createRiotClient({
     /**
      * One game by its Riot id (§4.4). The payload is parsed and mapped here, so the caller stores
      * our shape and never sees a generated DTO — or half of one: a body we cannot parse is
-     * `unavailable`, not a partially-filled match.
+     * `unavailable`, not a partially-filled match. The *body* is handed back beside it as `raw`,
+     * because that is the only moment it exists: `match_raw` archives what the columns drop (§5), and
+     * a re-fetch later is a detail call we no longer need to pay for.
      *
      * A 404 is `not_found` and means "Riot does not have this game" — the one answer that becomes a
      * `match_skip` row instead of a retry (§4.3).
@@ -269,10 +282,17 @@ export function createRiotClient({
 
       const result = await request(region, fillPath(RiotPaths.matchById, { matchId }), (body) => {
         const wire = parseMatch(body)
-        return wire === null ? null : toRiotMatch(wire)
+        if (wire === null) return null
+
+        const match = toRiotMatch(wire)
+        if (match === null) return null
+
+        // the alias names Riot's documented body; the narrow parse above is what earned the claim,
+        // and no field below is ever read through it without a check (`wire.ts`)
+        return { match, raw: body as RiotMatchPayload }
       })
 
-      return result.ok ? { ok: true, match: result.value } : result
+      return result.ok ? { ok: true, match: result.value.match, raw: result.value.raw } : result
     },
 
     /**

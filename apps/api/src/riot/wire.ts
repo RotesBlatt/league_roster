@@ -9,6 +9,16 @@ import type { components, paths } from './generated/riot-api'
  * vanish without breaking anything.
  */
 
+/**
+ * Riot's own `match-v5` body, **unvalidated** — the type of the archive, not of a parse.
+ *
+ * `parseMatch` above decides what our *columns* may hold and deliberately ignores whatever it does
+ * not know; this alias names the whole body so `match_raw.payload` can be read with the generated
+ * DTO's shape. It is a reading convenience and never a runtime gate: validating the whole DTO on the
+ * way in would turn "Riot added a field" into "we refused the game" (riot-api.md §2.1).
+ */
+export type RiotMatchPayload = components['schemas']['match-v5.MatchDto']
+
 type AccountDto = components['schemas']['account-v1.AccountDto']
 type SummonerDto = components['schemas']['summoner-v4.SummonerDTO']
 type LeagueEntryDto = components['schemas']['league-v4.LeagueEntryDTO']
