@@ -294,7 +294,7 @@ describe('runMatchSyncTick — tournament codes', () => {
   test('a recorded code is polled and its game is linked', async () => {
     await seedCode()
     // the account loop already stored this game; the poll must link it, not re-fetch it
-    await storeRiotMatch(ctx.db, storedMatch('EUW1_7123456789'), { now: START })
+    await storeRiotMatch(ctx.db, storedMatch('EUW1_7123456789'), { now: START, raw: {} })
 
     const riot = createFakeRiotClient({
       matchIds: { body: [] },

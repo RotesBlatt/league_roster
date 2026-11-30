@@ -81,7 +81,7 @@ async function seed(codes: string[] = ['EUW1-CODE-1']): Promise<Fixture> {
 
   for (const [index, code] of codes.entries()) {
     const riotMatchId = `EUW1_${7123456789 + index}`
-    await storeRiotMatch(ctx.db, { ...GAME, riotMatchId }, { now: new Date(START_MS) })
+    await storeRiotMatch(ctx.db, { ...GAME, riotMatchId }, { now: new Date(START_MS), raw: {} })
     const [match] = await ctx.db
       .select({ id: matches.id })
       .from(matches)

@@ -274,7 +274,7 @@ export async function syncAccount({
 
       let stored: Awaited<ReturnType<typeof storeRiotMatch>>
       try {
-        stored = await storeRiotMatch(db, detail.match, { now })
+        stored = await storeRiotMatch(db, detail.match, { now, raw: detail.raw })
       } catch (error) {
         /**
          * **A payload that does not fit our schema is that game's problem, not the process's** (B4).

@@ -158,7 +158,7 @@ describe('linkTournamentGames — a game the account loop already stored', () =>
   test('links it without spending a detail request', async () => {
     const { tournamentId } = await seedTournament()
     // the account loop got there first: the match and its ten participants already exist
-    await storeRiotMatch(ctx.db, storedMatch(), { now: new Date(START_MS) })
+    await storeRiotMatch(ctx.db, storedMatch(), { now: new Date(START_MS), raw: {} })
 
     const riot = fakeRiot()
     const result = await link(tournamentId, riot)

@@ -98,7 +98,7 @@ export async function linkTournamentGames({
       }
 
       fetched += 1
-      await storeRiotMatch(db, detail.match, { now })
+      await storeRiotMatch(db, detail.match, { now, raw: detail.raw })
     }
 
     // the link points at **our** match id, so it must be read back after a possible store

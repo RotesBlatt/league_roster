@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { matchAnnotations, matches, matchParticipants } from '../../src/db/schema.ts'
+import { matchAnnotations, matches, matchParticipants, matchRaw } from '../../src/db/schema.ts'
 import { hasRiotMatch, storeRiotMatch } from '../../src/lib/riot-match-write.ts'
 import type { RiotMatch } from '../../src/riot/mappers.ts'
+import type { RiotMatchPayload } from '../../src/riot/wire.ts'
 import {
   addMembership,
   createTestContext,
@@ -56,10 +57,24 @@ const match = (overrides: Partial<RiotMatch> = {}): RiotMatch => ({
   ...overrides,
 })
 
-const store = (value: RiotMatch = match()) => storeRiotMatch(ctx.db, value, { now: FETCHED_AT })
+/**
+ * A body shaped like the archive, carrying fields the *narrowing* deliberately drops: `challenges`
+ * and `champLevel` are exactly what `parseMatch` refuses to turn into columns (§5).
+ */
+const payload = () => ({
+  metadata: { matchId: 'EUW1_7123456789' },
+  info: {
+    queueId: 440,
+    participants: [{ puuid: 'puuid-1', challenges: { abilityUses: 42 }, champLevel: 16 }],
+  },
+})
+
+const store = (value: RiotMatch = match(), raw: unknown = payload()) =>
+  storeRiotMatch(ctx.db, value, { now: FETCHED_AT, raw })
 
 const allMatches = () => ctx.db.select().from(matches)
 const allParticipants = () => ctx.db.select().from(matchParticipants)
+const allRaw = () => ctx.db.select().from(matchRaw)
 
 beforeEach(async () => {
   ctx = await createTestContext()
@@ -124,6 +139,28 @@ describe('storeRiotMatch — one game is one game', () => {
 
     expect(await allMatches()).toHaveLength(1)
     expect(await allParticipants()).toHaveLength(10)
+    // the archive follows the game: a second write must not add a second payload
+    expect(await allRaw()).toHaveLength(1)
+  })
+
+  test('archives the verbatim payload beside the derived rows (§5)', async () => {
+    const raw = payload()
+    await store(match(), raw)
+
+    const [stored] = await allMatches()
+    const rows = await allRaw()
+    expect(rows).toHaveLength(1)
+
+    const [row] = rows
+    // keyed by *our* match id, which is what a read joins on
+    expect(row?.matchId).toBe(stored?.id)
+    expect(row?.payloadVersion).toBe(1)
+    expect(row?.fetchedAt.toISOString()).toBe(FETCHED_AT.toISOString())
+    // the body as it arrived, compared **deeply**: jsonb keeps the semantics, not the byte order
+    // (Postgres reorders object keys by length, then bytes), so a payload hash cannot live here
+    expect(row?.payload).toEqual(raw as RiotMatchPayload)
+    expect(row?.payload.info.participants[0]?.challenges).toEqual({ abilityUses: 42 })
+    expect(row?.payload.info.participants[0]?.champLevel).toBe(16)
   })
 
   test('a different game is its own row — the conflict clause is on the Riot id only', async () => {

@@ -1,8 +1,9 @@
 import { isSummonersRift } from '@lol/shared'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { matches, matchParticipants } from '../db/schema.ts'
+import { matches, matchParticipants, matchRaw } from '../db/schema.ts'
 import type { RiotMatch } from '../riot/mappers.ts'
+import type { RiotMatchPayload } from '../riot/wire.ts'
 
 /**
  * The Riot writer into the fact table (match-history.md §4.4, §5.1, §5.5) — the second of the two
@@ -23,7 +24,9 @@ import type { RiotMatch } from '../riot/mappers.ts'
  *
  * The caller passes our shape (`RiotMatch`), never a Riot payload: `parseMatch` and `toRiotMatch`
  * already decided what is storable, including that the sides are 100/200 and the duration is in
- * seconds.
+ * seconds. The body itself arrives **beside** that shape, as `raw`, and is archived in the same
+ * transaction — the game and its archive are one write, so a crash cannot leave a game whose
+ * payload nobody kept (§5).
  */
 
 export type StoreRiotMatchResult = {
@@ -64,12 +67,21 @@ export async function hasRiotMatch(db: Db, riotMatchId: string): Promise<boolean
 export type StoreRiotMatchOptions = {
   /** Injected so `fetchedAt` is assertable without mocking the clock. */
   now?: Date
+  /**
+   * The body Riot actually sent, archived verbatim in `match_raw` (§5).
+   *
+   * **Required, not optional**, so a caller cannot quietly stop archiving: forgetting it would be a
+   * silent hole in the archive, and a hole nobody notices is worse than a compile error. Typed
+   * `unknown` because this writer does not read it — `parseMatch` already decided everything the
+   * columns hold, and the one cast at the insert is the whole of the trust we place in it.
+   */
+  raw: unknown
 }
 
 export async function storeRiotMatch(
   db: Db,
   match: RiotMatch,
-  { now = new Date() }: StoreRiotMatchOptions = {},
+  { now = new Date(), raw }: StoreRiotMatchOptions,
 ): Promise<StoreRiotMatchResult> {
   /**
    * **Summoner's Rift only** (§6, decided 2026-11-29) — decided *here*, before any insert, and not
@@ -132,6 +144,15 @@ export async function storeRiotMatch(
         visionScore: participant.visionScore,
       })),
     )
+
+    await tx.insert(matchRaw).values({
+      matchId,
+      // verbatim: this writer never reads the body, so there is nothing here to get wrong. The
+      // alias only types what a *reader* will see; `wire.ts` explains why it is not a validator.
+      payload: raw as RiotMatchPayload,
+      // a caller that re-stores an old game after a long outage still records *this* fetch
+      fetchedAt: now,
+    })
 
     return { created: true, ignored: null }
   })

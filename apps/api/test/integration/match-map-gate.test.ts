@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Platform } from '@lol/shared'
-import { matches, matchParticipants, matchSkips, riotAccounts } from '../../src/db/schema.ts'
+import {
+  matches,
+  matchParticipants,
+  matchRaw,
+  matchSkips,
+  riotAccounts,
+} from '../../src/db/schema.ts'
 import { syncAccount } from '../../src/lib/match-sync.ts'
 import { storeRiotMatch } from '../../src/lib/riot-match-write.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
@@ -122,11 +128,14 @@ describe('storeRiotMatch — only the Rift', () => {
     if (!detail.ok) return
 
     // the crash case: 18 participants against `slot between 1 and 10`
-    const stored = await storeRiotMatch(ctx.db, detail.match)
+    const stored = await storeRiotMatch(ctx.db, detail.match, { raw: detail.raw })
 
     expect(stored).toMatchObject({ created: false, ignored: 'not_summoners_rift' })
     expect(await ctx.db.select().from(matches)).toHaveLength(0)
     expect(await ctx.db.select().from(matchParticipants)).toHaveLength(0)
+    // §6: the gate runs before *any* insert, so the archive stays empty too — an Arena body is
+    // not "half stored", it is not stored
+    expect(await ctx.db.select().from(matchRaw)).toHaveLength(0)
   })
 
   test('a Rift game is stored like any other', async () => {
@@ -134,7 +143,7 @@ describe('storeRiotMatch — only the Rift', () => {
     const detail = await riot.getMatch({ matchId: 'EUW1_2', platform: 'euw1' })
     if (!detail.ok) throw new Error('fixture did not parse')
 
-    expect(await storeRiotMatch(ctx.db, detail.match)).toMatchObject({
+    expect(await storeRiotMatch(ctx.db, detail.match, { raw: detail.raw })).toMatchObject({
       created: true,
       ignored: null,
     })

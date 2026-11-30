@@ -81,7 +81,7 @@ async function seed(): Promise<Fixture> {
     createdAt: new Date(),
   })
 
-  await storeRiotMatch(ctx.db, CUSTOM_GAME, { now: new Date(START_MS) })
+  await storeRiotMatch(ctx.db, CUSTOM_GAME, { now: new Date(START_MS), raw: {} })
 
   const tournamentId = crypto.randomUUID()
   const code = `EUW1-${tournamentId.slice(0, 8)}`
