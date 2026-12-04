@@ -15,7 +15,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@elysiajs/eden": "^1.4.9",
     "@lol/shared": "workspace:*",
-    "@mantine/core": "^9.8.1",
+    "@mantine/core": "^9.8.3",
     "@mantine/form": "^9.8.2",
     "@mantine/hooks": "^9.8.1",
     "@mantine/notifications": "^9.8.2",
