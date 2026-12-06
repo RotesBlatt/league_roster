@@ -5,6 +5,8 @@ import { sql } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import type { Db } from '../../src/db/index.ts'
+import { matchdays, opponents, teams, user } from '../../src/db/schema.ts'
+import { uniqueViolation } from '../../src/lib/pg-errors.ts'
 import { createTestContext, migrateTo, migrationsFolder } from './helpers.ts'
 
 /**
@@ -260,6 +262,109 @@ describe('the row seeder itself', () => {
 
       expect(seeded.map((row) => row.table)).toContain('availability')
       await expectRowsSurvive(ctx.db, seeded)
+    } finally {
+      await ctx.drop()
+    }
+  })
+})
+
+/**
+ * The one migration whose *data* half is the point. The generic replay above proves 0029 survives
+ * rows; it cannot prove the merge did what the SQL claims, because "a row still exists" is true
+ * of a duplicate too.
+ */
+describe('0029 merges opponents that differed only by whitespace', () => {
+  const before = journal.entries.findIndex((entry) => entry.tag.startsWith('0029'))
+
+  test('keeps the oldest row, repoints every matchday at it, and leaves other names alone', async () => {
+    const ctx = await createTestContext({ migrate: false })
+    const now = new Date()
+    const userId = crypto.randomUUID()
+    const teamId = crypto.randomUUID()
+
+    // The keeper is the *older* row: the merge must not depend on which spelling a member typed
+    // first in the evening, so the rule is "oldest wins", and the assertion says so.
+    const keeperId = crypto.randomUUID()
+    const loserId = crypto.randomUUID()
+    const otherId = crypto.randomUUID()
+    const matchdayOfLoser = crypto.randomUUID()
+    const matchdayOfKeeper = crypto.randomUUID()
+    const matchdayOfOther = crypto.randomUUID()
+
+    try {
+      await migrateTo(ctx.db, before)
+
+      await ctx.db.insert(user).values({
+        id: userId,
+        name: 'Fold Tester',
+        email: `fold-${userId}@example.test`,
+        createdAt: now,
+        updatedAt: now,
+      })
+      await ctx.db.insert(teams).values({
+        id: teamId,
+        name: 'Fold Team',
+        slug: `fold-${teamId}`,
+        createdBy: userId,
+        createdAt: now,
+      })
+
+      await ctx.db.insert(opponents).values([
+        { id: keeperId, teamId, name: ' Anes ', createdAt: new Date(now.getTime() - 2000) },
+        { id: loserId, teamId, name: 'anes', createdAt: new Date(now.getTime() - 1000) },
+        { id: otherId, teamId, name: 'Zzz', createdAt: now },
+      ])
+
+      const fixture = (id: string, opponentId: string) => ({
+        id,
+        teamId,
+        opponentId,
+        type: 'scrim' as const,
+        playDate: '2026-12-01',
+        startMinute: 1140,
+        bestOf: 1,
+        createdBy: userId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      await ctx.db
+        .insert(matchdays)
+        .values([
+          fixture(matchdayOfKeeper, keeperId),
+          fixture(matchdayOfLoser, loserId),
+          fixture(matchdayOfOther, otherId),
+        ])
+
+      await migrate(ctx.db, { migrationsFolder })
+
+      const remaining = await ctx.db.select().from(opponents)
+      expect(remaining.filter((row) => row.teamId === teamId)).toHaveLength(2)
+
+      // the whitespace was folded, not just the case
+      const keeper = remaining.find((row) => row.id === keeperId)
+      expect(keeper?.name).toBe('Anes')
+      expect(remaining.some((row) => row.id === loserId)).toBe(false)
+      expect(remaining.some((row) => row.id === otherId)).toBe(true)
+
+      // no fixture lost its opponent
+      const fixtures = await ctx.db.select().from(matchdays)
+      const opponentOf = (id: string) => fixtures.find((row) => row.id === id)?.opponentId
+      expect(opponentOf(matchdayOfKeeper)).toBe(keeperId)
+      expect(opponentOf(matchdayOfLoser)).toBe(keeperId)
+      expect(opponentOf(matchdayOfOther)).toBe(otherId)
+
+      // and the new index is what holds the line from here on
+      const attempt = ctx.db.insert(opponents).values({
+        id: crypto.randomUUID(),
+        teamId,
+        name: '  ANES  ',
+        createdAt: now,
+      })
+      const refused = await Promise.resolve(attempt).then(
+        () => null,
+        (error: unknown) => error,
+      )
+      expect(uniqueViolation(refused)).toBe('opponent_teamId_name_lower_idx')
     } finally {
       await ctx.drop()
     }

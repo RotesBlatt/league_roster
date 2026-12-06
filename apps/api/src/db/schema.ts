@@ -1054,6 +1054,11 @@ export const accountSyncs = pgTable('account_sync', {
  * matches against another team" is then a `WHERE`, and the name is typed once. `note` is the
  * accumulating scouting knowledge (§9) — it lives with the opponent so it is there next time.
  */
+// The fold the code and the index must share: "Anes" and "anes " are one team (§3). `E'…'` because
+// `standard_conforming_strings` makes a plain '\t' literal a backslash, not a tab — the escape form
+// is what turns these into real whitespace characters.
+const OPPONENT_FOLD_WHITESPACE = sql.raw("E' \\t\\n\\r'")
+
 export const opponents = pgTable(
   'opponent',
   {
@@ -1066,9 +1071,12 @@ export const opponents = pgTable(
     createdAt: createdAt.notNull(),
   },
   (table) => [
-    // "Anes" and "anes " are one team (§3): case-insensitive uniqueness per team, so two members
-    // creating a matchday against the same opponent in the same evening cannot fork the name.
-    uniqueIndex('opponent_teamId_name_lower_idx').on(table.teamId, sql`lower(${table.name})`),
+    // "Anes" and "anes " are one team (§3): case *and* surrounding whitespace are folded, so two
+    // members creating a matchday against the same opponent in the same evening cannot fork the name.
+    uniqueIndex('opponent_teamId_name_lower_idx').on(
+      table.teamId,
+      sql`lower(btrim(${table.name}, ${OPPONENT_FOLD_WHITESPACE}))`,
+    ),
   ],
 )
 

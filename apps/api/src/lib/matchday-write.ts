@@ -1,5 +1,5 @@
 import { MATCHDAY_TYPES, type MatchdayType } from '@lol/shared'
-import { eq } from 'drizzle-orm'
+import { and, eq, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { matchdays, matchGames, opponents } from '../db/schema.ts'
 import type { TeamRow } from './teams.ts'
@@ -18,6 +18,18 @@ import type { TeamRow } from './teams.ts'
 const BEST_OF = [1, 2, 3, 4, 5, 7]
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const MAX_TEXT = 2000
+
+/**
+ * The one fold that decides "same opponent" (§3): case and *surrounding whitespace*. Two members
+ * typing "Anes" and "anes " in the same evening is the expected case, not the edge.
+ *
+ * The expression is duplicated in the unique index `opponent_teamId_name_lower_idx` on purpose:
+ * the index is what stops a race, the code is what avoids one. They must agree or the recovery below
+ * looks up a name the index did not enforce — which is exactly the bug this replaced (the index
+ * folded case only, so a lost insert could not be recovered at all).
+ */
+const WHITESPACE = ' \t\n\r'
+const opponentKey = (name: string | SQLWrapper) => sql`lower(btrim(${name}, ${WHITESPACE}))`
 
 export interface MatchdayInput {
   opponentName: string
@@ -123,12 +135,8 @@ export async function createMatchday(
   const { team, createdBy, value } = input
   const now = new Date()
 
-  // §3: "Anes" and "anes " are one team. Select first; the unique index is the backstop for two
-  // members racing on the same name — a lost insert re-reads the winner's row.
-  const existing = await db.select().from(opponents).where(eq(opponents.teamId, team.id))
-  const opponent =
-    existing.find((row) => row.name.trim().toLowerCase() === value.opponentName.toLowerCase()) ??
-    (await insertOpponent(db, team.id, value.opponentName, now))
+  // §3: "Anes" and "anes " are one team. One call owns it, so this stays a status-code decision.
+  const opponent = await upsertOpponent(db, team.id, value.opponentName, now)
 
   const matchdayId = crypto.randomUUID()
   await db.insert(matchdays).values({
@@ -164,34 +172,42 @@ export async function createMatchday(
   return { ok: true, matchdayId }
 }
 
-async function insertOpponent(
+/**
+ * Find-or-create by the §3 fold, insert first.
+ *
+ * Insert-first is the point, not a style choice. With select-then-insert the recovery is reachable
+ * only by losing a genuine race, so no test ever exercises it — and the recovery that shipped
+ * before this one read "the first row of this team", i.e. sometimes a different opponent. Routing
+ * every duplicate through `onConflictDoNothing` puts that branch on the normal path, where
+ * `matchdays.test.ts` pins it.
+ *
+ * `onConflictDoNothing` carries no target: a fresh uuid cannot collide on the primary key, so the
+ * only constraint it can hit is the folded-name index.
+ */
+export async function upsertOpponent(
   db: Db,
   teamId: string,
-  name: string,
+  rawName: string,
   now: Date,
 ): Promise<{ id: string }> {
-  const id = crypto.randomUUID()
-  try {
-    await db.insert(opponents).values({ id, teamId, name, createdAt: now })
-    return { id }
-  } catch (error) {
-    // the unique index caught a concurrent insert of the same name: read the winner's row
-    if (!isUniqueViolation(error)) throw error
-    const [row] = await db
-      .select({ id: opponents.id })
-      .from(opponents)
-      .where(eq(opponents.teamId, teamId))
-    const found = row as { id: string } | undefined
-    if (!found) throw error
-    return found
-  }
-}
+  const name = rawName.trim()
 
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === '23505'
-  )
+  const [inserted] = await db
+    .insert(opponents)
+    .values({ id: crypto.randomUUID(), teamId, name, createdAt: now })
+    .onConflictDoNothing()
+    .returning({ id: opponents.id })
+  if (inserted) return inserted
+
+  const [existing] = await db
+    .select({ id: opponents.id })
+    .from(opponents)
+    .where(
+      and(eq(opponents.teamId, teamId), sql`${opponentKey(opponents.name)} = ${opponentKey(name)}`),
+    )
+    .limit(1)
+
+  // Unreachable while the index and `opponentKey` agree; loud instead of binding the wrong opponent.
+  if (!existing) throw new Error(`opponent "${name}" was reported as a duplicate and not found`)
+  return existing
 }

@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { matchdays, matchGames, opponents } from '../../src/db/schema.ts'
+import { upsertOpponent } from '../../src/lib/matchday-write.ts'
+import { uniqueViolation } from '../../src/lib/pg-errors.ts'
 import {
   addMembership,
   createSessionCookie,
@@ -46,6 +48,13 @@ const post = (payload: unknown, cookie = memberCookie) =>
 
 const list = (cookie = memberCookie) =>
   call(`/api/teams/${slugA}/matchdays`, { method: 'GET', cookie })
+
+/** The opponent a POST actually attached — read back, because the response only carries an id. */
+async function opponentIdOf(res: Response): Promise<string | undefined> {
+  const { matchdayId } = (await res.json()) as { matchdayId: string }
+  const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, matchdayId))
+  return row?.opponentId
+}
 
 beforeAll(async () => {
   ctx = await createTestContext()
@@ -108,18 +117,63 @@ describe('POST /api/teams/:slug/matchdays', () => {
   })
 
   test('the opponent is upserted by name, case-insensitively (§3)', async () => {
-    const opponentIdOf = async (res: Response) => {
-      const { matchdayId } = (await res.json()) as { matchdayId: string }
-      const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, matchdayId))
-      return row?.opponentId
-    }
-
     const firstId = await opponentIdOf(await post(body({ opponentName: 'Anes' })))
     const secondId = await opponentIdOf(await post(body({ opponentName: 'anes ' })))
 
     expect(secondId).toBe(firstId)
     const rows = await ctx.db.select().from(opponents).where(eq(opponents.id, firstId!))
     expect(rows.length).toBe(1)
+  })
+
+  test('two members creating "Anes" and "anes " at once keep one opponent — the right one (§3)', async () => {
+    // An unrelated opponent first, so a recovery that reads "some row of this team" picks the wrong
+    // one and this fails loudly. Ageing it makes that order deterministic, not incidental.
+    const seeded = await post(body({ opponentName: 'Zzz' }))
+    const seededId = await opponentIdOf(seeded)
+
+    const [a, b] = await Promise.all([
+      post(body({ opponentName: 'Anes' })),
+      post(body({ opponentName: 'anes ' })),
+    ])
+    const [idA, idB] = [await opponentIdOf(a), await opponentIdOf(b)]
+
+    // one opponent, not two: neither call may fork the name
+    expect(idB).toBe(idA)
+    // and it is the one they asked for, not the team's oldest row
+    expect(idA).not.toBe(seededId)
+    const [row] = await ctx.db.select().from(opponents).where(eq(opponents.id, idA!))
+    expect(row?.name.trim().toLowerCase()).toBe('anes')
+  })
+
+  test('the database itself refuses a name that only differs by whitespace (§3)', async () => {
+    await ctx.db
+      .insert(opponents)
+      .values({ id: crypto.randomUUID(), teamId: teamAId, name: 'Fold', createdAt: new Date() })
+
+    const attempt = ctx.db
+      .insert(opponents)
+      .values({ id: crypto.randomUUID(), teamId: teamAId, name: '  FOLD  ', createdAt: new Date() })
+    const refused = await Promise.resolve(attempt).then(
+      () => null,
+      (error: unknown) => error,
+    )
+
+    // the *folded* index is what refuses it — case and surrounding whitespace, not case alone
+    expect(uniqueViolation(refused)).toBe('opponent_teamId_name_lower_idx')
+  })
+
+  test('re-asking for a name that exists returns that row — not the team’s oldest (§3)', async () => {
+    // The branch a lost insert lands in, made deterministic: `upsertOpponent` is called directly.
+    // "Zzz" is seeded first, so a recovery that reads "some row of this team" answers Zzz here.
+    const zzz = await upsertOpponent(ctx.db, teamAId, 'Zzz', new Date())
+    const anes = await upsertOpponent(ctx.db, teamAId, 'Anes', new Date())
+    const again = await upsertOpponent(ctx.db, teamAId, '  ANES  ', new Date())
+
+    expect(again.id).toBe(anes.id)
+    expect(again.id).not.toBe(zzz.id)
+
+    const folded = await ctx.db.select().from(opponents).where(eq(opponents.teamId, teamAId))
+    expect(folded.filter((row) => row.name.trim().toLowerCase() === 'anes')).toHaveLength(1)
   })
 
   test('400 when type is "other" without a typeLabel (§3)', async () => {
