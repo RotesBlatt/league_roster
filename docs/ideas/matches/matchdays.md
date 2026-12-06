@@ -1,6 +1,9 @@
 # Idea — matchdays: liga & scrim record-keeping (the "Liga" idea)
 
-**Status:** idea, nothing implemented.
+**Status:** in progress — the model (§3) is live as of `a59613b`, the derived score/outcome and the
+roster sort are in `packages/shared` (`5962013`, `feaa9d3`), and
+`GET`/`POST /api/teams/:slug/matchdays` landed in `fe0260b`. Missing: the game-result `PATCH`, the
+enemy-player import and role `PATCH`, head-to-head, the scouting sample (§11.1), and every page.
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -22,6 +25,7 @@ assignable, sorted by role. Plus a running **Bilanz** (win/draw/loss per match t
 New matchday:  type (Scrim | ACE League | Prime League | …) · opponent · date · time · BoN
                — created by ANY member, not just the captain (§12)
                paste op.gg multisearch URL   → accounts appear   ← the only clever part
+               their last games       → a sample: who plays with whom, winrate, champs (§11.1)
                assign roles (Top/Jgl/Mid/Bot/Sup, then Subs, Coach) — human, see §6
 
 During/after:  Games 1..N:  W/L · Blue/Red · VOD link · timestamp note   ← typed in by hand (§2.1)
@@ -396,6 +400,77 @@ That is the "review games against this team" use case, and it is the reason `opp
 (§3) and the reason notes are scoped to it: this page is worth nothing if it is a list of links with
 no memory.
 
+### 11.1 Their last X games — a sample, not a game plan
+
+The opponent page's other half: for the accounts the import already created (§5), pull each account's
+last X Riot-visible games and intersect them into something a member can read in thirty seconds before
+a scrim.
+
+```text
+per account   games, winrate, KDA, cs, top champions, positions seen
+their side    games **together**   ← ≥2 of them on the same side, once per match id
+              winrate over those · champion pairs (mid+jgl, bot+sup …)
+              champion histogram per position (§6's ROLES order)
+sample        n, date span, queues, "as of" — every number carries its sample
+```
+
+**This is not a game plan and must never be rendered as one.** What it can say: which champions this
+side actually picks, who is on the same side as whom, how often they win, which lanes they occupy.
+What it cannot: why, in what order they pick, what they ban, whether a pick was a counter or a
+comfort — and none of the prose is generated. §1.2's "signals, not sentences" rule covers this card
+too.
+
+Two limits decide the shape:
+
+- **Only public games are visible** (§2.1): their scrims run on tournament codes we do not hold, so the
+  sample is ranked/flex/normal play. That is a biased sample of a team that scrims three nights a
+  week — say "public games only" once, plainly, not beside every number.
+- **Co-appearance is a proxy, not proof.** Five of them in one flex game is not proof of a premade —
+  but five of them in one game is not coincidence either. So the number is "games on the same side",
+  named exactly that, and never "how much they scrim together".
+
+**Source and cost — the official client, not `opgg-meta`.** The together-number needs the ten
+participants of a game, and only `match-v5` detail carries them (`RiotMatch.participants`, already
+mapped for `match-history`); `opgg-meta`'s `lol_list_summoner_matches` gives per-summoner rows and no
+lobby. For X = 20 and five accounts: 5 × `getMatchIds` + up to 5 × `lookupAccount` (only when a puuid
+is not stored yet) + one `getMatch` per **unique** match id across all five (≈40–80). Dedupe by
+`riotMatchId` *before* fetching, or the same game is bought five times. On a dev key (100 req/2 min)
+this is a button, never a page render — which is why it is cached and gated.
+
+**Nothing here is stored as a record.** The aggregate is derived (§4's rule) and kept in one
+`opponent_scout` row per opponent: the payload, `computedAt`, and a fingerprint of the account set
+(the `gameName#tagLine`s with their `ignored` flags), so a roster change invalidates it. A TTL (6 h)
+keeps a page view from spending a cycle; the manual refresh reuses `match-history`'s per-team cooldown
+shape (`GET`/`POST …/matches/refresh`), so five members clicking in turn buy one refresh. No per-game
+enemy rows — that would be a second match store beside `match-history`'s, and §2 says there is one.
+
+**The derivation is pure and shared** (`packages/shared/src/scout.ts`), because every interesting case
+is arithmetic on an array:
+
+```text
+summarizeScout({ accounts, matches }) → {
+  accounts: [{ gameName, tagLine, games, wins, topChampions, positions }],
+  shared:  { games, wins, championPairs: [...] },        // games with ≥2 of them on one side
+  sample:  { newest, oldest, queues }
+}
+```
+
+- a match where two of them were on **opposite** sides is "seen" for each account, never "together" —
+  flex and ARAM make that ordinary, not an edge case;
+- an account that is `ignored` (§5.4) drops out of the aggregate, not out of history: un-ignoring
+  re-includes it (and changes the fingerprint, so the row recomputes);
+- one match id appearing in two accounts' lists is one game, counted once;
+- **fewer than 5 shared games → no winrate**, histogram only. A 2-game 100 % is the same lie as a
+  0-game `0 %` (§10.3), and every share prints its `n`;
+- Rift only (map 11), remakes excluded — the same gate `match-history` applies before it stores a
+  game, reused rather than re-decided here;
+- `teamPosition` across the sample *is* the §6.2 assisted role guess, for free: same fetch, same rule —
+  a suggestion applied on click, never over a role a human set.
+
+Routes: `GET /api/teams/:teamId/opponents/:id/scout` (the cached aggregate; an opponent or account
+outside the team is 404, never 403 — §12) and `POST …/scout/refresh` (spends the cycle under the
+cooldown). The page is §11's `/opponents/:id`, as a second card.
+
 ## 12. Permissions: everyone plays, everyone records, everyone plans
 
 The captain is not the team's scheduler. Whoever arranged the scrim creates the matchday, and
@@ -453,17 +528,23 @@ All routes: `{ teamMember: true }`. Delete and archive additionally require crea
 (§12) — that rule lives in a plain function, not inline in the handler.
 
 ```text
-GET    /api/teams/:teamId/matches?type=&from=&to=      list (archive view)
-POST   /api/teams/:teamId/matches                     create matchday — ANY member (§12)
-GET    /api/matches/:matchId                          matchday + games + enemy players
-PATCH  /api/matches/:matchId                          metadata, notes, URLs, archive
-POST   /api/matches/:matchId/games                    add the next game row
-PATCH  /api/matches/:matchId/games/:gameId            result / side / vod / note
-POST   /api/matches/:matchId/enemy-players/import     { multisearchUrl } → diff, draft rows (§5.3)
-PATCH  /api/matches/:matchId/enemy-players/:id        role / kind / ignored
-GET    /api/teams/:teamId/opponents/:id               head-to-head (§11)
-POST   /api/teams/:teamId/opponents                   upsert by name (§3)
+GET    /api/teams/:teamId/matchdays?type=&from=&to=     list (archive view)
+POST   /api/teams/:teamId/matchdays                    create matchday — ANY member (§12)
+GET    /api/matchdays/:matchId                         matchday + games + enemy players
+PATCH  /api/matchdays/:matchId                         metadata, notes, URLs, archive
+POST   /api/matchdays/:matchId/games                   add the next game row
+PATCH  /api/matchdays/:matchId/games/:gameId           result / side / vod / note
+POST   /api/matchdays/:matchId/enemy-players/import    { multisearchUrl } → diff, draft rows (§5.3)
+PATCH  /api/matchdays/:matchId/enemy-players/:id        role / kind / ignored
+GET    /api/teams/:teamId/opponents/:id                head-to-head (§11)
+GET    /api/teams/:teamId/opponents/:id/scout          scouting sample, cached (§11.1)
+POST   /api/teams/:teamId/opponents/:id/scout/refresh  spend the cycle, under the cooldown (§11.1)
+POST   /api/teams/:teamId/opponents                    upsert by name (§3)
 ```
+
+The segment is `matchdays`, not `matches` — `/api/teams/:teamId/matches` is `match-history`'s, and the
+seam of §2 is cheapest to keep in the URL rather than in a comment. Then one word cannot mean two
+features at the call site.
 
 SPA: `/matches` (list + Bilanz), `/matches/:id` (the matchday, two columns like the sheet: scouting
 left, games right), `/opponents/:id` (head-to-head). Home links into `/matches/:id`.
@@ -480,6 +561,10 @@ high pure-function ratio, so this is cheap:
   Bo2 draw, more wins than `ceil(bestOf/2)` (bestOf edited down after the fact).
 - `summarize` — `null` winrate at zero games, unplayed matches not counted (§10.2), per-type
   segregation, rounding once.
+- `summarizeScout` (§11.1) — opposite sides never counted as together; one match id in two accounts'
+  lists is one game; an `ignored` account drops out of the aggregate but not the roster; < 5 shared
+  games → `null` winrate with the histogram still there; non-Rift and remakes excluded; the date span
+  moves the fingerprint.
 - `sortEnemyPlayers` — ROLES order, unassigned last, subs after players, coach last, stable for equal
   keys.
 - `buildEnemyProfileLinks` — spaces and `#` encoded, coach with no account yields no link.
@@ -532,3 +617,11 @@ high pure-function ratio, so this is cheap:
 9. **Does the drafter.lol link need to survive the third party dying?** If a season's drafts matter
    long-term, the answer is "store the pick/ban text at archive time", which is a real feature and
    should not be smuggled into this one.
+10. **Is the scouting sample (§11.1) ever frozen?** A "what did we know before the game" report card
+   needs the aggregate snapshotted at `status = 'played'`, which is a column and a write on the one
+   path that must never fail (§2.1). Recommendation: not in v1 — the sample is a prep tool, not
+   evidence. Decide it before anyone asks for a post-game review card.
+11. **X, the TTL, and the cooldown (§11.1)** — served default 20 games per account (Riot's page size),
+   cached 6 h, refreshed under `match-history`'s cooldown. These three numbers are one tuning decision;
+   confirm them together, because a Liga opponent prepared a day ahead wants a wider window than a
+   five-minute scrim does.
