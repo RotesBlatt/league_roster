@@ -1,10 +1,16 @@
 import {
   BACKFILL_PRESETS,
   DIVISIONS,
+  ENEMY_KINDS,
+  GAME_RESULTS,
+  GAME_SIDES,
   MATCH_SIDES,
   MATCH_SOURCES,
+  MATCHDAY_STATUSES,
+  MATCHDAY_TYPES,
   MEMBER_STATUSES,
   POOL_KINDS,
+  RESULT_SOURCES,
   ROLES,
   TAGGABLE_KINDS,
   TIERS,
@@ -1043,6 +1049,146 @@ export const accountSyncs = pgTable('account_sync', {
   lastError: text('lastError'),
 })
 
+/**
+ * A team the club has played or will play (§3 of matchdays.md). A row, not a string: "view past
+ * matches against another team" is then a `WHERE`, and the name is typed once. `note` is the
+ * accumulating scouting knowledge (§9) — it lives with the opponent so it is there next time.
+ */
+export const opponents = pgTable(
+  'opponent',
+  {
+    id: text('id').primaryKey(),
+    teamId: text('teamId')
+      .notNull()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    note: text('note'),
+    createdAt: createdAt.notNull(),
+  },
+  (table) => [
+    // "Anes" and "anes " are one team (§3): case-insensitive uniqueness per team, so two members
+    // creating a matchday against the same opponent in the same evening cannot fork the name.
+    uniqueIndex('opponent_teamId_name_lower_idx').on(table.teamId, sql`lower(${table.name})`),
+  ],
+)
+
+/**
+ * One matchday: a fixture, not a Riot game (§2). Everything here is typed by hand — the manual
+ * path is the product and stays alone (§2.1). No `score` column, ever: the score is derived from
+ * `match_game` rows (§4), and a denormalized copy would go stale the moment a game row is corrected.
+ */
+export const matchdays = pgTable(
+  'matchday',
+  {
+    id: text('id').primaryKey(),
+    teamId: text('teamId')
+      .notNull()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    opponentId: text('opponentId')
+      .notNull()
+      .references(() => opponents.id, { onDelete: 'restrict' }),
+    type: text('type', { enum: MATCHDAY_TYPES }).notNull(),
+    /** required when type = 'other' — leagues come and go, the enum should not (§3) */
+    typeLabel: text('typeLabel'),
+    /** wall clock, not an instant (§7): "19:00 on the 17th" is a statement about local time */
+    playDate: date('playDate').notNull(),
+    startMinute: integer('startMinute').notNull(),
+    bestOf: integer('bestOf').notNull(),
+    status: text('status', { enum: MATCHDAY_STATUSES }).notNull().default('scheduled'),
+    /** stored verbatim, never re-built (§5.1): a re-built URL is a guess about a third party's format */
+    multisearchUrl: text('multisearchUrl'),
+    draftUrl: text('draftUrl'),
+    /** this day only (§9); knowledge that outlives the match belongs on `opponent.note` */
+    note: text('note'),
+    /** set-null, not cascade: a person leaving must not take a matchday and its VODs with them (§12) */
+    createdBy: text('createdBy').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt.notNull(),
+    updatedAt: updatedAt.notNull(),
+  },
+  (table) => [
+    index('matchday_teamId_playDate_idx').on(table.teamId, table.playDate),
+    enumCheck('matchday_type_check', table.type, MATCHDAY_TYPES),
+    enumCheck('matchday_status_check', table.status, MATCHDAY_STATUSES),
+    check(
+      'matchday_startMinute_check',
+      sql`${table.startMinute} >= 0 and ${table.startMinute} <= 1440`,
+    ),
+    check('matchday_bestOf_check', sql`${table.bestOf} in (1, 2, 3, 4, 5, 7)`),
+    check(
+      'matchday_other_needs_label_check',
+      sql`${table.type} <> 'other' or ${table.typeLabel} is not null`,
+    ),
+  ],
+)
+
+/**
+ * One game of a matchday, 1..bestOf. `result` NULL means "not recorded yet" — distinct from any
+ * value, and distinct from "no row yet" (§4). `riotMatchId` is optional enrichment, expected NULL
+ * for most rows forever (§2.1) — deliberately not a foreign key: match-history rows can be manual
+ * too, and an FK would force a data-quality rule the doc explicitly does not want.
+ */
+export const matchGames = pgTable(
+  'match_game',
+  {
+    id: text('id').primaryKey(),
+    matchId: text('matchId')
+      .notNull()
+      .references(() => matchdays.id, { onDelete: 'cascade' }),
+    idx: integer('idx').notNull(),
+    result: text('result', { enum: GAME_RESULTS }),
+    side: text('side', { enum: GAME_SIDES }),
+    vodUrl: text('vodUrl'),
+    /** timestamps live here as free text ("19:42 first blood") — a structured timeline is match-history's business (§8.3) */
+    vodNote: text('vodNote'),
+    riotMatchId: text('riotMatchId'),
+    resultSource: text('resultSource', { enum: RESULT_SOURCES }).notNull().default('manual'),
+    /** typed-in results have an owner (§2.1): a wrong score on the archive page has a person to ask */
+    recordedBy: text('recordedBy').references(() => user.id, { onDelete: 'set null' }),
+    recordedAt: timestamp('recordedAt', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => [
+    // two people adding "Game 3" at the same time collide here; the loser gets a 409 (§12)
+    unique('match_game_matchId_idx_idx').on(table.matchId, table.idx),
+    enumCheck('match_game_result_check', table.result, GAME_RESULTS),
+    enumCheck('match_game_side_check', table.side, GAME_SIDES),
+    enumCheck('match_game_resultSource_check', table.resultSource, RESULT_SOURCES),
+  ],
+)
+
+/**
+ * One enemy account on one matchday — per match, not per opponent: rosters change between weeks,
+ * and a matchday's scouting must reflect who actually played (§3). `ignored` hides a row (a coach's
+ * account, a smurf in the link) without losing it (§5.4).
+ */
+export const enemyPlayers = pgTable(
+  'enemy_player',
+  {
+    id: text('id').primaryKey(),
+    matchId: text('matchId')
+      .notNull()
+      .references(() => matchdays.id, { onDelete: 'cascade' }),
+    /** ROLES order is the render order (§6); NULL = unassigned */
+    position: text('position', { enum: ROLES }),
+    kind: text('kind', { enum: ENEMY_KINDS }).notNull().default('player'),
+    /** NULL allowed only for a coach (§6.1) — a player row without a Riot ID would render dead links */
+    gameName: text('gameName'),
+    tagLine: text('tagLine'),
+    ignored: boolean('ignored').notNull().default(false),
+  },
+  (table) => [
+    enumCheck('enemy_player_position_check', table.position, ROLES),
+    enumCheck('enemy_player_kind_check', table.kind, ENEMY_KINDS),
+    check(
+      'enemy_player_coach_no_position_check',
+      sql`${table.kind} <> 'coach' or ${table.position} is null`,
+    ),
+    check(
+      'enemy_player_player_needs_account_check',
+      sql`${table.kind} = 'coach' or (${table.gameName} is not null and ${table.tagLine} is not null)`,
+    ),
+  ],
+)
+
 export type UserRow = typeof user.$inferSelect
 export type ProfileRow = typeof profile.$inferSelect
 export type RosterEntryRow = typeof rosterEntries.$inferSelect
@@ -1067,3 +1213,7 @@ export type TournamentRow = typeof tournaments.$inferSelect
 export type TournamentCodeRow = typeof tournamentCodes.$inferSelect
 export type TournamentGameRow = typeof tournamentGames.$inferSelect
 export type AccountSyncRow = typeof accountSyncs.$inferSelect
+export type OpponentRow = typeof opponents.$inferSelect
+export type MatchdayRow = typeof matchdays.$inferSelect
+export type MatchGameRow = typeof matchGames.$inferSelect
+export type EnemyPlayerRow = typeof enemyPlayers.$inferSelect

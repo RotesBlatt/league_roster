@@ -197,6 +197,13 @@
       "when": 1796034377926,
       "tag": "0027_silly_hobgoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796577561764,
+      "tag": "0028_mixed_supernaut",
+      "breakpoints": true
     }
   ]
 }
