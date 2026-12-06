@@ -1,0 +1,109 @@
+import { deriveOutcome, deriveScore, MATCHDAY_TYPES } from '@lol/shared'
+import { desc, inArray } from 'drizzle-orm'
+import { Elysia, t } from 'elysia'
+import type { Db } from '../db/index.ts'
+import { matchdays, matchGames, opponents } from '../db/schema.ts'
+import { createMatchday, validateMatchdayBody } from '../lib/matchday-write.ts'
+import type { TeamScope } from '../lib/team-db.ts'
+import type { AuthPlugin } from '../plugins/auth.ts'
+
+/**
+ * The matchday fixture routes (matchdays.md §14). The path is `matchdays`, not `matches`:
+ * `/api/teams/:slug/matches` belongs to match-history — two features, one word, and the seam
+ * (§2) is written into the URL itself.
+ *
+ * This chunk is the read and the create. Any member creates (§12): the fixture is team work,
+ * not an admin task. The score is **derived** from the game rows (§4), never stored.
+ */
+/**
+ * Shape rules live in the schema, like the other nine route files: the enum, the date pattern,
+ * the wall-clock range and the series lengths are all 422s. What stays in `lib/matchday-write.ts`
+ * is the one cross-field rule (type "other" needs a label) and the trim of the opponent name.
+ *
+ * `t.UnionEnum` with `default: undefined`, per `lib/validate.ts`: the hard-coded first-value
+ * default would otherwise be injected into any object that omits the field.
+ */
+const matchdayBody = t.Object({
+  opponentName: t.String({ minLength: 1 }),
+  type: t.UnionEnum(MATCHDAY_TYPES, { default: undefined }),
+  typeLabel: t.Optional(t.Union([t.String(), t.Null()])),
+  playDate: t.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }),
+  startMinute: t.Integer({ minimum: 0, maximum: 1440 }),
+  bestOf: t.UnionEnum([1, 2, 3, 4, 5, 7], { default: undefined }),
+  multisearchUrl: t.Optional(t.Union([t.String(), t.Null()])),
+  draftUrl: t.Optional(t.Union([t.String(), t.Null()])),
+  note: t.Optional(t.Union([t.String(), t.Null()])),
+})
+
+export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin) {
+  return new Elysia({ prefix: '/matchdays' })
+    .use(authPlugin)
+    .get(
+      '/',
+      async ({ team }) => {
+        const rows = await scope(team).selectFrom(matchdays, undefined, {
+          orderBy: [desc(matchdays.playDate), desc(matchdays.startMinute)],
+        })
+        if (rows.length === 0) return { matchdays: [] }
+
+        const [opponentRows, gameRows] = await Promise.all([
+          db
+            .select({ id: opponents.id, name: opponents.name })
+            .from(opponents)
+            .where(
+              inArray(
+                opponents.id,
+                rows.map((row) => row.opponentId),
+              ),
+            ),
+          db
+            .select()
+            .from(matchGames)
+            .where(
+              inArray(
+                matchGames.matchId,
+                rows.map((row) => row.id),
+              ),
+            ),
+        ])
+
+        const opponentName = new Map(opponentRows.map((row) => [row.id, row.name]))
+        const gamesOf = new Map<string, typeof gameRows>()
+        for (const game of gameRows) {
+          const bucket = gamesOf.get(game.matchId)
+          if (bucket) bucket.push(game)
+          else gamesOf.set(game.matchId, [game])
+        }
+
+        return {
+          matchdays: rows.map((row) => {
+            const games = gamesOf.get(row.id) ?? []
+            return {
+              ...row,
+              opponentName: opponentName.get(row.opponentId) ?? null,
+              score: deriveScore(games),
+              outcome: deriveOutcome(row, games),
+            }
+          }),
+        }
+      },
+      { teamMember: true },
+    )
+    .post(
+      '/',
+      async ({ team, me, body, status }) => {
+        const parsed = validateMatchdayBody(body)
+        if (!parsed.ok) return status(400, { message: parsed.message })
+
+        const result = await createMatchday(db, {
+          team,
+          createdBy: me.id,
+          value: parsed.value,
+        })
+        if (!result.ok) return status(result.status, { message: result.message })
+
+        return status(201, { matchdayId: result.matchdayId })
+      },
+      { teamMember: true, body: matchdayBody },
+    )
+}

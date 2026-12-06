@@ -15,6 +15,7 @@ import { createThrottle, type Throttle } from './riot/throttle.ts'
 import { createChampionRoutes } from './routes/champions.ts'
 import { createClaimRoutes } from './routes/claim.ts'
 import { createInviteRoutes } from './routes/invites.ts'
+import { createMatchdayRoutes } from './routes/matchdays.ts'
 import { createMatchRoutes } from './routes/matches.ts'
 import { createMeRoutes } from './routes/me.ts'
 import { createMemberRoutes } from './routes/members.ts'
@@ -192,6 +193,8 @@ export function createApp(options: AppOptions = {}) {
               .use(createPoolRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // games: `match` has no teamId by design, so this one gets the plain db (§5.2)
               .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client }))
+              // matchdays: the fixture half (matchdays.md) — any member creates, score is derived
+              .use(createMatchdayRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // tournament codes: members read them, only a captain records one (§4.7)
               .use(
                 createTournamentRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, {
