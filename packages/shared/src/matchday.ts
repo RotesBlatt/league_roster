@@ -32,3 +32,35 @@ export type ResultSource = (typeof RESULT_SOURCES)[number]
 /** What an enemy row is. A coach may have no account (§6.1); players must. */
 export const ENEMY_KINDS = ['player', 'sub', 'coach'] as const
 export type EnemyKind = (typeof ENEMY_KINDS)[number]
+
+/**
+ * Who may touch a matchday (§12). The split is at *destructive*, not at *create*: adding is cheap
+ * to undo (delete your own row), and deleting a three-game scrim with VOD links is not. So creation
+ * is open to every member and deletion is owned by the creator or a captain.
+ *
+ * Pure and shared because the SPA asks the same question to decide which buttons to render — a
+ * second copy of the rule in the UI is how "the button exists but 403s" happens.
+ */
+
+export interface MatchdayOwnership {
+  /** the session's user */
+  userId: string
+  /** the row's `createdBy` — set-null when that person left (§3) */
+  createdBy: string | null
+  isCaptain: boolean
+}
+
+/** Delete, archive and unarchive. Also the authority to change `status` at all. */
+export function canDeleteMatchday({ userId, createdBy, isCaptain }: MatchdayOwnership): boolean {
+  return isCaptain || (createdBy !== null && createdBy === userId)
+}
+
+/**
+ * Edit metadata, names, URLs, notes and enemy roles. Any member — the captain is not the team's
+ * scheduler (§12) — **except** on an archived matchday, which is frozen until a captain unlocks it.
+ */
+export function canEditMatchday(
+  ownership: MatchdayOwnership & { status: MatchdayStatus },
+): boolean {
+  return ownership.status !== 'archived' || ownership.isCaptain
+}

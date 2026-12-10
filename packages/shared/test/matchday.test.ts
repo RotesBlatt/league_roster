@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  canDeleteMatchday,
+  canEditMatchday,
   ENEMY_KINDS,
   GAME_RESULTS,
   GAME_SIDES,
@@ -35,5 +37,39 @@ describe('matchdays vocabulary', () => {
 
   test('ENEMY_KINDS is player/sub/coach (§3)', () => {
     expect(ENEMY_KINDS).toEqual(['player', 'sub', 'coach'])
+  })
+})
+
+/**
+ * Who may touch a matchday (matchdays.md §12). The split is at *destructive*, not at *create*:
+ * adding is cheap to undo, deleting a three-game scrim with VOD links is not.
+ *
+ * Pure and shared because the SPA needs the same answer to decide which buttons to render — a
+ * second copy of the rule in the UI is how "the button exists but 403s" happens.
+ */
+describe('matchday ownership (§12)', () => {
+  const captain = { userId: 'u-captain', createdBy: 'u-creator', isCaptain: true }
+  const creator = { userId: 'u-creator', createdBy: 'u-creator', isCaptain: false }
+  const member = { userId: 'u-member', createdBy: 'u-creator', isCaptain: false }
+
+  test('the creator and the captain may delete; another member may not', () => {
+    expect(canDeleteMatchday(creator)).toBe(true)
+    expect(canDeleteMatchday(captain)).toBe(true)
+    expect(canDeleteMatchday(member)).toBe(false)
+  })
+
+  test('a matchday whose creator left is the captain’s to delete — createdBy is set-null (§3)', () => {
+    expect(canDeleteMatchday({ ...member, createdBy: null })).toBe(false)
+    expect(canDeleteMatchday({ ...captain, createdBy: null })).toBe(true)
+  })
+
+  test('any member edits a live matchday (§12) — creation is open, deletion is owned', () => {
+    expect(canEditMatchday({ ...member, status: 'scheduled' })).toBe(true)
+    expect(canEditMatchday({ ...member, status: 'played' })).toBe(true)
+  })
+
+  test('an archived matchday is frozen until a captain unlocks it', () => {
+    expect(canEditMatchday({ ...member, status: 'archived' })).toBe(false)
+    expect(canEditMatchday({ ...captain, status: 'archived' })).toBe(true)
   })
 })
