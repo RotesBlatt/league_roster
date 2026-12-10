@@ -19,6 +19,7 @@ import { createMatchdayRoutes } from './routes/matchdays.ts'
 import { createMatchRoutes } from './routes/matches.ts'
 import { createMeRoutes } from './routes/me.ts'
 import { createMemberRoutes } from './routes/members.ts'
+import { createOpponentRoutes } from './routes/opponents.ts'
 import { createPlannerRoutes } from './routes/planner.ts'
 import { createMyPoolRoutes, createPoolRoutes } from './routes/pools.ts'
 import { createProfileRoutes } from './routes/profile.ts'
@@ -195,6 +196,8 @@ export function createApp(options: AppOptions = {}) {
               .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client }))
               // matchdays: the fixture half (matchdays.md) — any member creates, score is derived
               .use(createMatchdayRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
+              // opponents: head-to-head and the accumulating scouting note (§9, §11)
+              .use(createOpponentRoutes(db, authPlugin))
               // tournament codes: members read them, only a captain records one (§4.7)
               .use(
                 createTournamentRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, {
