@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { matchdays, matchGames, opponents } from '../../src/db/schema.ts'
+import { enemyPlayers, matchdays, matchGames, opponents } from '../../src/db/schema.ts'
 import { upsertOpponent } from '../../src/lib/matchday-write.ts'
 import { uniqueViolation } from '../../src/lib/pg-errors.ts'
 import {
@@ -668,5 +668,245 @@ describe('DELETE /api/teams/:slug/matchdays/:matchId', () => {
   test('the captain deletes anyone’s matchday (§12)', async () => {
     const id = await seed()
     expect((await remove(id, captainCookie)).status).toBe(200)
+  })
+})
+
+/** The pasted string from matchdays.md §5, verbatim: `+` spaces, `%23` hashes, `%2C` separators. */
+const MULTISEARCH_URL =
+  'https://op.gg/de/lol/multisearch/euw2?summoners=Chimmi+Changa%23POA%2CEkstase%237575%2CJeremylord%23lord%2CKhalid+Kashmir%23187%2CSamuRat%23G314'
+
+/**
+ * The import (§5): paste, preview, confirm — never a silent commit. The diff rule lives in
+ * `diffEnemyImport` and is unit tested; what is pinned here is that the route writes it and that a
+ * re-paste cannot delete a row or overwrite a role a human assigned.
+ */
+describe('POST /api/teams/:slug/matchdays/:matchId/enemy-players/import', () => {
+  const importInto = (id: string, payload: unknown, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${id}/enemy-players/import`, {
+      method: 'POST',
+      body: payload,
+      cookie,
+    })
+
+  async function seed(): Promise<string> {
+    const res = await post(body({ opponentName: `Import-${crypto.randomUUID()}` }))
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    return matchdayId
+  }
+
+  const roster = (matchdayId: string) =>
+    ctx.db.select().from(enemyPlayers).where(eq(enemyPlayers.matchId, matchdayId))
+
+  test('401 when not signed in', async () => {
+    const id = await seed()
+    const res = await call(`/api/teams/${slugA}/matchdays/${id}/enemy-players/import`, {
+      method: 'POST',
+      body: { multisearchUrl: MULTISEARCH_URL },
+    })
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for another team (§12)', async () => {
+    const id = await seed()
+    const res = await importInto(id, { multisearchUrl: MULTISEARCH_URL }, outsiderCookie)
+    expect(res.status).toBe(404)
+  })
+
+  test('a member pastes the link and five unassigned players appear (§5, §6)', async () => {
+    const id = await seed()
+    const res = await importInto(id, { multisearchUrl: MULTISEARCH_URL })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      added: 5,
+      kept: 0,
+      ignored: 0,
+      warnings: [],
+    })
+
+    const rows = await roster(id)
+    expect(rows.map((r) => `${r.gameName}#${r.tagLine}`).sort()).toEqual([
+      'Chimmi Changa#POA',
+      'Ekstase#7575',
+      'Jeremylord#lord',
+      'Khalid Kashmir#187',
+      'SamuRat#G314',
+    ])
+    // the link carries no roles, so nothing is guessed (§6)
+    expect(rows.every((r) => r.position === null && r.kind === 'player' && !r.ignored)).toBe(true)
+  })
+
+  test('the pasted URL is stored verbatim, not rebuilt (§5.1)', async () => {
+    const id = await seed()
+    await importInto(id, { multisearchUrl: MULTISEARCH_URL })
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))
+    expect(row?.multisearchUrl).toBe(MULTISEARCH_URL)
+  })
+
+  test('a short list comes back with its warning (§5.2)', async () => {
+    const id = await seed()
+    const res = await importInto(id, {
+      multisearchUrl: MULTISEARCH_URL.replace('%2CSamuRat%23G314', '').replace(
+        '%2CKhalid+Kashmir%23187',
+        '',
+      ),
+    })
+    expect(res.status).toBe(200)
+    const payload = (await res.json()) as { added: number; warnings: string[] }
+    expect(payload.added).toBe(3)
+    expect(payload.warnings.join(' ')).toContain('a full roster has 5')
+  })
+
+  test('a plain list of Name#TAG works too — what people have after asking in Discord (§17.3)', async () => {
+    const id = await seed()
+    const res = await importInto(id, { accounts: 'Chimmi Changa#POA\nEkstase#7575' })
+    expect(res.status).toBe(200)
+    const payload = (await res.json()) as { added: number }
+    expect(payload.added).toBe(2)
+  })
+
+  test('400 when the URL is not a multisearch link, and 400 when there is nothing to import', async () => {
+    const id = await seed()
+    expect((await importInto(id, { multisearchUrl: 'https://op.gg/de/lol/summoner' })).status).toBe(
+      400,
+    )
+    expect((await importInto(id, { multisearchUrl: 'nonsense' })).status).toBe(400)
+    expect((await importInto(id, {})).status).toBe(400)
+  })
+
+  test('a re-paste preserves a manual role, ignores the vanished account, adds the new one (§5.3)', async () => {
+    const id = await seed()
+    await importInto(id, { multisearchUrl: MULTISEARCH_URL })
+
+    // a human assigns a role — that is a fact, and the re-paste must not touch it
+    const before = await roster(id)
+    const chimmi = before.find((r) => r.gameName === 'Chimmi Changa')!
+    await call(`/api/teams/${slugA}/matchdays/${id}/enemy-players/${chimmi.id}`, {
+      method: 'PATCH',
+      body: { position: 'TOP' },
+      cookie: memberCookie,
+    })
+
+    // they fixed a typo and dropped one account from their list
+    const renamed = MULTISEARCH_URL.replace('Chimmi+Changa%23POA', 'Chimmi+Changa%23NEW')
+    const shortened = renamed.replace('%2CSamuRat%23G314', '')
+    const res = await importInto(id, { multisearchUrl: shortened })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ added: 1, ignored: 2 })
+
+    const after = await roster(id)
+    expect(after).toHaveLength(6)
+
+    // the old row survives, hidden, with its role intact
+    const old = after.find((r) => r.tagLine === 'POA')!
+    expect(old.ignored).toBe(true)
+    expect(old.position).toBe('TOP')
+
+    // the vanished account is ignored, never deleted
+    expect(after.find((r) => r.gameName === 'SamuRat')?.ignored).toBe(true)
+    // and the renamed one is a new row with no role
+    expect(after.find((r) => r.gameName === 'Chimmi Changa' && r.tagLine === 'NEW')?.position).toBe(
+      null,
+    )
+  })
+})
+
+/**
+ * Enemy roles (§6): assignable, never inferred from a Riot ID, ordered by `ROLES` at render.
+ * One cross-field rule — a coach has no position (§6.1).
+ */
+describe('PATCH /api/teams/:slug/matchdays/:matchId/enemy-players/:playerId', () => {
+  const setRole = (matchdayId: string, playerId: string, payload: unknown, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${matchdayId}/enemy-players/${playerId}`, {
+      method: 'PATCH',
+      body: payload,
+      cookie,
+    })
+
+  async function seeded(): Promise<{ matchdayId: string; playerId: string }> {
+    const res = await post(body({ opponentName: `Role-${crypto.randomUUID()}` }))
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    await call(`/api/teams/${slugA}/matchdays/${matchdayId}/enemy-players/import`, {
+      method: 'POST',
+      body: { accounts: 'Chimmi Changa#POA\nEkstase#7575' },
+      cookie: memberCookie,
+    })
+    const [row] = await ctx.db
+      .select()
+      .from(enemyPlayers)
+      .where(eq(enemyPlayers.matchId, matchdayId))
+    return { matchdayId, playerId: row!.id }
+  }
+
+  test('401 when not signed in', async () => {
+    const { matchdayId, playerId } = await seeded()
+    const res = await call(
+      `/api/teams/${slugA}/matchdays/${matchdayId}/enemy-players/${playerId}`,
+      { method: 'PATCH', body: { position: 'TOP' } },
+    )
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for another team, 404 for a player of another matchday (§12)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    expect((await setRole(matchdayId, playerId, { position: 'TOP' }, outsiderCookie)).status).toBe(
+      404,
+    )
+
+    const other = await seeded()
+    expect((await setRole(other.matchdayId, playerId, { position: 'TOP' })).status).toBe(404)
+  })
+
+  test('a member assigns a role (§12)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    const res = await setRole(matchdayId, playerId, { position: 'MID', kind: 'player' })
+    expect(res.status).toBe(200)
+
+    const [row] = await ctx.db.select().from(enemyPlayers).where(eq(enemyPlayers.id, playerId))
+    expect(row?.position).toBe('MID')
+  })
+
+  test('a sub keeps a position; hiding an account is one flag (§5.4, §6.1)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    expect((await setRole(matchdayId, playerId, { kind: 'sub', position: 'ADC' })).status).toBe(200)
+    expect((await setRole(matchdayId, playerId, { ignored: true })).status).toBe(200)
+
+    const [row] = await ctx.db.select().from(enemyPlayers).where(eq(enemyPlayers.id, playerId))
+    expect(row?.kind).toBe('sub')
+    expect(row?.ignored).toBe(true)
+  })
+
+  test('400 when a coach would keep a position (§6.1)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    await setRole(matchdayId, playerId, { position: 'TOP' })
+    expect((await setRole(matchdayId, playerId, { kind: 'coach' })).status).toBe(400)
+    expect((await setRole(matchdayId, playerId, { kind: 'coach', position: null })).status).toBe(
+      200,
+    )
+  })
+
+  test('400 for a position or kind that is not in the vocabulary (§16)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    expect((await setRole(matchdayId, playerId, { position: 'JUNGLE' })).status).toBe(400)
+    expect((await setRole(matchdayId, playerId, { kind: 'substitute' })).status).toBe(400)
+  })
+
+  test('the detail read sorts the enemy roster by role, not by paste order (§6)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    const others = await ctx.db
+      .select()
+      .from(enemyPlayers)
+      .where(eq(enemyPlayers.matchId, matchdayId))
+    const second = others.find((r) => r.id !== playerId)!
+    await setRole(matchdayId, playerId, { position: 'SUP' })
+    await setRole(matchdayId, second.id, { position: 'TOP' })
+
+    const res = await call(`/api/teams/${slugA}/matchdays/${matchdayId}`, {
+      method: 'GET',
+      cookie: memberCookie,
+    })
+    const payload = (await res.json()) as {
+      matchday: { enemyPlayers: { position: string | null }[] }
+    }
+    expect(payload.matchday.enemyPlayers.map((p) => p.position)).toEqual(['TOP', 'SUP'])
   })
 })

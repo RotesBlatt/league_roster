@@ -1,8 +1,17 @@
-import { deriveOutcome, deriveScore, MATCHDAY_TYPES, sortEnemyPlayers } from '@lol/shared'
+import {
+  deriveOutcome,
+  deriveScore,
+  MATCHDAY_TYPES,
+  type MultisearchResult,
+  parseAccountList,
+  parseMultisearch,
+  sortEnemyPlayers,
+} from '@lol/shared'
 import { asc, desc, eq, inArray } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
 import { enemyPlayers, matchdays, matchGames, opponents } from '../db/schema.ts'
+import { importEnemyPlayers, updateEnemyPlayer, validateEnemyPatch } from '../lib/enemy-import.ts'
 import {
   addGame,
   createMatchday,
@@ -210,6 +219,69 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
           if (!result.ok) return status(result.status, { message: result.message })
 
           return { game: result.game }
+        },
+        { teamMember: true },
+      )
+      /**
+       * The multisearch import (§5): the shared parser runs here, so the API applies exactly what the
+       * SPA previewed. Two inputs, one normalisation — the pasted op.gg URL, or a plain list of
+       * `Name#TAG` lines (what people have after asking in Discord, §17.3).
+       *
+       * This is a draft, never a commit (§5.3): rows are added, a vanished account is ignored, and a
+       * role a human assigned is never overwritten.
+       */
+      .post(
+        '/:matchId/enemy-players/import',
+        async ({ team, body, params, status }) => {
+          const input = (body ?? {}) as { multisearchUrl?: unknown; accounts?: unknown }
+          let parsed: MultisearchResult
+          if (typeof input.multisearchUrl === 'string' && input.multisearchUrl.trim() !== '') {
+            parsed = parseMultisearch(input.multisearchUrl)
+          } else if (typeof input.accounts === 'string' && input.accounts.trim() !== '') {
+            parsed = parseAccountList(input.accounts)
+          } else {
+            return status(400, { message: 'A multisearchUrl or a list of accounts is required.' })
+          }
+          if ('error' in parsed) return status(400, { message: parsed.error })
+
+          const result = await importEnemyPlayers(db, {
+            teamId: team.id,
+            matchdayId: params.matchId,
+            accounts: parsed.accounts,
+            // §5.1: stored verbatim, only when a URL is what was pasted
+            multisearchUrl:
+              typeof input.multisearchUrl === 'string' ? input.multisearchUrl.trim() : undefined,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
+
+          return {
+            added: result.added,
+            kept: result.kept,
+            ignored: result.ignored,
+            warnings: parsed.warnings,
+          }
+        },
+        { teamMember: true },
+      )
+      /**
+       * Role, kind and the "not a player" flag (§5.4, §6). Any member assigns (§12) — the link carries
+       * no roles, and roles cannot be inferred from a Riot ID, so a human held the pen.
+       */
+      .patch(
+        '/:matchId/enemy-players/:playerId',
+        async ({ team, body, params, status }) => {
+          const parsed = validateEnemyPatch(body)
+          if (!parsed.ok) return status(parsed.status, { message: parsed.message })
+
+          const result = await updateEnemyPlayer(db, {
+            teamId: team.id,
+            matchdayId: params.matchId,
+            playerId: params.playerId,
+            patch: parsed.value,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
+
+          return { player: result.player }
         },
         { teamMember: true },
       )
