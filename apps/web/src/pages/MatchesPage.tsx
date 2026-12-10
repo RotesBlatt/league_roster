@@ -13,7 +13,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useCreateMatchday, useMatchdays } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import {
@@ -228,7 +228,11 @@ export function MatchesPage() {
                     <Table.Td>
                       {row.playDate} · {formatMinute(row.startMinute)}
                     </Table.Td>
-                    <Table.Td>{row.opponentName ?? '—'}</Table.Td>
+                    <Table.Td>
+                      <Text component={Link} to={`/t/${slug}/matches/${row.id}`} size="sm">
+                        {row.opponentName ?? '—'}
+                      </Text>
+                    </Table.Td>
                     <Table.Td>{typeLabel(row.type, row.typeLabel)}</Table.Td>
                     <Table.Td>
                       <Group gap="xs">

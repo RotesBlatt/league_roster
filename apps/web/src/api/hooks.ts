@@ -1,6 +1,7 @@
 import type { Me, ProfileDto } from '@lol/api/schema-types'
 import type { PoolLists, Role } from '@lol/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { GamePatchBody } from '../lib/matchdays/game-row.ts'
 import type { MatchdayBody } from '../lib/matchdays/matchday-form.ts'
 import type { TournamentBody } from '../lib/matches/tournament-form.ts'
 import type { DayIntervals } from '../lib/planner/availability-grid.ts'
@@ -605,6 +606,44 @@ export function useCreateMatchday(slug: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: MatchdayBody) => unwrap(api.teams({ slug }).matchdays.post(body as never)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * One matchday with its games and its enemy roster (§14).
+ *
+ * Read by any member; the score and outcome in the payload are the API's, derived from the game
+ * rows (§4) — this page never counts anything itself.
+ */
+export function useMatchday(slug: string, matchId: string) {
+  return useQuery({
+    queryKey: [...MATCHDAYS_KEY, slug, 'one', matchId],
+    queryFn: () => unwrap(api.teams({ slug }).matchdays({ matchId }).get()),
+    enabled: slug.length > 0 && matchId.length > 0,
+  })
+}
+
+/**
+ * Record one game's result, side, VOD and note (§2.1). Any member (§12) — this is typed at 23:40 on
+ * a phone, so the row saves itself instead of waiting for a form submit.
+ *
+ * Invalidates the whole matchdays key for this team, not just the detail: the archive list and its
+ * Bilanz are derived from exactly these rows, and a second tab must not keep disagreeing.
+ */
+export function useRecordGame(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ gameId, body }: { gameId: string; body: GamePatchBody }) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          .games({ gameId })
+          .patch(body as never),
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
     },
