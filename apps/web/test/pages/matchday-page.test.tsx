@@ -3,7 +3,7 @@ import type { Me } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
 /**
@@ -15,7 +15,7 @@ import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
  */
 installApiMock()
 
-const { MatchdayPage } = await import('../../src/pages/MatchdayPage.tsx')
+const { MatchdayDetail } = await import('../../src/components/matchdays/MatchdayDetail.tsx')
 
 const me: Me = {
   id: 'me',
@@ -94,10 +94,8 @@ function renderPage() {
   return render(
     <MantineProvider>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/t/alpha/matches/m1']}>
-          <Routes>
-            <Route path="/t/:slug/matches/:matchId" element={<MatchdayPage />} />
-          </Routes>
+        <MemoryRouter initialEntries={['/t/alpha/matches']}>
+          <MatchdayDetail slug="alpha" matchId="m1" />
         </MemoryRouter>
       </QueryClientProvider>
     </MantineProvider>,
