@@ -224,3 +224,78 @@ describe('POST /api/teams/:slug/matchdays', () => {
     expect(rows[0]!.teamId).toBe(teamAId)
   })
 })
+
+/**
+ * The one read the matchday page needs (§14): the matchday, its games in `idx` order and its enemy
+ * players. Score and outcome are **derived** here as in the list (§4) — never stored.
+ */
+describe('GET /api/teams/:slug/matchdays/:matchId', () => {
+  const detail = (id: string, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${id}`, { method: 'GET', cookie })
+
+  async function created(payload: Record<string, unknown> = {}): Promise<string> {
+    const res = await post(body(payload))
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    return matchdayId
+  }
+
+  test('401 when not signed in', async () => {
+    const id = await created()
+    const res = await call(`/api/teams/${slugA}/matchdays/${id}`, { method: 'GET' })
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for a team you are not a member of — never 403 (§12)', async () => {
+    const id = await created()
+    const res = await detail(id, outsiderCookie)
+    expect(res.status).toBe(404)
+  })
+
+  test('404 for an unknown id', async () => {
+    const res = await detail('00000000-0000-0000-0000-000000000000')
+    expect(res.status).toBe(404)
+  })
+
+  test('the matchday comes back with its games in idx order and its enemy players', async () => {
+    const id = await created({ bestOf: 5, opponentName: 'Detail' })
+    const res = await detail(id)
+    expect(res.status).toBe(200)
+
+    const payload = (await res.json()) as {
+      matchday: {
+        id: string
+        opponentName: string
+        type: string
+        bestOf: number
+        games: { idx: number; result: string | null }[]
+        enemyPlayers: unknown[]
+        score: { wins: number; losses: number; played: number }
+        outcome: string
+      }
+    }
+
+    expect(payload.matchday.id).toBe(id)
+    expect(payload.matchday.opponentName).toBe('Detail')
+    expect(payload.matchday.games.map((g) => g.idx)).toEqual([1, 2, 3, 4, 5])
+    expect(payload.matchday.enemyPlayers).toEqual([])
+    // scheduled, nothing recorded: incomplete is not a bug state (§4)
+    expect(payload.matchday.score).toEqual({ wins: 0, losses: 0, played: 0 })
+    expect(payload.matchday.outcome).toBe('incomplete')
+  })
+
+  test('the derived score follows the recorded games (§4)', async () => {
+    const id = await created({ bestOf: 3, opponentName: 'Scored' })
+    const games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
+    await ctx.db.update(matchGames).set({ result: 'win' }).where(eq(matchGames.id, games[0]!.id))
+    await ctx.db.update(matchGames).set({ result: 'loss' }).where(eq(matchGames.id, games[1]!.id))
+
+    const res = await detail(id)
+    expect(res.status).toBe(200)
+    const payload = (await res.json()) as {
+      matchday: { score: { wins: number; losses: number; played: number }; outcome: string }
+    }
+    expect(payload.matchday.score).toEqual({ wins: 1, losses: 1, played: 2 })
+    // 1:1 in a Bo3 is not complete — the third game decides it
+    expect(payload.matchday.outcome).toBe('incomplete')
+  })
+})

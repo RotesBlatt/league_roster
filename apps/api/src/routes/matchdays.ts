@@ -1,8 +1,8 @@
-import { deriveOutcome, deriveScore, MATCHDAY_TYPES } from '@lol/shared'
-import { desc, inArray } from 'drizzle-orm'
+import { deriveOutcome, deriveScore, MATCHDAY_TYPES, sortEnemyPlayers } from '@lol/shared'
+import { asc, desc, eq, inArray } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
-import { matchdays, matchGames, opponents } from '../db/schema.ts'
+import { enemyPlayers, matchdays, matchGames, opponents } from '../db/schema.ts'
 import { createMatchday, validateMatchdayBody } from '../lib/matchday-write.ts'
 import type { TeamScope } from '../lib/team-db.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
@@ -12,8 +12,11 @@ import type { AuthPlugin } from '../plugins/auth.ts'
  * `/api/teams/:slug/matches` belongs to match-history — two features, one word, and the seam
  * (§2) is written into the URL itself.
  *
- * This chunk is the read and the create. Any member creates (§12): the fixture is team work,
+ * This chunk is the reads and the create. Any member creates (§12): the fixture is team work,
  * not an admin task. The score is **derived** from the game rows (§4), never stored.
+ *
+ * The detail path is under the team slug like every tenant route (§12 of multi-team): a match id
+ * from another team has no row inside this scope, so it 404s without confirming existence.
  */
 /**
  * Shape rules live in the schema, like the other nine route files: the enum, the date pattern,
@@ -85,6 +88,42 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
               outcome: deriveOutcome(row, games),
             }
           }),
+        }
+      },
+      { teamMember: true },
+    )
+    .get(
+      '/:matchId',
+      async ({ team, params, status }) => {
+        const [matchday] = await scope(team).selectFrom(matchdays, eq(matchdays.id, params.matchId))
+        if (!matchday) return status(404, { message: 'No such matchday.' })
+
+        const [opponent, games, enemy] = await Promise.all([
+          db
+            .select({ name: opponents.name, note: opponents.note })
+            .from(opponents)
+            .where(eq(opponents.id, matchday.opponentId))
+            .then((rows) => rows[0]),
+          db
+            .select()
+            .from(matchGames)
+            .where(eq(matchGames.matchId, matchday.id))
+            .orderBy(asc(matchGames.idx)),
+          db.select().from(enemyPlayers).where(eq(enemyPlayers.matchId, matchday.id)),
+        ])
+
+        return {
+          matchday: {
+            ...matchday,
+            opponentName: opponent?.name ?? null,
+            /** the accumulating scouting knowledge (§9) — lives with the opponent, not the day */
+            opponentNote: opponent?.note ?? null,
+            score: deriveScore(games),
+            outcome: deriveOutcome(matchday, games),
+            games,
+            /** §6: ROLES order, unassigned, subs, coach — sorted here so the SPA cannot drift */
+            enemyPlayers: sortEnemyPlayers(enemy),
+          },
         }
       },
       { teamMember: true },
