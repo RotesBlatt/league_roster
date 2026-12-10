@@ -131,16 +131,17 @@ describe('what the page shows', () => {
 
   test('a VOD link with a timestamped note points at that moment (§8.3)', async () => {
     renderPage()
-    const jump = (await screen.findByText('VOD ab Notiz öffnen')) as HTMLAnchorElement
-    // 19:42 → 1182 seconds
+    const jump = (await screen.findByText('VOD ab 19:42')) as HTMLAnchorElement
     expect(jump.getAttribute('href')).toBe('https://youtu.be/abc?t=1182')
   })
 
   test('the games are numbered, and a recorded one keeps its side', async () => {
     renderPage()
-    expect(await screen.findByText('Spiel 1')).toBeDefined()
-    expect(await screen.findByText('Spiel 2')).toBeDefined()
-    expect(screen.getByRole('radio', { name: 'Blau', checked: true })).toBeDefined()
+    expect(await screen.findByText('Game 1')).toBeDefined()
+    expect(await screen.findByText('Game 2')).toBeDefined()
+    // game 2 was played on blue, and the row shows it without opening anything
+    const sides = screen.getAllByLabelText('Seite') as HTMLSelectElement[]
+    expect(sides[1]?.value).toBe('blue')
   })
 
   test('a failed read shows the API’s sentence', async () => {
@@ -157,10 +158,9 @@ describe('what the page shows', () => {
 describe('recording a game (§2.1, §12)', () => {
   test('a tap on S saves the whole row, with the untouched fields as null', async () => {
     renderPage()
-    await screen.findByText('Spiel 1')
+    await screen.findByText('Game 1')
 
-    // one game row carries the radios of game 1: `win` is the S
-    fireEvent.click(screen.getAllByRole('radio', { name: 'S' })[0]!)
+    fireEvent.change(screen.getAllByLabelText('Ergebnis')[0]!, { target: { value: 'win' } })
 
     await waitFor(() => expect(apiState.sentGamePatch).toBeDefined())
     expect(apiState.sentGamePatch).toEqual({
@@ -177,7 +177,7 @@ describe('recording a game (§2.1, §12)', () => {
 
   test('clearing the VOD note saves null, not an empty string', async () => {
     renderPage()
-    await screen.findByText('Spiel 1')
+    await screen.findByText('Game 1')
 
     const note = screen.getAllByPlaceholderText(/Notiz, z. B./)[0]!
     fireEvent.change(note, { target: { value: '   ' } })
@@ -191,9 +191,9 @@ describe('recording a game (§2.1, §12)', () => {
 
   test('choosing a side saves it without touching the result', async () => {
     renderPage()
-    await screen.findByText('Spiel 1')
+    await screen.findByText('Game 1')
 
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Rot' })[0]!)
+    fireEvent.change(screen.getAllByLabelText('Seite')[0]!, { target: { value: 'red' } })
 
     await waitFor(() => expect(apiState.sentGamePatch).toBeDefined())
     expect(apiState.sentGamePatch?.body).toMatchObject({ side: 'red', result: null })

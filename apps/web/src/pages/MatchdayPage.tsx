@@ -2,7 +2,7 @@ import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/
 import { Link, useParams } from 'react-router'
 import { useMatchday, useMe, useRecordGame } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
-import { GameRow } from '../components/matchdays/GameRow.tsx'
+import { GamesTable } from '../components/matchdays/GamesTable.tsx'
 import { MetadataPanel } from '../components/matchdays/MetadataPanel.tsx'
 import { ScoutingPanel } from '../components/matchdays/ScoutingPanel.tsx'
 import { outcomeBadge, scoreText, typeLabel } from '../lib/matchdays/archive.ts'
@@ -73,20 +73,11 @@ export function MatchdayPage() {
             <Paper withBorder p="md">
               <Stack gap="md">
                 <Text fw={600}>Spiele</Text>
-                {matchday.games.map((game) => (
-                  <GameRow
-                    key={game.id}
-                    idx={game.idx}
-                    game={game}
-                    saving={record.isPending && record.variables?.gameId === game.id}
-                    onSave={(gameId, draft) => record.mutate({ gameId, body: gamePatch(draft) })}
-                  />
-                ))}
-                {matchday.games.length === 0 ? (
-                  <Text size="sm" c="dimmed">
-                    Keine Spielzeilen.
-                  </Text>
-                ) : null}
+                <GamesTable
+                  games={matchday.games}
+                  savingId={record.isPending ? (record.variables?.gameId ?? null) : null}
+                  onSave={(gameId, draft) => record.mutate({ gameId, body: gamePatch(draft) })}
+                />
                 {record.isError ? (
                   <Text size="sm" c="red">
                     {messageOf(record.error)}

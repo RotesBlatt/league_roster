@@ -88,3 +88,19 @@ export function watchLink(game: Pick<GameLike, 'vodUrl' | 'vodNote'>): string | 
   const seconds = noteTimestamp(game.vodNote ?? null)
   return seconds === null ? game.vodUrl : withTimestamp(game.vodUrl, seconds)
 }
+
+/**
+ * The note's timestamp as people write it (`19:42`, `1:19:42`), for a button label like
+ * "VOD ab 19:42". `null` when the note has none — then the button simply says "VOD ansehen".
+ */
+export function timestampLabel(note: string | null): string | null {
+  const seconds = noteTimestamp(note)
+  if (seconds === null) return null
+
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const rest = seconds % 60
+  const pad = (value: number) => String(value).padStart(2, '0')
+
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`
+}

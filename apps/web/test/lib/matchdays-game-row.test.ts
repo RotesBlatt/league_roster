@@ -3,6 +3,7 @@ import {
   draftFromGame,
   gamePatch,
   noteTimestamp,
+  timestampLabel,
   watchLink,
 } from '../../src/lib/matchdays/game-row.ts'
 
@@ -80,5 +81,17 @@ describe('watchLink (§8.3)', () => {
 
   test('no link means no link — a dead anchor is worse than none', () => {
     expect(watchLink({ ...game, vodUrl: null })).toBeNull()
+  })
+})
+
+describe('timestampLabel (§8.3)', () => {
+  test('the note’s timestamp, formatted the way people write it', () => {
+    expect(timestampLabel('19:42 first blood')).toBe('19:42')
+    expect(timestampLabel('1:19:42 late game')).toBe('1:19:42')
+  })
+
+  test('no timestamp means no label, so the button just says "VOD ansehen"', () => {
+    expect(timestampLabel('no comms')).toBeNull()
+    expect(timestampLabel(null)).toBeNull()
   })
 })
