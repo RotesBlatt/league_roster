@@ -1,14 +1,24 @@
 import {
+  canDeleteMatchday,
+  canEditMatchday,
   GAME_RESULTS,
   GAME_SIDES,
   type GameResult,
   type GameSide,
+  MATCHDAY_STATUSES,
   MATCHDAY_TYPES,
+  type MatchdayStatus,
   type MatchdayType,
 } from '@lol/shared'
 import { and, eq, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { type MatchGameRow, matchdays, matchGames, opponents } from '../db/schema.ts'
+import {
+  type MatchdayRow,
+  type MatchGameRow,
+  matchdays,
+  matchGames,
+  opponents,
+} from '../db/schema.ts'
 import { uniqueViolation } from './pg-errors.ts'
 import type { TeamRow } from './teams.ts'
 
@@ -404,4 +414,231 @@ export async function addGame(
 
   await db.update(matchdays).set({ updatedAt: new Date() }).where(eq(matchdays.id, matchday.id))
   return { ok: true, idx: next }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Editing metadata, archiving and deleting a matchday (§12, §14)
+// ---------------------------------------------------------------------------------------------
+
+/** Every editable column. `undefined` = omitted; `null` clears on the nullable ones. */
+export interface MatchdayPatchInput {
+  opponentName?: string
+  type?: MatchdayType
+  typeLabel?: string | null
+  playDate?: string
+  startMinute?: number
+  bestOf?: number
+  multisearchUrl?: string | null
+  draftUrl?: string | null
+  note?: string | null
+  status?: MatchdayStatus
+}
+
+type ValidatedPatch =
+  | { ok: true; value: MatchdayPatchInput }
+  | { ok: false; status: 400; message: string }
+
+const nullableText = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() !== '' ? value.trim() : null
+
+/**
+ * The partial counterpart of `validateMatchdayBody`: only the keys present are checked, so a PATCH
+ * of `{ note }` cannot blank the date. The one cross-field rule (§3: `type = other` needs a label)
+ * needs the stored row to merge with, so it is enforced in `updateMatchday`, not here.
+ */
+export function validateMatchdayPatch(body: unknown): ValidatedPatch {
+  if (typeof body !== 'object' || body === null) {
+    return { ok: false, status: 400, message: 'A JSON body is required.' }
+  }
+  const b = body as Record<string, unknown>
+  const problems: string[] = []
+  const value: MatchdayPatchInput = {}
+
+  if ('opponentName' in b) {
+    const name = typeof b['opponentName'] === 'string' ? b['opponentName'].trim() : ''
+    if (name === '') problems.push('An opponent name is required.')
+    else if (name.length > MAX_TEXT) problems.push('The opponent name is too long.')
+    else value.opponentName = name
+  }
+
+  if ('type' in b) {
+    const type = b['type']
+    if (!MATCHDAY_TYPES.includes(type as MatchdayType)) {
+      problems.push(`type must be one of ${MATCHDAY_TYPES.join(', ')}.`)
+    } else value.type = type as MatchdayType
+  }
+
+  if ('typeLabel' in b) {
+    const label = b['typeLabel']
+    if (label !== null && typeof label !== 'string')
+      problems.push('typeLabel must be a string or null.')
+    else if (typeof label === 'string' && label.length > MAX_TEXT)
+      problems.push('typeLabel is too long.')
+    else value.typeLabel = nullableText(label)
+  }
+
+  if ('playDate' in b) {
+    const date = b['playDate']
+    if (typeof date !== 'string' || !DATE_PATTERN.test(date)) {
+      problems.push('playDate must be a date, YYYY-MM-DD.')
+    } else value.playDate = date
+  }
+
+  if ('startMinute' in b) {
+    const minute = b['startMinute']
+    if (typeof minute !== 'number' || !Number.isInteger(minute) || minute < 0 || minute > 1440) {
+      problems.push('startMinute must be a whole minute of the day, 0–1440.')
+    } else value.startMinute = minute
+  }
+
+  if ('bestOf' in b) {
+    const bestOf = b['bestOf']
+    if (typeof bestOf !== 'number' || !BEST_OF.includes(bestOf)) {
+      problems.push(`bestOf must be one of ${BEST_OF.join(', ')}.`)
+    } else value.bestOf = bestOf
+  }
+
+  for (const key of ['multisearchUrl', 'draftUrl', 'note'] as const) {
+    if (!(key in b)) continue
+    const v = b[key]
+    if (v !== null && typeof v !== 'string') problems.push(`${key} must be a string or null.`)
+    else if (typeof v === 'string' && v.length > MAX_TEXT) problems.push(`${key} is too long.`)
+    else value[key] = nullableText(v)
+  }
+
+  if ('status' in b) {
+    const status = b['status']
+    if (!MATCHDAY_STATUSES.includes(status as MatchdayStatus)) {
+      problems.push(`status must be one of ${MATCHDAY_STATUSES.join(', ')}.`)
+    } else value.status = status as MatchdayStatus
+  }
+
+  if (problems.length > 0) return { ok: false, status: 400, message: problems.join(' ') }
+  return { ok: true, value }
+}
+
+export type UpdateMatchdayResult =
+  | { ok: true; matchday: MatchdayRow }
+  | { ok: false; status: 400 | 403 | 404; message: string }
+
+/**
+ * Any member edits a live matchday; archiving and any change to an archived row are the
+ * creator-or-captain actions (§12). The two rules are `@lol/shared`'s — the SPA asks the same
+ * question to decide which buttons to render.
+ *
+ * Raising `bestOf` adds the missing game rows, because the create path already does (§4: the rows
+ * exist as soon as the matchday does). Lowering it never deletes a recorded game: a corrected
+ * series length must not destroy evidence.
+ */
+export async function updateMatchday(
+  db: Db,
+  input: {
+    teamId: string
+    userId: string
+    isCaptain: boolean
+    matchdayId: string
+    patch: MatchdayPatchInput
+  },
+): Promise<UpdateMatchdayResult> {
+  const { teamId, userId, isCaptain, matchdayId, patch } = input
+
+  const [row] = await db
+    .select()
+    .from(matchdays)
+    .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
+  if (!row) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  const ownership = { userId, createdBy: row.createdBy, isCaptain }
+  const changesStatus = patch.status !== undefined && patch.status !== row.status
+  if (changesStatus && !canDeleteMatchday(ownership)) {
+    return {
+      ok: false,
+      status: 403,
+      message: 'Only the creator or a captain can archive this matchday.',
+    }
+  }
+  if (!canEditMatchday({ ...ownership, status: row.status })) {
+    return {
+      ok: false,
+      status: 403,
+      message: 'This matchday is archived — a captain has to unlock it first.',
+    }
+  }
+
+  // §3, merged with the stored row: naming the competition can be done in either request
+  const type = patch.type ?? row.type
+  const typeLabel = 'typeLabel' in patch ? patch.typeLabel : row.typeLabel
+  if (type === 'other' && (typeLabel === null || typeLabel === undefined || typeLabel === '')) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'type "other" needs a typeLabel — name the competition.',
+    }
+  }
+
+  const now = new Date()
+  const set: Partial<typeof matchdays.$inferInsert> = { updatedAt: now }
+  for (const key of ['type', 'typeLabel', 'playDate', 'startMinute', 'bestOf'] as const) {
+    if (key in patch) Object.assign(set, { [key]: patch[key] })
+  }
+  for (const key of ['multisearchUrl', 'draftUrl', 'note'] as const) {
+    if (key in patch) Object.assign(set, { [key]: patch[key] })
+  }
+  if ('status' in patch) set.status = patch.status
+  if (patch.opponentName !== undefined) {
+    const opponent = await upsertOpponent(db, teamId, patch.opponentName, now)
+    set.opponentId = opponent.id
+  }
+
+  const [updated] = await db.update(matchdays).set(set).where(eq(matchdays.id, row.id)).returning()
+
+  // §4: raising the series length makes the missing game rows exist, without disturbing any
+  if (patch.bestOf !== undefined && patch.bestOf > row.bestOf) {
+    await db
+      .insert(matchGames)
+      .values(
+        Array.from({ length: patch.bestOf }, (_, i) => ({
+          id: crypto.randomUUID(),
+          matchId: row.id,
+          idx: i + 1,
+          result: null,
+          side: null,
+          resultSource: 'manual' as const,
+        })),
+      )
+      .onConflictDoNothing()
+  }
+
+  return { ok: true, matchday: updated! }
+}
+
+export type DeleteMatchdayResult = { ok: true } | { ok: false; status: 403 | 404; message: string }
+
+/**
+ * Delete a matchday — creator or captain (§12). Deletion cascades to the game rows and the enemy
+ * roster, which is exactly why it is the one owned action: adding is cheap to undo, deleting a
+ * three-game scrim with VOD links is not.
+ */
+export async function deleteMatchday(
+  db: Db,
+  input: { teamId: string; userId: string; isCaptain: boolean; matchdayId: string },
+): Promise<DeleteMatchdayResult> {
+  const { teamId, userId, isCaptain, matchdayId } = input
+
+  const [row] = await db
+    .select()
+    .from(matchdays)
+    .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
+  if (!row) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  if (!canDeleteMatchday({ userId, createdBy: row.createdBy, isCaptain })) {
+    return {
+      ok: false,
+      status: 403,
+      message: 'Only the creator or a captain can delete this matchday.',
+    }
+  }
+
+  await db.delete(matchdays).where(eq(matchdays.id, row.id))
+  return { ok: true }
 }

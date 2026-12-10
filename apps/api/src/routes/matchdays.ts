@@ -6,9 +6,12 @@ import { enemyPlayers, matchdays, matchGames, opponents } from '../db/schema.ts'
 import {
   addGame,
   createMatchday,
+  deleteMatchday,
   recordGame,
+  updateMatchday,
   validateGamePatch,
   validateMatchdayBody,
+  validateMatchdayPatch,
 } from '../lib/matchday-write.ts'
 import type { TeamScope } from '../lib/team-db.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
@@ -135,6 +138,52 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
               enemyPlayers: sortEnemyPlayers(enemy),
             },
           }
+        },
+        { teamMember: true },
+      )
+      /**
+       * Metadata, notes, URLs and the archive flag (§12). The permission split — anyone edits a live
+       * matchday, creator-or-captain archives it — lives in `@lol/shared` and is applied by
+       * `updateMatchday`, so this handler stays a status-code decision.
+       *
+       * No `body` schema on purpose, like the create: the partial validator has to tell *omitted*
+       * from *cleared*, and it reports every problem in one sentence instead of one at a time.
+       */
+      .patch(
+        '/:matchId',
+        async ({ team, me, body, params, status }) => {
+          const parsed = validateMatchdayPatch(body)
+          if (!parsed.ok) return status(parsed.status, { message: parsed.message })
+
+          const result = await updateMatchday(db, {
+            teamId: team.id,
+            userId: me.id,
+            isCaptain: me.role === 'captain',
+            matchdayId: params.matchId,
+            patch: parsed.value,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
+
+          return { matchday: result.matchday }
+        },
+        { teamMember: true },
+      )
+      /**
+       * Delete a matchday (§12): creator or captain, because it takes the game rows and the enemy
+       * roster with it. `deleteMatchday` owns the rule; a foreign team is a 404, not a 403.
+       */
+      .delete(
+        '/:matchId',
+        async ({ team, me, params, status }) => {
+          const result = await deleteMatchday(db, {
+            teamId: team.id,
+            userId: me.id,
+            isCaptain: me.role === 'captain',
+            matchdayId: params.matchId,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
+
+          return { deleted: true }
         },
         { teamMember: true },
       )

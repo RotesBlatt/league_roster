@@ -30,6 +30,7 @@ let teamAId: string
 let slugA: string
 let memberA: string
 let memberCookie: string
+let captainCookie: string
 let outsiderCookie: string
 
 function body(overrides: Record<string, unknown> = {}) {
@@ -71,6 +72,7 @@ beforeAll(async () => {
   await addMembership(ctx, { teamId: teamAId, userId: memberA })
 
   memberCookie = await createSessionCookie(ctx, memberA)
+  captainCookie = await createSessionCookie(ctx, captain)
   outsiderCookie = await createSessionCookie(ctx, outsider)
 })
 
@@ -484,5 +486,187 @@ describe('POST /api/teams/:slug/matchdays/:matchId/games', () => {
     const id = await seed(1)
     expect((await addGame(id, { idx: 0 })).status).toBe(400)
     expect((await addGame(id, { idx: 1.5 })).status).toBe(400)
+  })
+})
+
+/**
+ * `PATCH …/matchdays/:matchId` — metadata, notes, URLs and the archive flag (§12, §14).
+ *
+ * The permission split is the point: any member edits a live matchday, but *archiving* is the
+ * creator-or-captain action (it freezes the row), and an archived row is also creator-or-captain
+ * to change. Both rules are `@lol/shared`'s, not this route's — the SPA asks the same question.
+ */
+describe('PATCH /api/teams/:slug/matchdays/:matchId', () => {
+  const patch = (id: string, payload: unknown, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${id}`, { method: 'PATCH', body: payload, cookie })
+
+  /**
+   * Seeded by the **captain**, so `memberA` is not the creator: the 403 cases need a matchday that
+   * is somebody else's, and the edit cases then also prove "any member edits a live one".
+   */
+  async function seed(
+    payload: Record<string, unknown> = {},
+    cookie = captainCookie,
+  ): Promise<string> {
+    const res = await post(
+      body({ opponentName: `Patch-${crypto.randomUUID()}`, ...payload }),
+      cookie,
+    )
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    return matchdayId
+  }
+
+  test('401 when not signed in', async () => {
+    const id = await seed()
+    const res = await call(`/api/teams/${slugA}/matchdays/${id}`, {
+      method: 'PATCH',
+      body: { note: 'x' },
+    })
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for another team — never 403 (§12)', async () => {
+    const id = await seed()
+    expect((await patch(id, { note: 'x' }, outsiderCookie)).status).toBe(404)
+  })
+
+  test('404 for an unknown id', async () => {
+    const res = await patch('00000000-0000-0000-0000-000000000000', { note: 'x' })
+    expect(res.status).toBe(404)
+  })
+
+  test('a plain member edits metadata, note and URLs (§12)', async () => {
+    const id = await seed()
+    const res = await patch(id, {
+      note: '  sub toplaner, no comms  ',
+      multisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
+      startMinute: 20 * 60 + 15,
+      playDate: '2026-12-08',
+    })
+    expect(res.status).toBe(200)
+
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))
+    expect(row?.note).toBe('sub toplaner, no comms')
+    expect(row?.multisearchUrl).toBe('https://op.gg/de/lol/multisearch/euw2?summoners=a%23b')
+    expect(row?.startMinute).toBe(20 * 60 + 15)
+    expect(row?.playDate).toBe('2026-12-08')
+  })
+
+  test('renaming the opponent moves the matchday to that opponent, folded (§3)', async () => {
+    const id = await seed()
+    const res = await patch(id, { opponentName: '  Renamed Enemy  ' })
+    expect(res.status).toBe(200)
+
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))
+    const [opponent] = await ctx.db
+      .select()
+      .from(opponents)
+      .where(eq(opponents.id, row!.opponentId))
+    expect(opponent?.name).toBe('Renamed Enemy')
+  })
+
+  test('400 when the merged row would be "other" without a label (§3)', async () => {
+    const first = await seed({ type: 'other', typeLabel: 'Cup' })
+    expect((await patch(first, { typeLabel: null })).status).toBe(400)
+
+    // naming the competition in the same request is fine
+    const second = await seed()
+    expect((await patch(second, { type: 'other', typeLabel: 'Cup' })).status).toBe(200)
+  })
+
+  test('400 for a bad playDate, startMinute or bestOf (§3, §7)', async () => {
+    const id = await seed()
+    expect((await patch(id, { playDate: 'next tuesday' })).status).toBe(400)
+    expect((await patch(id, { startMinute: 1500 })).status).toBe(400)
+    expect((await patch(id, { bestOf: 6 })).status).toBe(400)
+  })
+
+  test('raising bestOf adds the missing game rows, lowering it deletes none (§4)', async () => {
+    const id = await seed({ bestOf: 1 })
+    expect((await patch(id, { bestOf: 3 })).status).toBe(200)
+    let games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
+    expect(games.map((g) => g.idx)).toEqual([1, 2, 3])
+
+    expect((await patch(id, { bestOf: 1 })).status).toBe(200)
+    games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
+    // a corrected series length never destroys a recorded game
+    expect(games.map((g) => g.idx)).toEqual([1, 2, 3])
+  })
+
+  test('a member cannot archive someone else’s matchday — the captain can (§12)', async () => {
+    const id = await seed()
+    expect((await patch(id, { status: 'archived' }, memberCookie)).status).toBe(403)
+
+    expect((await patch(id, { status: 'archived' }, captainCookie)).status).toBe(200)
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))
+    expect(row?.status).toBe('archived')
+  })
+
+  test('a member’s own matchday can be archived by that member (§12)', async () => {
+    const res = await post(body({ opponentName: `Own-${crypto.randomUUID()}` }))
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    expect((await patch(matchdayId, { status: 'archived' }, memberCookie)).status).toBe(200)
+  })
+
+  test('an archived matchday is frozen until a captain unlocks it (§12)', async () => {
+    const id = await seed()
+    await patch(id, { status: 'archived' }, captainCookie)
+
+    expect((await patch(id, { note: 'late thought' }, memberCookie)).status).toBe(403)
+
+    const unlocked = await patch(id, { status: 'scheduled' }, captainCookie)
+    expect(unlocked.status).toBe(200)
+    expect((await patch(id, { note: 'late thought' }, memberCookie)).status).toBe(200)
+  })
+})
+
+/**
+ * `DELETE …/matchdays/:matchId` — creator or captain (§12). Deletion takes the game rows and the
+ * enemy roster with it (cascade), which is exactly why it is the one owned action.
+ */
+describe('DELETE /api/teams/:slug/matchdays/:matchId', () => {
+  const remove = (id: string, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${id}`, { method: 'DELETE', cookie })
+
+  /** Seeded by the captain: the 403 case needs a matchday that is somebody else's. */
+  async function seed(cookie = captainCookie): Promise<string> {
+    const res = await post(body({ opponentName: `Del-${crypto.randomUUID()}` }), cookie)
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    return matchdayId
+  }
+
+  test('401 when not signed in', async () => {
+    const id = await seed()
+    const res = await call(`/api/teams/${slugA}/matchdays/${id}`, { method: 'DELETE' })
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for another team (§12)', async () => {
+    const id = await seed()
+    expect((await remove(id, outsiderCookie)).status).toBe(404)
+  })
+
+  test('404 for an unknown id', async () => {
+    expect((await remove('00000000-0000-0000-0000-000000000000')).status).toBe(404)
+  })
+
+  test('a member deleting someone else’s matchday is a 403 (§12)', async () => {
+    const id = await seed()
+    expect((await remove(id, memberCookie)).status).toBe(403)
+    const rows = await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))
+    expect(rows).toHaveLength(1)
+  })
+
+  test('the creator deletes their own matchday, and the games go with it (§12)', async () => {
+    const id = await seed(memberCookie)
+    expect((await remove(id, memberCookie)).status).toBe(200)
+
+    expect(await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))).toHaveLength(0)
+    expect(await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))).toHaveLength(0)
+  })
+
+  test('the captain deletes anyone’s matchday (§12)', async () => {
+    const id = await seed()
+    expect((await remove(id, captainCookie)).status).toBe(200)
   })
 })
