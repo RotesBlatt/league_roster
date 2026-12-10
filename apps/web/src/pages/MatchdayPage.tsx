@@ -1,9 +1,9 @@
-import { ROLE_LABELS } from '@lol/shared'
-import { Badge, Grid, Group, Loader, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { Link, useParams } from 'react-router'
 import { useMatchday, useRecordGame } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { GameRow } from '../components/matchdays/GameRow.tsx'
+import { ScoutingPanel } from '../components/matchdays/ScoutingPanel.tsx'
 import { outcomeBadge, scoreText, typeLabel } from '../lib/matchdays/archive.ts'
 import { gamePatch } from '../lib/matchdays/game-row.ts'
 import { formatMinute } from '../lib/planner/availability-grid.ts'
@@ -54,58 +54,14 @@ export function MatchdayPage() {
       </Stack>
 
       <Grid>
-        {/* left: the enemy, in §6 order — ROLES, then unassigned, then subs, then coach */}
+        {/* left: the enemy — import, roles, hide (§5, §6) */}
         <Grid.Col span={{ base: 12, md: 4 }}>
-          <Paper withBorder p="md">
-            <Stack gap="xs">
-              <Text fw={600}>Gegner</Text>
-              {matchday.enemyPlayers.length === 0 ? (
-                <Text size="sm" c="dimmed">
-                  Noch keine Spieler erfasst.
-                </Text>
-              ) : (
-                <Table>
-                  <Table.Tbody>
-                    {matchday.enemyPlayers.map((player) => (
-                      <Table.Tr
-                        key={player.id}
-                        style={player.ignored ? { opacity: 0.5 } : undefined}
-                      >
-                        <Table.Td w={64}>
-                          <Text size="xs" c="dimmed">
-                            {player.position === null ? '—' : ROLE_LABELS[player.position]}
-                          </Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="sm">
-                            {player.gameName === null
-                              ? 'Coach'
-                              : `${player.gameName}#${player.tagLine}`}
-                          </Text>
-                          {player.kind !== 'player' ? (
-                            <Text size="xs" c="dimmed">
-                              {player.kind === 'sub' ? 'Sub' : 'Coach'}
-                            </Text>
-                          ) : null}
-                        </Table.Td>
-                      </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-              )}
-
-              {matchday.opponentNote ? (
-                <Stack gap={0}>
-                  <Text size="xs" fw={600}>
-                    Zum Gegner
-                  </Text>
-                  <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                    {matchday.opponentNote}
-                  </Text>
-                </Stack>
-              ) : null}
-            </Stack>
-          </Paper>
+          <ScoutingPanel
+            slug={slug}
+            matchId={matchId}
+            players={matchday.enemyPlayers}
+            opponentNote={matchday.opponentNote}
+          />
         </Grid.Col>
 
         {/* right: the series itself */}

@@ -45,6 +45,13 @@ export const apiState: {
   gameSave: Result
   /** the body handed to the game write, for assertions */
   sentGamePatch: { matchId: string; gameId: string; body: unknown } | undefined
+  /** POST …/enemy-players/import */
+  enemyImport: Result
+  /** PATCH …/enemy-players/:playerId */
+  enemyPatch: Result
+  /** the bodies handed to the scouting writes, for assertions */
+  sentEnemyImport: { matchId: string; body: unknown } | undefined
+  sentEnemyPatch: { matchId: string; playerId: string; body: unknown } | undefined
   /** the body handed to POST /api/teams/:slug/matchdays, for assertions */
   sentMatchdayCreate: unknown
   /** the query handed to GET /api/teams/:slug/matchdays, for assertions */
@@ -155,6 +162,10 @@ export const apiState: {
   matchdayDetail: { data: null, error: null, status: 200 },
   gameSave: { data: { game: {} }, error: null, status: 200 },
   sentGamePatch: undefined,
+  enemyImport: { data: { added: 1, kept: 0, ignored: 0, warnings: [] }, error: null, status: 200 },
+  enemyPatch: { data: { player: {} }, error: null, status: 200 },
+  sentEnemyImport: undefined,
+  sentEnemyPatch: undefined,
   sentMatchdayCreate: undefined,
   sentMatchdayQuery: undefined,
   rosterAdd: { data: { ok: true }, error: null, status: 200 },
@@ -235,6 +246,14 @@ export function resetApiState() {
   apiState.matchdayDetail = { data: null, error: null, status: 200 }
   apiState.gameSave = { data: { game: {} }, error: null, status: 200 }
   apiState.sentGamePatch = undefined
+  apiState.enemyImport = {
+    data: { added: 1, kept: 0, ignored: 0, warnings: [] },
+    error: null,
+    status: 200,
+  }
+  apiState.enemyPatch = { data: { player: {} }, error: null, status: 200 }
+  apiState.sentEnemyImport = undefined
+  apiState.sentEnemyPatch = undefined
   apiState.sentMatchdayCreate = undefined
   apiState.sentMatchdayQuery = undefined
   apiState.rosterAdd = { data: { ok: true }, error: null, status: 200 }
@@ -401,6 +420,27 @@ export function installApiMock() {
                   return Promise.resolve(apiState.gameSave)
                 },
               }),
+              // callable for :playerId, verbs on the collection — same shape as roster
+              'enemy-players': Object.assign(
+                (player: { playerId: string }) => ({
+                  patch: (body: unknown) => {
+                    apiState.sentEnemyPatch = {
+                      matchId: params.matchId,
+                      playerId: player.playerId,
+                      body,
+                    }
+                    return Promise.resolve(apiState.enemyPatch)
+                  },
+                }),
+                {
+                  import: {
+                    post: (body: unknown) => {
+                      apiState.sentEnemyImport = { matchId: params.matchId, body }
+                      return Promise.resolve(apiState.enemyImport)
+                    },
+                  },
+                },
+              ),
             }),
             {
               get: (options?: { query?: unknown }) => {

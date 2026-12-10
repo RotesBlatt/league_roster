@@ -3,6 +3,7 @@ import type { PoolLists, Role } from '@lol/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { GamePatchBody } from '../lib/matchdays/game-row.ts'
 import type { MatchdayBody } from '../lib/matchdays/matchday-form.ts'
+import type { EnemyState } from '../lib/matchdays/scouting.ts'
 import type { TournamentBody } from '../lib/matches/tournament-form.ts'
 import type { DayIntervals } from '../lib/planner/availability-grid.ts'
 import type { AccountBody, ProfileBody } from '../lib/profile/profile-form.ts'
@@ -642,6 +643,50 @@ export function useRecordGame(slug: string, matchId: string) {
           .teams({ slug })
           .matchdays({ matchId })
           .games({ gameId })
+          .patch(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * The multisearch import (§5.3): paste, preview, confirm. Any member (§12).
+ *
+ * The body is the raw text the member pasted — URL or a plain `Name#TAG` list — because the **API**
+ * runs the same shared parser this page previewed. Sending parsed accounts would let a changed
+ * third-party format slip past the one place that validates it.
+ */
+export function useImportEnemyPlayers(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { multisearchUrl?: string; accounts?: string }) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          ['enemy-players'].import.post(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * Role, kind and "this account isn't a player" (§5.4, §6). Any member assigns: the link carries no
+ * roles, and a role cannot be inferred from a Riot ID, so a human held the pen.
+ */
+export function useUpdateEnemyPlayer(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ playerId, body }: { playerId: string; body: Partial<EnemyState> }) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          ['enemy-players']({ playerId })
           .patch(body as never),
       ),
     onSuccess: () => {

@@ -195,3 +195,109 @@ describe('recording a game (§2.1, §12)', () => {
     expect(apiState.sentGamePatch?.body).toMatchObject({ side: 'red', result: null })
   })
 })
+
+/**
+ * The scouting side (§5, §6): paste, preview, confirm — and a role that moves the kind with it.
+ *
+ * The preview must be visible *before* the write, and the warnings must be the parser's, not a
+ * repaired list (§5.2, §5.3).
+ */
+describe('the scouting panel (§5, §6)', () => {
+  const URL_WITH_FOUR =
+    'https://op.gg/de/lol/multisearch/euw2?summoners=Chimmi+Changa%23POA%2CEkstase%237575%2CJeremylord%23lord%2CSamuRat%23G314'
+
+  test('the pasted link is previewed with its accounts and warnings, then imported verbatim', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    const paste = screen.getByPlaceholderText(/Multisearch-Link oder Name#TAG/)
+    fireEvent.change(paste, { target: { value: URL_WITH_FOUR } })
+
+    // preview first: four accounts, and the parser's warning about a five-person roster
+    expect(await screen.findByText('Ekstase#7575')).toBeDefined()
+    expect(await screen.findByText(/a full roster has 5/)).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: /Importieren \(4\)/ }))
+
+    await waitFor(() => expect(apiState.sentEnemyImport).toBeDefined())
+    // the raw paste travels; the API runs the same parser (§5.2)
+    expect(apiState.sentEnemyImport).toEqual({
+      matchId: 'm1',
+      body: { multisearchUrl: URL_WITH_FOUR },
+    })
+  })
+
+  test('a plain Name#TAG list is imported as a list, not as a URL', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    fireEvent.change(screen.getByPlaceholderText(/Multisearch-Link oder Name#TAG/), {
+      target: { value: 'Chimmi Changa#POA\nEkstase#7575' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Importieren \(2\)/ }))
+
+    await waitFor(() => expect(apiState.sentEnemyImport).toBeDefined())
+    expect(apiState.sentEnemyImport).toEqual({
+      matchId: 'm1',
+      body: { accounts: 'Chimmi Changa#POA\nEkstase#7575' },
+    })
+  })
+
+  test('a non-op.gg link is refused before anything is sent', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    fireEvent.change(screen.getByPlaceholderText(/Multisearch-Link oder Name#TAG/), {
+      target: { value: 'https://example.com/roster' },
+    })
+
+    expect(await screen.findByText(/Not an op.gg URL/)).toBeDefined()
+    const button = screen.getByRole('button', { name: /Importieren \(0\)/ }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(apiState.sentEnemyImport).toBeUndefined()
+  })
+
+  test('assigning a role sends only the role (§6)', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    // the first player is TOP; give them JGL
+    fireEvent.click(screen.getAllByRole('radio', { name: 'JGL' })[0]!)
+
+    await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
+    expect(apiState.sentEnemyPatch).toEqual({
+      matchId: 'm1',
+      playerId: 'e1',
+      body: { position: 'JGL' },
+    })
+  })
+
+  test('marking a player as coach clears the position in the same patch (§6.1)', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Coach' })[0]!)
+
+    await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
+    // the database CHECK would refuse a coach with a role, so both fields travel together
+    expect(apiState.sentEnemyPatch).toEqual({
+      matchId: 'm1',
+      playerId: 'e1',
+      body: { kind: 'coach', position: null },
+    })
+  })
+
+  test('hiding an account sends only the flag (§5.4)', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'ausblenden' })[0]!)
+
+    await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
+    expect(apiState.sentEnemyPatch).toEqual({
+      matchId: 'm1',
+      playerId: 'e1',
+      body: { ignored: true },
+    })
+  })
+})
