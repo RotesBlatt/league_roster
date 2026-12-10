@@ -9,9 +9,12 @@ left, game rows right, notes/archive/delete below). Every game row is `resultSou
 `riotMatchId` stays `NULL` — the manual path is the product (§2.1), not a bridge.
 **Missing:** the scouting sample (§11.1 — the `opponent_scout` table, `summarizeScout`, the two
 routes and the cooldown), the opponent page (§11's UI, incl. editing `opponent.note`, whose route is
-live), the per-player op.gg/deeplol links (§8.1 — they need a `platform` on the matchday, a schema
-decision of their own), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no
-button yet), and §13 (the home page's next/last card, which is `team-home`'s patch).
+live), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no button yet), and §13
+(the home page's next/last card, which is `team-home`'s patch). The per-player op.gg/deeplol links
+**landed** without a `platform` column: the API derives the team's platform from its members'
+accounts (§8.1), so an unknown server yields no link instead of a guessed one. The layout's first
+pass is done and **needs polish** — the open items are §19, and three of them are defects in
+`docs/bugs.md` (B5, B6, B7).
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -676,3 +679,36 @@ The doc's open questions that got answered, and the places where building it cha
   fact — and a wrong one for a Bo2 that ended 1:1.
 - **Mantine's `Textarea autosize` is not used in the scouting panel.** Its resize hook needs
   `document.fonts`, which the test DOM does not have; fixed rows cost nothing for a paste box.
+
+## 19. UI backlog (2026-12-02)
+
+The first pass of the one-page layout works and looks unfinished; this is the list from reviewing it,
+in the order the items were raised. **Defects** (a clipped control, a select's marker, a premature
+error) are in `docs/bugs.md` as **B5**, **B6**, **B7** — they are fixes with regression tests, not
+design decisions. What follows is design.
+
+| # | Item | Why it bothers us | Note |
+| --- | --- | --- | --- |
+| 1 | **The Bilanz card's placement** | With one type it renders as a lone narrow card in the left column, under the enemy panel — it reads as part of the scouting card | Its own full-width row above the lists, or a header strip? One card should not look like a fragment of another panel |
+| 2 | **The header does not fill its width** | Title + score + four facts sit left; the right half is empty | The header is the page's identity: either facts spread across it (grid) or the actions move into it (see 3) |
+| 3 | **Archive/delete belong to the matchday, not to "Notiz & Links"** | They sit in the notes strip, so they look like they act on the note | Header actions, gated by the same shared `canEditMatchday`/`canDeleteMatchday` (§12) |
+| 4 | **"✓ Alle Accounts einer Rolle zugeordnet"** | Nobody has ever needed this sentence; the table already shows a `–` where a role is missing | Delete it. No empty state, no replacement |
+| 5 | **The enemy panel's second line** | "Accounts sind importiert." + "Link ändern" + the link wrap onto their own row | One line: link, state and the toggle beside each other |
+| 6 | **The enemy multisearch link is unlabelled** | `Multisearch ↗` does not say whose; ours says "Unser OP.gg" | Name both sides explicitly ("Gegner-Link" / "Unser Link"), and say *what it opens* (op.gg multisearch) |
+| 7 | **Right-click on a fixture row** | Acting on a row means switching the detail first | Context menu with **Ansehen** plus the header actions, greyed out for members who may not use them (§12) |
+| 8 | **The create form has no multisearch field** | The link is the one thing typed before the game; it is asked for afterwards | Accept the op.gg link in the create form, store it on the matchday and the opponent (§5.3, §9) — one paste instead of two |
+| 9 | **"Wettbewerb" is the wrong word** | A scrim is not a competition | Rename the field (e.g. **Liga**? or **Art**), which also means revisiting `MATCHDAY_TYPES`' labels — the enum stays |
+| 10 | **Anstehend / Vergangen are two full-width tables** | Each row carries little; two tables stack into a long page | Either **two columns side by side**, or richer rows. Open question below |
+
+**Open question — two columns or more information?** The rows currently show date, type, opponent,
+score, games played and one action. Side by side halves the vertical space and makes "what is next vs
+what happened" one glance. The alternative is to make each row worth its width: **side of the last
+game**, **VOD link present?**, **opponent accounts imported?**, **BoN vs games played** ("2 of 3"),
+and the **creator** in the row — all of which the list endpoint would have to carry (`opponentId` is
+already there; `enemyCount`, `vodCount`, `creatorName` would be new). Pick one before building;
+doing both at once produces a table too dense to scan.
+
+**Not a backlog item, but decided here:** the "ausblenden" checkbox is gone from the enemy table
+(§5.4's `ignored` flag stays in the schema and the API — the *control* was noise in a scouting view;
+a re-pasted link still hides a vanished account, and un-hiding becomes an explicit action if anyone
+asks for it).

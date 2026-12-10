@@ -35,11 +35,14 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 
 ## Open
 
-**Next id:** `B5`
+**Next id:** `B8`
 
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
+| B5 | major | matchdays UI | The W/L select in the games table is too narrow: the chosen value is clipped | 2026-12-02 |
+| B6 | minor | matchdays UI | A `Select`'s selected-option marker sits on the left, so the chosen value looks "tabbed in" | 2026-12-02 |
+| B7 | minor | matchdays UI | "Ein Gegner wird gebraucht" is shown in a freshly opened create form, before anything was typed | 2026-12-02 |
 
 ### B4 — a broken import kills the dev server, permanently and silently
 
@@ -79,5 +82,58 @@ restart to be noticed.
 
 **Notes.** The immediate cause was an edit of mine, already corrected; the entry is kept because the
 *behaviour* — fatal, unrecoverable, invisible — repeats with every bad edit.
+
+---
+
+### B5 — the W/L select clips its own value
+
+**Repro.** Open a matchday (`/t/<slug>/matches`), look at the games table's W/L column.
+
+**Actual.** The column is `w={72}` and the `NativeSelect` renders a chosen value plus Mantine's own
+padding and chevron, so `W`, `L` and `–` are partially cut off — in the primary action of the page,
+the one a member taps at 23:40.
+
+**Expected.** The value is fully readable without widening the row's other cells.
+
+**Suspects (not established).**
+
+- the fixed cell width is smaller than the control's intrinsic width;
+- `size="xs"` shrinks the text but not the chevron's reserved space;
+- a compact segmented control (two or three tappable letters) may fit better than a select here.
+
+---
+
+### B6 — a select's check marker is on the left, so the value looks indented
+
+**Repro.** Open the create-matchday modal, open the **Serie** or **Wettbewerb** dropdown, pick a value.
+
+**Actual.** The selected option shows its check icon on the **left** of the label, which pushes that
+row's text to the right; the chosen row reads as "tabbed in" compared to the others.
+
+**Expected.** The marker is on the right (or absent), and every option's text starts at the same x.
+
+**Suspects (not established).**
+
+- Mantine's `Combobox` check icon is placed per its default theme; a `Combobox`/`Select` theme override
+  may move it, and nothing in this repo sets one;
+- the `leftSection`-style layout could also be a side effect of a global `MantineProvider` default.
+
+---
+
+### B7 — a validation message appears before the member typed anything
+
+**Repro.** On `/t/<slug>/matches`, click **+ Match**.
+
+**Actual.** The form opens with "Ein Gegner wird gebraucht." in red, and **Anlegen** disabled, before
+the opponent field was ever touched.
+
+**Expected.** A fresh form is quiet: no error until the field was touched or the form was submitted.
+The disabled button is enough of a hint for an obviously empty field.
+
+**Suspects (not established).**
+
+- `formErrors(draft)` is evaluated on every render and has no notion of "touched";
+- the same validator feeds `isSubmittable`, so the fix needs a separate "show errors" flag rather than
+  dropping the rule.
 
 ---
