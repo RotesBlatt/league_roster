@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core'
+import { Alert, Anchor, Badge, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import { useImportEnemyPlayers, useUpdateEnemyPlayer } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -22,6 +22,8 @@ export function ScoutingPanel({
   players,
   platform,
   opponentNote,
+  multisearchUrl,
+  teamMultisearchUrl,
 }: {
   slug: string
   matchId: string
@@ -29,10 +31,17 @@ export function ScoutingPanel({
   /** the team's region, for the per-player op.gg/deeplol links (§8.1) */
   platform: string
   opponentNote: string | null
+  /** the opponent's link, from the opponent row (§9) — once it exists the paste box collapses */
+  multisearchUrl: string | null
+  /** our own roster's op.gg multisearch link (§8.1's sibling) */
+  teamMultisearchUrl: string | null
 }) {
   const importPlayers = useImportEnemyPlayers(slug, matchId)
   const updateEnemy = useUpdateEnemyPlayer(slug, matchId)
   const [text, setText] = useState('')
+  // a stored link is the normal state: pasting is the exception, not a permanent form
+  const [editing, setEditing] = useState(false)
+  const showPaste = multisearchUrl === null || editing
 
   const trimmed = text.trim()
   // the preview is live: parsing is pure and cheap, and §5.3 wants the list visible before a write
@@ -43,23 +52,71 @@ export function ScoutingPanel({
 
   const submit = () => {
     const body = /^https?:\/\//i.test(trimmed) ? { multisearchUrl: trimmed } : { accounts: trimmed }
-    importPlayers.mutate(body, { onSuccess: () => setText('') })
+    importPlayers.mutate(body, {
+      onSuccess: () => {
+        setText('')
+        setEditing(false)
+      },
+    })
   }
 
   return (
     <Paper withBorder p="md">
       <Stack gap="sm">
-        <Text fw={600}>Gegner</Text>
+        <Group justify="space-between" align="baseline" wrap="wrap">
+          <Text fw={600}>Gegner</Text>
+          <Group gap="sm" wrap="wrap">
+            {teamMultisearchUrl ? (
+              <Anchor href={teamMultisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
+                Unser OP.gg ↗
+              </Anchor>
+            ) : null}
+            {multisearchUrl && !showPaste ? (
+              <Anchor href={multisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
+                Multisearch ↗
+              </Anchor>
+            ) : null}
+          </Group>
+        </Group>
+
+        {/*
+         * Once the link is known it stays: it belongs to the opponent (§9), so the panel shows a link
+         * and an "ändern", not a permanent paste box — and a new matchday against a known team can
+         * fill its roster from the stored link in one click.
+         */}
+        {!showPaste && multisearchUrl ? (
+          <Group justify="space-between" align="center" wrap="wrap">
+            {players.length === 0 ? (
+              <Button
+                size="compact-xs"
+                variant="light"
+                loading={importPlayers.isPending}
+                onClick={() => importPlayers.mutate({ multisearchUrl })}
+              >
+                Accounts aus dem Link holen
+              </Button>
+            ) : (
+              <Text size="xs" c="dimmed">
+                Accounts sind importiert.
+              </Text>
+            )}
+            <Button size="compact-xs" variant="subtle" onClick={() => setEditing(true)}>
+              Link ändern
+            </Button>
+          </Group>
+        ) : null}
 
         {/* fixed rows, not `autosize`: the autosize hook needs `document.fonts`, which a test DOM
             does not have, and a paste box gains nothing from growing */}
-        <Textarea
-          size="xs"
-          minRows={3}
-          placeholder="op.gg Multisearch-Link oder Name#TAG je Zeile"
-          value={text}
-          onChange={(event) => setText(event.currentTarget.value)}
-        />
+        {showPaste ? (
+          <Textarea
+            size="xs"
+            minRows={3}
+            placeholder="op.gg Multisearch-Link oder Name#TAG je Zeile"
+            value={text}
+            onChange={(event) => setText(event.currentTarget.value)}
+          />
+        ) : null}
 
         {previewError !== null ? (
           <Text size="xs" c="red">
@@ -85,21 +142,35 @@ export function ScoutingPanel({
           </Stack>
         ) : null}
 
-        <Group gap="xs">
-          <Button
-            size="xs"
-            disabled={previewAccounts.length === 0 || importPlayers.isPending}
-            loading={importPlayers.isPending}
-            onClick={submit}
-          >
-            Importieren ({previewAccounts.length})
-          </Button>
-          {trimmed !== '' ? (
-            <Button size="xs" variant="subtle" onClick={() => setText('')}>
-              Leeren
+        {showPaste ? (
+          <Group gap="xs">
+            <Button
+              size="xs"
+              disabled={previewAccounts.length === 0 || importPlayers.isPending}
+              loading={importPlayers.isPending}
+              onClick={submit}
+            >
+              Importieren ({previewAccounts.length})
             </Button>
-          ) : null}
-        </Group>
+            {trimmed !== '' ? (
+              <Button size="xs" variant="subtle" onClick={() => setText('')}>
+                Leeren
+              </Button>
+            ) : null}
+            {multisearchUrl ? (
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={() => {
+                  setEditing(false)
+                  setText('')
+                }}
+              >
+                Abbrechen
+              </Button>
+            ) : null}
+          </Group>
+        ) : null}
 
         {importPlayers.isError ? (
           <Text size="xs" c="red">

@@ -124,16 +124,62 @@ describe('what the page shows', () => {
     expect(await screen.findByText('played')).toBeDefined()
   })
 
-  test('the stored multisearch URL is one click away, verbatim (§5.1)', async () => {
+  test('a stored opponent link replaces the paste box, and "Link ändern" brings it back (§9)', async () => {
     apiState.matchdayDetail = {
-      data: matchday({ multisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b' }),
+      data: matchday({
+        opponentMultisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
+      }),
       error: null,
       status: 200,
     }
     renderPage()
 
-    const link = (await screen.findByText('OP.gg Multisearch öffnen →')) as HTMLAnchorElement
+    // the link, verbatim, and no paste box
+    const link = (await screen.findByText('Multisearch ↗')) as HTMLAnchorElement
     expect(link.getAttribute('href')).toBe('https://op.gg/de/lol/multisearch/euw2?summoners=a%23b')
+    expect(screen.queryByPlaceholderText(/Multisearch-Link oder Name#TAG/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Link ändern' }))
+    expect(await screen.findByPlaceholderText(/Multisearch-Link oder Name#TAG/)).toBeDefined()
+  })
+
+  test('a new matchday against a known opponent fills its roster from the stored link', async () => {
+    apiState.matchdayDetail = {
+      data: matchday({
+        opponentMultisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
+        enemyPlayers: [],
+      }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Accounts aus dem Link holen' }))
+
+    await waitFor(() => expect(apiState.sentEnemyImport).toBeDefined())
+    expect(apiState.sentEnemyImport).toEqual({
+      matchId: 'm1',
+      body: { multisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b' },
+    })
+  })
+
+  test('our own roster is one op.gg click away, built from the Riot IDs (§8.1)', async () => {
+    apiState.rosterList = {
+      data: [
+        { userId: 'me', account: { gameName: 'Anna', tagLine: 'EUW' } },
+        { userId: 'u2', account: { gameName: 'Ben', tagLine: '1234' } },
+        // a member without an account is skipped, not sent as a blank
+        { userId: 'u3', account: null },
+      ],
+      error: null,
+      status: 200,
+    }
+    renderPage()
+
+    const link = (await screen.findByText('Unser OP.gg ↗')) as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe(
+      'https://www.op.gg/multisearch/euw?summoners=Anna%23EUW%2CBen%231234',
+    )
   })
 
   test('the enemy roster in §6 order, and a coach with no account is legal (§6.1)', async () => {

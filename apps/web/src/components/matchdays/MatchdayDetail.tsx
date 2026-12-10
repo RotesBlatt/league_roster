@@ -1,5 +1,6 @@
-import { Anchor, Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
-import { useMatchday, useMe, useRecordGame } from '../../api/hooks.ts'
+import { buildMultisearchUrl } from '@lol/shared'
+import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { useMatchday, useMe, useRecordGame, useRoster } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
 import {
   formatDayLabel,
@@ -28,6 +29,13 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
   const detail = useMatchday(slug, matchId)
   const record = useRecordGame(slug, matchId)
   const me = useMe()
+  const roster = useRoster(slug)
+  const teamMultisearchUrl = buildMultisearchUrl({
+    platform: detail.data?.matchday.platform ?? 'euw1',
+    accounts: (roster.data ?? []).map(
+      (entry) => entry.account ?? { gameName: null, tagLine: null },
+    ),
+  })
 
   if (detail.isPending) return <Loader size="sm" />
   if (detail.isError) return <Text c="red">{messageOf(detail.error)}</Text>
@@ -64,20 +72,7 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
           />
         </Group>
 
-        {/*
-         * The pasted string, verbatim (§5.1) — never a re-built URL. It is the team's most-used link,
-         * so it is one click from the header rather than buried in an edit form.
-         */}
-        {matchday.multisearchUrl ? (
-          <Anchor
-            href={matchday.multisearchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            size="sm"
-          >
-            OP.gg Multisearch öffnen →
-          </Anchor>
-        ) : null}
+        {/* the opponent's and our own multisearch links live in the scouting panel, not here (§5.1) */}
 
         <Text size="xs" c={rolesAssigned(matchday.enemyPlayers) ? 'teal' : 'orange'}>
           {rolesAssigned(matchday.enemyPlayers)
@@ -95,6 +90,8 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
             players={matchday.enemyPlayers}
             platform={matchday.platform}
             opponentNote={matchday.opponentNote}
+            multisearchUrl={matchday.opponentMultisearchUrl ?? matchday.multisearchUrl}
+            teamMultisearchUrl={teamMultisearchUrl}
           />
         </Grid.Col>
 

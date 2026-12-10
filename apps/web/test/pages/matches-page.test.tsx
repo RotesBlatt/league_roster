@@ -132,12 +132,10 @@ describe('the one-page layout (§13)', () => {
     renderPage()
 
     expect(await screen.findByText('vs. Radiance')).toBeDefined()
-    // the pasted multisearch URL is one click from the header, verbatim (§5.1)
-    const multisearch = (await screen.findByText('OP.gg Multisearch öffnen →')) as HTMLAnchorElement
+    // the multisearch link lives in the scouting panel now, verbatim (§5.1, §9)
+    const multisearch = (await screen.findByText('Multisearch ↗')) as HTMLAnchorElement
     expect(multisearch.getAttribute('href')).toBe(
-      list.matchdays[0]!.playDate === '2026-12-05'
-        ? 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b'
-        : '',
+      'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
     )
     // the one assigned player means the panel can say so
     expect(await screen.findByText('✓ Alle Accounts einer Rolle zugeordnet')).toBeDefined()
