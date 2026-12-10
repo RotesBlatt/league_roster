@@ -15,17 +15,20 @@ export const DEFAULT_WINDOW_DAYS = 90
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** `{ from, to }` as dates, inclusive on both ends, `days` days wide. */
+/**
+ * The window: **`days` days back from today, with no upper bound**.
+ *
+ * Open-ended on purpose. A window that stopped at `today` would hide every *scheduled* matchday —
+ * the ones "Anstehend" exists to show (§13) and the ones §10.2 counts as `unplayed` — so the Bilanz
+ * would silently ignore the fixture the team is preparing for.
+ */
 export function bilanzRange(
   today: string,
   days: number = DEFAULT_WINDOW_DAYS,
-): {
-  from: string
-  to: string
-} {
+): { from: string; to: null } {
   const end = new Date(`${today}T00:00:00Z`)
   const start = new Date(end.getTime() - (days - 1) * DAY_MS)
-  return { from: start.toISOString().slice(0, 10), to: today }
+  return { from: start.toISOString().slice(0, 10), to: null }
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -167,8 +170,79 @@ export function summarizeList(rows: readonly MatchdayListRow[]): Record<string, 
  */
 export function filterByRange<T extends { playDate: string }>(
   rows: readonly T[],
-  range: { from: string; to: string } | null,
+  range: { from: string; to: string | null } | null,
 ): T[] {
   if (range === null) return [...rows]
-  return rows.filter((row) => row.playDate >= range.from && row.playDate <= range.to)
+  return rows.filter(
+    (row) => row.playDate >= range.from && (range.to === null || row.playDate <= range.to),
+  )
+}
+
+/** The columns the one-page split reads; a list row is a superset. */
+export interface DatedRow {
+  playDate: string
+  status: string
+}
+
+/**
+ * The page's two lists (§13): **anstehend** and **vergangen**.
+ *
+ * Two rules that are easy to get subtly wrong:
+ *
+ * - *today counts as upcoming.* A 19:00 scrim looked at 21:00 is the one you are playing — the card
+ *   you want, not "nothing scheduled" (§13). So the comparison is `>=`, not `>`.
+ * - *archiving beats the date.* An archived matchday is frozen by a human decision, so it belongs in
+ *   the past list even if its date is still ahead.
+ *
+ * Upcoming is soonest-first (that is the reading order of "what is next"), past is newest-first.
+ */
+export function splitByUpcoming<T extends DatedRow>(
+  rows: readonly T[],
+  today: string,
+): { upcoming: T[]; past: T[] } {
+  const upcoming: T[] = []
+  const past: T[] = []
+  for (const row of rows) {
+    if (row.status !== 'archived' && row.playDate >= today) upcoming.push(row)
+    else past.push(row)
+  }
+
+  upcoming.sort((a, b) => a.playDate.localeCompare(b.playDate))
+  past.sort((a, b) => b.playDate.localeCompare(a.playDate))
+  return { upcoming, past }
+}
+
+/** What the page opens with: the next matchday, else the newest past one, else nothing. */
+export function defaultMatchdayId(rows: readonly DatedRow[], today: string): string | null {
+  const { upcoming, past } = splitByUpcoming(rows, today)
+  const first = upcoming[0] ?? past[0]
+  return first === undefined ? null : (first as DatedRow & { id: string }).id
+}
+
+/**
+ * Whether the scouting panel is complete (§6): every **player** has a role. A coach needs none
+ * (§6.1), and an empty roster is not "all assigned" — there is nothing to have assigned.
+ */
+export function rolesAssigned(
+  players: readonly { kind: string; position: string | null }[],
+): boolean {
+  if (players.length === 0) return false
+  return players.every((player) => player.kind === 'coach' || player.position !== null)
+}
+
+/**
+ * `2026-12-06` → `So. 06.12.` — the header's date, in the shape people write it.
+ *
+ * Formatted in **UTC on purpose**: the value is a calendar date, not an instant, so letting the
+ * browser's zone shift it would turn a Sunday matchday into a Saturday one for a member abroad (§7).
+ */
+export function formatDayLabel(playDate: string): string {
+  const date = new Date(`${playDate}T00:00:00Z`)
+  if (Number.isNaN(date.getTime())) return playDate
+  return new Intl.DateTimeFormat('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'UTC',
+  }).format(date)
 }

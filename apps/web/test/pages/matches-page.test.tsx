@@ -2,17 +2,16 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { Me } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
 /**
- * The matchday record as a member sees it (matchdays.md §1, §10, §12).
+ * The matchday record as one page (matchdays.md §1, §10, §13): the selected matchday on top, the
+ * Bilanz as cards, and the fixtures split into **Anstehend / Vergangen** below.
  *
- * The page is tested for what it **shows** and what it **sends**: the Bilanz numbers and the window
- * come from `archive.ts`'s unit tests, and the body shape from `matchday-form.ts`'s. What only the
- * page can prove is that those two are wired to the right things — including the team's today, not
- * the browser's.
+ * What only this page can prove: that "Ansehen" switches the detail through the URL, that the split
+ * follows the team's today, and that the create form lives behind "+ Match" rather than on the page.
  */
 installApiMock()
 
@@ -29,14 +28,10 @@ const me: Me = {
   status: 'active',
 }
 
-/** A team whose today is 2026-12-01: the 90-day window starts on 2026-09-03. */
+/** The team's today: 2026-12-01, so the 90-day window starts on 2026-09-03. */
 const today = '2026-12-01'
 
-const row = (
-  id: string,
-  playDate: string,
-  overrides: Partial<Record<string, unknown>> = {},
-): Record<string, unknown> => ({
+const row = (id: string, playDate: string, overrides: Record<string, unknown> = {}) => ({
   id,
   opponentName: 'Anes',
   type: 'scrim',
@@ -50,21 +45,65 @@ const row = (
   ...overrides,
 })
 
-/** Two matchdays inside the window, one long outside it. */
 const list = {
   today,
   matchdays: [
-    row('m1', '2026-11-24'),
+    // anstehend: today or later, not archived
+    row('m4', '2026-12-05', {
+      opponentName: 'Radiance',
+      status: 'scheduled',
+      outcome: 'incomplete',
+      score: { wins: 0, losses: 0, played: 0 },
+    }),
+    // vergangen: inside the window, one win and one Bo2 draw
+    row('m1', '2026-11-24', { opponentName: 'Erster' }),
     row('m2', '2026-11-10', {
+      opponentName: 'Zweiter',
       score: { wins: 1, losses: 1, played: 2 },
       outcome: 'draw',
     }),
+    // vergangen and outside the 90-day window
     row('m3', '2026-08-01', {
+      opponentName: 'Dritter',
       score: { wins: 0, losses: 2, played: 2 },
       outcome: 'loss',
     }),
   ],
 }
+
+const detail = (overrides: Record<string, unknown> = {}) => ({
+  matchday: {
+    id: 'm4',
+    opponentName: 'Radiance',
+    opponentNote: 'they first-pick Rell',
+    type: 'scrim',
+    typeLabel: null,
+    playDate: '2026-12-05',
+    startMinute: 19 * 60,
+    bestOf: 3,
+    status: 'scheduled',
+    createdBy: 'me',
+    draftUrl: null,
+    multisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
+    platform: 'euw1',
+    note: null,
+    score: { wins: 0, losses: 0, played: 0 },
+    outcome: 'incomplete',
+    games: [],
+    enemyPlayers: [
+      {
+        id: 'e1',
+        matchId: 'm4',
+        position: 'TOP',
+        kind: 'player',
+        gameName: 'Chimmi Changa',
+        tagLine: 'POA',
+        ignored: false,
+      },
+    ],
+    ...overrides,
+  },
+})
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -85,41 +124,69 @@ beforeEach(() => {
   resetApiState()
   apiState.me = { data: me, error: null, status: 200 }
   apiState.matchdayList = { data: list, error: null, status: 200 }
+  apiState.matchdayDetail = { data: detail(), error: null, status: 200 }
 })
 
-describe('what the page shows', () => {
-  test('the last 90 days, per type, with matches and games as different numbers', async () => {
+describe('the one-page layout (§13)', () => {
+  test('the next matchday opens by default, with the sheet’s header', async () => {
     renderPage()
 
-    // the window drops m3: 1 win, 1 draw, 3:1 games, 75 %
-    expect(await screen.findByText('1 S · 1 U · 0 N')).toBeDefined()
-    expect(await screen.findByText('3 : 1')).toBeDefined()
-    expect(await screen.findByText('75 %')).toBeDefined()
-
-    // the fixture rows carry the derived score and the S/U/N badge (§16)
-    expect(await screen.findByText('2:0')).toBeDefined()
-    expect(await screen.findByText('S · Sieg')).toBeDefined()
-    expect(await screen.findByText('U · Unentschieden')).toBeDefined()
-    // and the one outside the window is not listed
-    expect(screen.queryByText('0:2')).toBeNull()
+    expect(await screen.findByText('vs. Radiance')).toBeDefined()
+    // the pasted multisearch URL is one click from the header, verbatim (§5.1)
+    const multisearch = (await screen.findByText('OP.gg Multisearch öffnen →')) as HTMLAnchorElement
+    expect(multisearch.getAttribute('href')).toBe(
+      list.matchdays[0]!.playDate === '2026-12-05'
+        ? 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b'
+        : '',
+    )
+    // the one assigned player means the panel can say so
+    expect(await screen.findByText('✓ Alle Accounts einer Rolle zugeordnet')).toBeDefined()
   })
 
-  test('"Alle" widens the view and the Bilanz with it (§10.4)', async () => {
+  test('anstehend holds today and later; vergangen holds the rest, newest first', async () => {
     renderPage()
-    await screen.findByText('1 S · 1 U · 0 N')
+    await screen.findByText('vs. Radiance')
+
+    expect(await screen.findByText('Anstehend')).toBeDefined()
+    expect(await screen.findByText('Vergangen')).toBeDefined()
+
+    // Radiance (upcoming) + the two past rows inside the window; Dritter is outside it
+    expect(screen.getAllByRole('button', { name: 'Ansehen' })).toHaveLength(3)
+    expect(screen.queryByText('Dritter')).toBeNull()
+  })
+
+  test('the Bilanz is one card per type, matches and games as different numbers (§10.1, §10.2)', async () => {
+    renderPage()
+    await screen.findByText('vs. Radiance')
+
+    // one type here, so one card: 1 win + 1 draw from the window, 3:1 games, 75 %
+    expect(await screen.findByText('1 S · 1 U · 0 N')).toBeDefined()
+    expect(await screen.findByText('Games 3 : 1 · 75 % · 1 offen')).toBeDefined()
+    // the row outside the window is not counted…
+    expect(screen.queryByText('1 S · 1 U · 1 N')).toBeNull()
+  })
+
+  test('"Alle" widens the cards and the lists (§10.4)', async () => {
+    renderPage()
+    await screen.findByText('Games 3 : 1 · 75 % · 1 offen')
 
     fireEvent.click(screen.getByText('Alle'))
 
+    // the upcoming, unplayed matchday joins the window: 1 S · 1 U · 1 N and one open (§10.2)
     expect(await screen.findByText('1 S · 1 U · 1 N')).toBeDefined()
-    expect(await screen.findByText('3 : 3')).toBeDefined()
-    expect(await screen.findByText('50 %')).toBeDefined()
-    expect(await screen.findByText('0:2')).toBeDefined()
+    expect(await screen.findByText('Games 3 : 3 · 50 % · 1 offen')).toBeDefined()
   })
 
-  test('an empty archive says so instead of rendering a blank table', async () => {
-    apiState.matchdayList = { data: { today, matchdays: [] }, error: null, status: 200 }
+  test('"Ansehen" switches the detail without leaving the page (§14)', async () => {
     renderPage()
-    expect(await screen.findByText('Noch kein Matchday in diesem Zeitraum.')).toBeDefined()
+    await screen.findByText('vs. Radiance')
+
+    // click the button in the row that names the matchday, not the nth button on the page
+    const rowOf = (opponent: string) =>
+      screen.getByText(opponent).closest('tr') as HTMLTableRowElement
+    fireEvent.click(within(rowOf('Zweiter')).getByRole('button', { name: 'Ansehen' }))
+
+    await waitFor(() => expect(apiState.sentMatchdayId).toBe('m2'))
   })
 
   test('a failed read shows the API’s sentence', async () => {
@@ -133,24 +200,26 @@ describe('what the page shows', () => {
   })
 })
 
-describe('the create form (§1.1, §7, §12)', () => {
-  test('sends the wall clock, not an instant, and a null label for a non-"other" type', async () => {
+describe('creating a matchday (§1.1, §12)', () => {
+  test('"+ Match" opens the form, which sends the wall clock and a null label', async () => {
     renderPage()
-    await screen.findByText('Neuer Matchday')
+    await screen.findByText('Anstehend')
 
-    fireEvent.change(screen.getByLabelText('Gegner'), { target: { value: '  Anes  ' } })
-    // the submit is disabled until the draft is valid, so wait for React to apply the change
+    // the form is not on the page until it is asked for
+    expect(screen.queryByLabelText('Gegner')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
+    fireEvent.change(await screen.findByLabelText('Gegner'), { target: { value: '  Anes  ' } })
+
     const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
     await waitFor(() => expect(submit.disabled).toBe(false))
     fireEvent.click(submit)
 
-    // the mutation runs a tick later than the click
     await waitFor(() => expect(apiState.sentMatchdayCreate).toBeDefined())
     expect(apiState.sentMatchdayCreate).toEqual({
       opponentName: 'Anes',
       type: 'scrim',
       typeLabel: null,
-      // the team's today from the response, at 19:00 — no timezone math in the browser
       playDate: today,
       startMinute: 1140,
       bestOf: 3,
@@ -159,9 +228,10 @@ describe('the create form (§1.1, §7, §12)', () => {
 
   test('a blank opponent blocks the submit instead of sending it', async () => {
     renderPage()
-    await screen.findByText('Neuer Matchday')
+    await screen.findByText('Anstehend')
+    fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
 
-    const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
+    const submit = (await screen.findByRole('button', { name: 'Anlegen' })) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
     expect(screen.getByText(/Ein Gegner wird gebraucht/)).toBeDefined()
   })

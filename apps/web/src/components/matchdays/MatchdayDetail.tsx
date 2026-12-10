@@ -1,7 +1,13 @@
-import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useMatchday, useMe, useRecordGame } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
-import { outcomeBadge, scoreText, typeLabel } from '../../lib/matchdays/archive.ts'
+import {
+  formatDayLabel,
+  outcomeBadge,
+  rolesAssigned,
+  scoreText,
+  typeLabel,
+} from '../../lib/matchdays/archive.ts'
 import { gamePatch } from '../../lib/matchdays/game-row.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
 import { GamesTable } from './GamesTable.tsx'
@@ -32,20 +38,44 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
 
   return (
     <Stack gap="lg">
-      <Stack gap={2}>
-        <Group justify="space-between" align="baseline" wrap="wrap">
-          <Title order={2}>{matchday.opponentName ?? 'Gegner unbekannt'}</Title>
-          <Group gap="xs">
-            <Text ff="monospace">{scoreText(matchday.score)}</Text>
-            <Badge color={badge.color} variant="light">
-              {badge.label}
-            </Badge>
-          </Group>
+      <Stack gap={4}>
+        <Group gap="xs" align="center" wrap="wrap">
+          <Badge variant="light">{typeLabel(matchday.type, matchday.typeLabel)}</Badge>
+          <Title order={3}>vs. {matchday.opponentName ?? 'Gegner unbekannt'}</Title>
+          <Text ff="monospace" fw={700} size="lg">
+            {scoreText(matchday.score)}
+          </Text>
+          <Badge color={badge.color} variant="light">
+            {badge.label}
+          </Badge>
         </Group>
+
+        {/* the sheet's meta line: when, how long, and what state the row is in */}
         <Text size="sm" c="dimmed">
-          {typeLabel(matchday.type, matchday.typeLabel)} · Bo{matchday.bestOf} · {matchday.playDate}{' '}
-          · {formatMinute(matchday.startMinute)} ·{' '}
+          {formatDayLabel(matchday.playDate)} · {formatMinute(matchday.startMinute)} Uhr ·{' '}
+          {matchday.bestOf} Game(s) ·{' '}
           {matchday.status === 'archived' ? 'archiviert' : matchday.status}
+        </Text>
+
+        {/*
+         * The pasted string, verbatim (§5.1) — never a re-built URL. It is the team's most-used link,
+         * so it is one click from the header rather than buried in an edit form.
+         */}
+        {matchday.multisearchUrl ? (
+          <Anchor
+            href={matchday.multisearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="sm"
+          >
+            OP.gg Multisearch öffnen →
+          </Anchor>
+        ) : null}
+
+        <Text size="xs" c={rolesAssigned(matchday.enemyPlayers) ? 'teal' : 'orange'}>
+          {rolesAssigned(matchday.enemyPlayers)
+            ? '✓ Alle Accounts einer Rolle zugeordnet'
+            : 'Noch nicht alle Accounts haben eine Rolle'}
         </Text>
       </Stack>
 

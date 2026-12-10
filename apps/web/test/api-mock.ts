@@ -41,6 +41,8 @@ export const apiState: {
   matchdayCreate: Result
   /** GET /api/teams/:slug/matchdays/:matchId */
   matchdayDetail: Result
+  /** which matchday the detail read last asked for, so "Ansehen" is observable */
+  sentMatchdayId: string | undefined
   /** PATCH /api/teams/:slug/matchdays/:matchId/games/:gameId */
   gameSave: Result
   /** the body handed to the game write, for assertions */
@@ -167,6 +169,7 @@ export const apiState: {
   matchdayList: { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 },
   matchdayCreate: { data: { matchdayId: 'md-new' }, error: null, status: 200 },
   matchdayDetail: { data: null, error: null, status: 200 },
+  sentMatchdayId: undefined,
   gameSave: { data: { game: {} }, error: null, status: 200 },
   sentGamePatch: undefined,
   enemyImport: { data: { added: 1, kept: 0, ignored: 0, warnings: [] }, error: null, status: 200 },
@@ -255,6 +258,7 @@ export function resetApiState() {
   apiState.matchdayList = { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 }
   apiState.matchdayCreate = { data: { matchdayId: 'md-new' }, error: null, status: 200 }
   apiState.matchdayDetail = { data: null, error: null, status: 200 }
+  apiState.sentMatchdayId = undefined
   apiState.gameSave = { data: { game: {} }, error: null, status: 200 }
   apiState.sentGamePatch = undefined
   apiState.enemyImport = {
@@ -428,7 +432,10 @@ export function installApiMock() {
           // callable for :matchId, verbs on the collection — same shape as roster and planner
           matchdays: Object.assign(
             (params: { matchId: string }) => ({
-              get: () => Promise.resolve(apiState.matchdayDetail),
+              get: () => {
+                apiState.sentMatchdayId = params.matchId
+                return Promise.resolve(apiState.matchdayDetail)
+              },
               patch: (body: unknown) => {
                 apiState.sentMatchdayPatch = { matchId: params.matchId, body }
                 return Promise.resolve(apiState.matchdayPatch)

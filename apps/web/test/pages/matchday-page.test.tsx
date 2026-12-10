@@ -109,13 +109,27 @@ beforeEach(() => {
 })
 
 describe('what the page shows', () => {
-  test('the opponent, the derived score, the type and the series length', async () => {
+  test('the header names the opponent, the type, the score and the series', async () => {
     renderPage()
 
-    expect(await screen.findByText('Anes')).toBeDefined()
+    // the sheet's header: type pill, "vs. X", derived score, outcome, and the meta line (§13)
+    expect(await screen.findByText('vs. Anes')).toBeDefined()
     expect(await screen.findByText('2:0')).toBeDefined()
     expect(await screen.findByText('Sieg')).toBeDefined()
-    expect(await screen.findByText(/Scrim · Bo2/)).toBeDefined()
+    expect(await screen.findByText('Scrim')).toBeDefined()
+    expect(await screen.findByText(/2 Game\(s\) · played/)).toBeDefined()
+  })
+
+  test('the stored multisearch URL is one click away, verbatim (§5.1)', async () => {
+    apiState.matchdayDetail = {
+      data: matchday({ multisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b' }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+
+    const link = (await screen.findByText('OP.gg Multisearch öffnen →')) as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('https://op.gg/de/lol/multisearch/euw2?summoners=a%23b')
   })
 
   test('the enemy roster in §6 order, and a coach with no account is legal (§6.1)', async () => {
