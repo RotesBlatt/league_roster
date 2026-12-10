@@ -2,7 +2,7 @@ import type { MultisearchAccount } from '@lol/shared'
 import { ENEMY_KINDS, type EnemyKind, ROLES, type Role } from '@lol/shared'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { enemyPlayers, matchdays } from '../db/schema.ts'
+import { enemyPlayers, matchdays, opponents } from '../db/schema.ts'
 
 /**
  * The multisearch import and the enemy roster (matchdays.md §5, §6).
@@ -99,7 +99,7 @@ export async function importEnemyPlayers(
   const { teamId, matchdayId, accounts, multisearchUrl } = input
 
   const [matchday] = await db
-    .select({ id: matchdays.id })
+    .select({ id: matchdays.id, opponentId: matchdays.opponentId })
     .from(matchdays)
     .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
   if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
@@ -143,6 +143,18 @@ export async function importEnemyPlayers(
       ...(multisearchUrl !== undefined && multisearchUrl !== null ? { multisearchUrl } : {}),
     })
     .where(eq(matchdays.id, matchday.id))
+
+  /**
+   * The link also lives on the **opponent** (§9, §5.1): it is knowledge about their team, so the next
+   * scrim against them starts with it instead of a second paste — which is what lets the UI collapse
+   * the paste box into this link. A plain `Name#TAG` import carries no URL and leaves it alone.
+   */
+  if (multisearchUrl !== undefined && multisearchUrl !== null) {
+    await db
+      .update(opponents)
+      .set({ multisearchUrl })
+      .where(and(eq(opponents.id, matchday.opponentId), eq(opponents.teamId, teamId)))
+  }
 
   return { ok: true, added: diff.add.length, kept: diff.keep.length, ignored: diff.ignore.length }
 }

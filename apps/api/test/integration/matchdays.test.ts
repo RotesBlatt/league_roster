@@ -784,6 +784,48 @@ describe('POST /api/teams/:slug/matchdays/:matchId/enemy-players/import', () => 
     expect(row?.multisearchUrl).toBe(MULTISEARCH_URL)
   })
 
+  /**
+   * The link is knowledge about the **opponent**, not about one evening (§9, §5.1): paste it once and
+   * the next scrim against them already has it, which is what lets the UI collapse the paste box.
+   */
+  test('the pasted URL is stored on the opponent, so the next matchday against them has it', async () => {
+    const first = await seed()
+    await importInto(first, { multisearchUrl: MULTISEARCH_URL })
+
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, first))
+    const [opponent] = await ctx.db
+      .select()
+      .from(opponents)
+      .where(eq(opponents.id, row!.opponentId))
+    expect(opponent?.multisearchUrl).toBe(MULTISEARCH_URL)
+
+    // a brand-new matchday against the same opponent carries the link in its read
+    const second = await post(
+      body({ opponentName: opponent!.name, playDate: '2027-03-01', bestOf: 1 }),
+    )
+    const { matchdayId } = (await second.json()) as { matchdayId: string }
+    const payload = (await (
+      await call(`/api/teams/${slugA}/matchdays/${matchdayId}`, {
+        method: 'GET',
+        cookie: memberCookie,
+      })
+    ).json()) as { matchday: { opponentMultisearchUrl: string | null } }
+    expect(payload.matchday.opponentMultisearchUrl).toBe(MULTISEARCH_URL)
+  })
+
+  test('importing a plain list leaves the opponent’s stored link alone', async () => {
+    const id = await seed()
+    await importInto(id, { multisearchUrl: MULTISEARCH_URL })
+    await importInto(id, { accounts: 'Someone Else#1234' })
+
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, id))
+    const [opponent] = await ctx.db
+      .select()
+      .from(opponents)
+      .where(eq(opponents.id, row!.opponentId))
+    expect(opponent?.multisearchUrl).toBe(MULTISEARCH_URL)
+  })
+
   test('a short list comes back with its warning (§5.2)', async () => {
     const id = await seed()
     const res = await importInto(id, {

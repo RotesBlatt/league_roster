@@ -1068,6 +1068,12 @@ export const opponents = pgTable(
       .references(() => teams.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     note: text('note'),
+    /**
+     * The opponent's op.gg multisearch link, stored **verbatim** (§5.1). It lives with the opponent,
+     * not with one matchday, because it is knowledge about the *team*: pasting it once means the next
+     * scrim against them has it already, and the import box collapses to this link (§9).
+     */
+    multisearchUrl: text('multisearchUrl'),
     createdAt: createdAt.notNull(),
   },
   (table) => [

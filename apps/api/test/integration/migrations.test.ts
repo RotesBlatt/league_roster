@@ -309,11 +309,17 @@ describe('0029 merges opponents that differed only by whitespace', () => {
         createdAt: now,
       })
 
-      await ctx.db.insert(opponents).values([
-        { id: keeperId, teamId, name: ' Anes ', createdAt: new Date(now.getTime() - 2000) },
-        { id: loserId, teamId, name: 'anes', createdAt: new Date(now.getTime() - 1000) },
-        { id: otherId, teamId, name: 'Zzz', createdAt: now },
-      ])
+      /*
+       * Raw SQL, naming only the columns that exist **at 0029**. Drizzle inserts every column of the
+       * current schema, so a column added later (0030's `multisearchUrl`) would be sent to a table that
+       * does not have it yet — the seeder must speak the schema of the migration under test, not today's.
+       */
+      await ctx.db.execute(sql`
+        insert into "opponent" ("id", "teamId", "name", "createdAt") values
+          (${keeperId}, ${teamId}, ${' Anes '}, ${new Date(now.getTime() - 2000).toISOString()}),
+          (${loserId}, ${teamId}, ${'anes'}, ${new Date(now.getTime() - 1000).toISOString()}),
+          (${otherId}, ${teamId}, ${'Zzz'}, ${now.toISOString()})
+      `)
 
       const fixture = (id: string, opponentId: string) => ({
         id,

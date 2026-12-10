@@ -146,7 +146,11 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
 
           const [opponent, games, enemy, platform] = await Promise.all([
             db
-              .select({ name: opponents.name, note: opponents.note })
+              .select({
+                name: opponents.name,
+                note: opponents.note,
+                multisearchUrl: opponents.multisearchUrl,
+              })
               .from(opponents)
               .where(eq(opponents.id, matchday.opponentId))
               .then((rows) => rows[0]),
@@ -166,6 +170,8 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
               opponentName: opponent?.name ?? null,
               /** the accumulating scouting knowledge (§9) — lives with the opponent, not the day */
               opponentNote: opponent?.note ?? null,
+              /** §9: the opponent's link outlives one matchday, so the import box can collapse */
+              opponentMultisearchUrl: opponent?.multisearchUrl ?? null,
               platform,
               score: deriveScore(games),
               outcome: deriveOutcome(matchday, games),
