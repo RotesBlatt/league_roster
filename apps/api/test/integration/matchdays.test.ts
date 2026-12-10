@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { enemyPlayers, matchdays, matchGames, opponents, teams } from '../../src/db/schema.ts'
+import {
+  enemyPlayers,
+  matchdays,
+  matchGames,
+  opponents,
+  riotAccounts,
+  teams,
+} from '../../src/db/schema.ts'
 import { upsertOpponent } from '../../src/lib/matchday-write.ts'
 import { uniqueViolation } from '../../src/lib/pg-errors.ts'
 import {
@@ -284,6 +291,40 @@ describe('GET /api/teams/:slug/matchdays/:matchId', () => {
     // scheduled, nothing recorded: incomplete is not a bug state (§4)
     expect(payload.matchday.score).toEqual({ wins: 0, losses: 0, played: 0 })
     expect(payload.matchday.outcome).toBe('incomplete')
+  })
+
+  /**
+   * The region the enemy's op.gg/deeplol links need (§8.1), derived from the team's **own accounts**:
+   * a scrim opponent plays on our server, and nobody types a region per matchday. No accounts at all
+   * falls back to the default rather than to a broken link.
+   */
+  test('the detail carries the team’s platform, read from its players’ accounts (§5.2, §8.1)', async () => {
+    const captainId = await createUser(ctx, { name: `Captain ${crypto.randomUUID()}` })
+    await addMembership(ctx, { teamId: teamAId, userId: captainId, role: 'captain' })
+    await ctx.db.insert(riotAccounts).values([
+      {
+        id: crypto.randomUUID(),
+        userId: memberA,
+        gameName: 'MemberMain',
+        tagLine: 'EUW',
+        platform: 'na1',
+        puuid: crypto.randomUUID(),
+        createdAt: new Date(),
+      },
+      {
+        id: crypto.randomUUID(),
+        userId: captainId,
+        gameName: 'CaptainMain',
+        tagLine: 'EUW',
+        platform: 'na1',
+        puuid: crypto.randomUUID(),
+        createdAt: new Date(),
+      },
+    ])
+
+    const id = await created({ opponentName: 'Platformed' })
+    const payload = (await (await detail(id)).json()) as { matchday: { platform: string } }
+    expect(payload.matchday.platform).toBe('na1')
   })
 
   test('the derived score follows the recorded games (§4)', async () => {

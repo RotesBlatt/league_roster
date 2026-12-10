@@ -24,6 +24,7 @@ import {
   validateMatchdayPatch,
 } from '../lib/matchday-write.ts'
 import type { TeamScope } from '../lib/team-db.ts'
+import { teamPlatform } from '../lib/team-platform.ts'
 import { todayInZone } from '../planner/week.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
 
@@ -143,7 +144,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
           )
           if (!matchday) return status(404, { message: 'No such matchday.' })
 
-          const [opponent, games, enemy] = await Promise.all([
+          const [opponent, games, enemy, platform] = await Promise.all([
             db
               .select({ name: opponents.name, note: opponents.note })
               .from(opponents)
@@ -155,6 +156,8 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
               .where(eq(matchGames.matchId, matchday.id))
               .orderBy(asc(matchGames.idx)),
             db.select().from(enemyPlayers).where(eq(enemyPlayers.matchId, matchday.id)),
+            /** §8.1: the region the per-player op.gg/deeplol links need, from our own accounts */
+            teamPlatform(db, team.id),
           ])
 
           return {
@@ -163,6 +166,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
               opponentName: opponent?.name ?? null,
               /** the accumulating scouting knowledge (§9) — lives with the opponent, not the day */
               opponentNote: opponent?.note ?? null,
+              platform,
               score: deriveScore(games),
               outcome: deriveOutcome(matchday, games),
               games,
