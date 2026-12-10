@@ -55,6 +55,7 @@ const matchday = (overrides: Record<string, unknown> = {}) => ({
     bestOf: 2,
     status: 'played',
     createdBy: 'me',
+    platform: 'euw1',
     draftUrl: null,
     multisearchUrl: null,
     note: 'sub toplaner, no comms',
@@ -260,12 +261,37 @@ describe('the scouting panel (§5, §6)', () => {
     expect(apiState.sentEnemyImport).toBeUndefined()
   })
 
+  test('every enemy account links to op.gg and deeplol on the team’s platform (§8.1)', async () => {
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    const opgg = screen.getByRole('link', { name: 'OP.gg' }) as HTMLAnchorElement
+    const deeplol = screen.getByRole('link', { name: 'DeepLoL' }) as HTMLAnchorElement
+    expect(opgg.getAttribute('href')).toBe('https://op.gg/lol/summoners/euw/Chimmi%20Changa-POA')
+    expect(deeplol.getAttribute('href')).toBe(
+      'https://www.deeplol.gg/summoner/euw/Chimmi%20Changa-POA',
+    )
+    // both open a new tab and leak no referrer
+    expect(opgg.getAttribute('target')).toBe('_blank')
+    expect(opgg.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
+  test('a coach with no account renders no profile link — not a dead one (§6.1)', async () => {
+    renderPage()
+    // wait on the player row, not on "Coach": that word is also an option in the `Art` select
+    await screen.findByText('Chimmi Changa#POA')
+
+    // one player row, one coach row: exactly one pair of links
+    expect(screen.getAllByRole('link', { name: 'OP.gg' })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'DeepLoL' })).toHaveLength(1)
+  })
+
   test('assigning a role sends only the role (§6)', async () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
     // the first player is TOP; give them JGL
-    fireEvent.click(screen.getAllByRole('radio', { name: 'JGL' })[0]!)
+    fireEvent.change(screen.getAllByLabelText('Rolle')[0]!, { target: { value: 'JGL' } })
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     expect(apiState.sentEnemyPatch).toEqual({
@@ -279,7 +305,7 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Coach' })[0]!)
+    fireEvent.change(screen.getAllByLabelText('Art')[0]!, { target: { value: 'coach' } })
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     // the database CHECK would refuse a coach with a role, so both fields travel together

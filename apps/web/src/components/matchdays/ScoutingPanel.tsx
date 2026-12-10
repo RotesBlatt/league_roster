@@ -1,30 +1,9 @@
-import { ROLES, type Role } from '@lol/shared'
-import {
-  Alert,
-  Badge,
-  Button,
-  Checkbox,
-  Group,
-  Paper,
-  SegmentedControl,
-  Stack,
-  Table,
-  Text,
-  Textarea,
-} from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import { useImportEnemyPlayers, useUpdateEnemyPlayer } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
-import { applyEnemyChange, parseImportInput } from '../../lib/matchdays/scouting.ts'
-
-interface EnemyPlayerRow {
-  id: string
-  position: Role | null
-  kind: 'player' | 'sub' | 'coach'
-  gameName: string | null
-  tagLine: string | null
-  ignored: boolean
-}
+import { parseImportInput } from '../../lib/matchdays/scouting.ts'
+import { type EnemyPlayerRow, EnemyTable } from './EnemyTable.tsx'
 
 /**
  * The enemy side of a matchday (matchdays.md §5, §6): paste one link, then assign the five roles.
@@ -41,11 +20,14 @@ export function ScoutingPanel({
   slug,
   matchId,
   players,
+  platform,
   opponentNote,
 }: {
   slug: string
   matchId: string
   players: EnemyPlayerRow[]
+  /** the team's region, for the per-player op.gg/deeplol links (§8.1) */
+  platform: string
   opponentNote: string | null
 }) {
   const importPlayers = useImportEnemyPlayers(slug, matchId)
@@ -62,16 +44,6 @@ export function ScoutingPanel({
   const submit = () => {
     const body = /^https?:\/\//i.test(trimmed) ? { multisearchUrl: trimmed } : { accounts: trimmed }
     importPlayers.mutate(body, { onSuccess: () => setText('') })
-  }
-
-  const change = (player: EnemyPlayerRow, patch: Parameters<typeof applyEnemyChange>[1]) => {
-    const { patch: minimal } = applyEnemyChange(
-      { position: player.position, kind: player.kind, ignored: player.ignored },
-      patch,
-    )
-    // an empty patch is a no-op tap: no request
-    if (Object.keys(minimal).length === 0) return
-    updateEnemy.mutate({ playerId: player.id, body: minimal })
   }
 
   return (
@@ -148,57 +120,11 @@ export function ScoutingPanel({
             Noch keine Spieler erfasst.
           </Text>
         ) : (
-          <Table>
-            <Table.Tbody>
-              {players.map((player) => (
-                <Table.Tr key={player.id} style={player.ignored ? { opacity: 0.5 } : undefined}>
-                  <Table.Td>
-                    <Stack gap={4}>
-                      <Text size="sm">
-                        {player.gameName === null
-                          ? 'Coach'
-                          : `${player.gameName}#${player.tagLine}`}
-                      </Text>
-                      <SegmentedControl
-                        size="xs"
-                        fullWidth
-                        value={player.position ?? 'none'}
-                        onChange={(value) =>
-                          change(player, { position: value === 'none' ? null : (value as Role) })
-                        }
-                        data={[
-                          { value: 'none', label: '–' },
-                          ...ROLES.map((role) => ({ value: role, label: role })),
-                        ]}
-                      />
-                      <Group gap={8} wrap="wrap">
-                        <SegmentedControl
-                          size="xs"
-                          value={player.kind}
-                          onChange={(value) =>
-                            change(player, { kind: value as 'player' | 'sub' | 'coach' })
-                          }
-                          data={[
-                            { value: 'player', label: 'Spieler' },
-                            { value: 'sub', label: 'Sub' },
-                            { value: 'coach', label: 'Coach' },
-                          ]}
-                        />
-                        <Checkbox
-                          size="xs"
-                          label="ausblenden"
-                          checked={player.ignored}
-                          onChange={(event) =>
-                            change(player, { ignored: event.currentTarget.checked })
-                          }
-                        />
-                      </Group>
-                    </Stack>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+          <EnemyTable
+            players={players}
+            platform={platform}
+            onChange={(playerId, patch) => updateEnemy.mutate({ playerId, body: patch })}
+          />
         )}
 
         {opponentNote ? (

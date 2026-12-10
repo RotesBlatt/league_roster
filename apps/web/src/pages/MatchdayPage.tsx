@@ -62,6 +62,7 @@ export function MatchdayPage() {
             slug={slug}
             matchId={matchId}
             players={matchday.enemyPlayers}
+            platform={matchday.platform}
             opponentNote={matchday.opponentNote}
           />
         </Grid.Col>
