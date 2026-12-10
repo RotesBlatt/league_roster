@@ -7,7 +7,7 @@ import {
   parseMultisearch,
   sortEnemyPlayers,
 } from '@lol/shared'
-import { asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
 import { enemyPlayers, matchdays, matchGames, opponents } from '../db/schema.ts'
@@ -16,6 +16,7 @@ import {
   addGame,
   createMatchday,
   deleteMatchday,
+  parseMatchdayListQuery,
   recordGame,
   updateMatchday,
   validateGamePatch,
@@ -62,8 +63,22 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
       .use(authPlugin)
       .get(
         '/',
-        async ({ team }) => {
-          const rows = await scope(team).selectFrom(matchdays, undefined, {
+        async ({ team, query, status }) => {
+          /**
+           * The archive view (§10.4, §14). Unfiltered when no filter is given: the SPA owns the
+           * "last 90 days" default, because that is a view decision and it belongs in the URL.
+           */
+          const parsed = parseMatchdayListQuery(query)
+          if (!parsed.ok) return status(parsed.status, { message: parsed.message })
+          const filter = and(
+            parsed.value.type === undefined ? undefined : eq(matchdays.type, parsed.value.type),
+            parsed.value.from === undefined
+              ? undefined
+              : gte(matchdays.playDate, parsed.value.from),
+            parsed.value.to === undefined ? undefined : lte(matchdays.playDate, parsed.value.to),
+          )
+
+          const rows = await scope(team).selectFrom(matchdays, filter, {
             orderBy: [desc(matchdays.playDate), desc(matchdays.startMinute)],
           })
           if (rows.length === 0) return { matchdays: [] }

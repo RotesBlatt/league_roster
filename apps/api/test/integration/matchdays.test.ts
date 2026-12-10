@@ -910,3 +910,64 @@ describe('PATCH /api/teams/:slug/matchdays/:matchId/enemy-players/:playerId', ()
     expect(payload.matchday.enemyPlayers.map((p) => p.position)).toEqual(['TOP', 'SUP'])
   })
 })
+
+/**
+ * The archive view's filters (§10.4, §14): `?type=&from=&to=`.
+ *
+ * The route is *unfiltered by default* on purpose. "Last 90 days" is a view decision, and a default
+ * invented here would also be applied to the head-to-head query later. The SPA computes its window
+ * from the team's clock (§7) and puts it in the URL, where it is visible and shareable.
+ */
+describe('GET /api/teams/:slug/matchdays?type=&from=&to=', () => {
+  const listWith = (query: string, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays${query}`, { method: 'GET', cookie })
+
+  const ids = async (query: string): Promise<string[]> => {
+    const res = await listWith(query)
+    const payload = (await res.json()) as { matchdays: { id: string }[] }
+    return payload.matchdays.map((row) => row.id)
+  }
+
+  beforeAll(async () => {
+    // a window of its own, so nothing created by the other blocks can leak into these assertions
+    await post(body({ opponentName: 'Filter Scrim', playDate: '2027-02-10', type: 'scrim' }))
+    await post(
+      body({
+        opponentName: 'Filter League',
+        playDate: '2027-02-20',
+        type: 'prime_league',
+        bestOf: 1,
+      }),
+    )
+  })
+
+  test('from/to are inclusive bounds on playDate', async () => {
+    const within = await ids('?from=2027-02-01&to=2027-02-15')
+    const all = await ids('')
+    const scrim = await ctx.db.select().from(matchdays).where(eq(matchdays.playDate, '2027-02-10'))
+
+    expect(within).toEqual([scrim[0]!.id])
+    expect(all.length).toBeGreaterThan(within.length)
+  })
+
+  test('type narrows the archive to one competition (§10.2)', async () => {
+    const rows = await ids('?type=prime_league')
+    const leagues = await ctx.db.select().from(matchdays).where(eq(matchdays.type, 'prime_league'))
+    expect(rows.sort()).toEqual(leagues.map((row) => row.id).sort())
+    expect(rows.length).toBeGreaterThan(0)
+  })
+
+  test('the two filters compose', async () => {
+    const rows = await ids('?type=prime_league&from=2027-02-01&to=2027-02-28')
+    expect(rows).toHaveLength(1)
+    const [row] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, rows[0]!))
+    expect(row?.type).toBe('prime_league')
+    expect(row?.playDate).toBe('2027-02-20')
+  })
+
+  test('400 for a date that is not a date, and for an unknown type', async () => {
+    expect((await listWith('?from=yesterday')).status).toBe(400)
+    expect((await listWith('?to=2027-13-01')).status).toBe(400)
+    expect((await listWith('?type=couch_coop')).status).toBe(400)
+  })
+})

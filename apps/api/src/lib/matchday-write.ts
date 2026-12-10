@@ -642,3 +642,53 @@ export async function deleteMatchday(
   await db.delete(matchdays).where(eq(matchdays.id, row.id))
   return { ok: true }
 }
+
+// ---------------------------------------------------------------------------------------------
+// The archive view's filters (§10.4, §14)
+// ---------------------------------------------------------------------------------------------
+
+export interface MatchdayListQuery {
+  type?: MatchdayType
+  from?: string
+  to?: string
+}
+
+type ValidatedListQuery =
+  | { ok: true; value: MatchdayListQuery }
+  | { ok: false; status: 400; message: string }
+
+/** A real calendar date, not just the shape: `2027-13-01` matches the pattern and is not a day. */
+function isCalendarDate(value: string): boolean {
+  if (!DATE_PATTERN.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
+/**
+ * `?type=&from=&to=` (§14). No default window here: "last 90 days" is a *view* decision, and one
+ * invented in the API would also be applied to the head-to-head query. The SPA computes its window
+ * from the team's clock (§7) and puts it in the URL, where it is visible and shareable.
+ */
+export function parseMatchdayListQuery(query: unknown): ValidatedListQuery {
+  const q = (query ?? {}) as Record<string, unknown>
+  const problems: string[] = []
+  const value: MatchdayListQuery = {}
+
+  if (q['type'] !== undefined) {
+    const type = q['type']
+    if (!MATCHDAY_TYPES.includes(type as MatchdayType)) {
+      problems.push(`type must be one of ${MATCHDAY_TYPES.join(', ')}.`)
+    } else value.type = type as MatchdayType
+  }
+
+  for (const key of ['from', 'to'] as const) {
+    const raw = q[key]
+    if (raw === undefined) continue
+    if (typeof raw !== 'string' || !isCalendarDate(raw)) {
+      problems.push(`${key} must be a date, YYYY-MM-DD.`)
+    } else value[key] = raw
+  }
+
+  if (problems.length > 0) return { ok: false, status: 400, message: problems.join(' ') }
+  return { ok: true, value }
+}
