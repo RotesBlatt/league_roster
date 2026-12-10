@@ -1,6 +1,7 @@
 import type { Me, ProfileDto } from '@lol/api/schema-types'
 import type { PoolLists, Role } from '@lol/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { MatchdayBody } from '../lib/matchdays/matchday-form.ts'
 import type { TournamentBody } from '../lib/matches/tournament-form.ts'
 import type { DayIntervals } from '../lib/planner/availability-grid.ts'
 import type { AccountBody, ProfileBody } from '../lib/profile/profile-form.ts'
@@ -562,6 +563,50 @@ export function useDeleteTournamentCode(slug: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [...TOURNAMENTS_KEY, slug] })
       void queryClient.invalidateQueries({ queryKey: [...STATS_KEY, slug] })
+    },
+  })
+}
+
+export const MATCHDAYS_KEY = ['matchdays'] as const
+
+/** What the list needs from a filter: nothing for the default view (§10.4). */
+export interface MatchdayFilter {
+  from?: string
+  to?: string
+  type?: string
+}
+
+/**
+ * `GET /api/teams/:slug/matchdays` — the fixture record, newest first, with each row's derived
+ * score and outcome plus **the team's today** (§4, §7).
+ *
+ * Unfiltered by default: the page needs `today` before it can name a window, and the API's
+ * `from`/`to` are for an explicit range someone shares, not for a default this client can build.
+ */
+export function useMatchdays(slug: string, filter: MatchdayFilter = {}) {
+  return useQuery({
+    queryKey: [
+      ...MATCHDAYS_KEY,
+      slug,
+      filter.type ?? 'all',
+      filter.from ?? 'all',
+      filter.to ?? 'all',
+    ],
+    queryFn: () => unwrap(api.teams({ slug }).matchdays.get({ query: filter as never })),
+    enabled: slug.length > 0,
+  })
+}
+
+/**
+ * `POST /api/teams/:slug/matchdays` — **any member** creates (§12): the fixture is team work, not an
+ * admin task. Invalidates the whole list for this team, because a new row belongs in every window.
+ */
+export function useCreateMatchday(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: MatchdayBody) => unwrap(api.teams({ slug }).matchdays.post(body as never)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
     },
   })
 }

@@ -5,6 +5,7 @@ import { RequireMember } from './components/RequireMember.tsx'
 import { AdminPage } from './pages/AdminPage.tsx'
 import { JoinPage } from './pages/JoinPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { MatchesPage } from './pages/MatchesPage.tsx'
 import { NewTeamPage } from './pages/NewTeamPage.tsx'
 import { PlayerStatsPage } from './pages/PlayerStatsPage.tsx'
 import { PoolsPage } from './pages/PoolsPage.tsx'
@@ -40,6 +41,7 @@ export function App() {
           <Route path="/t/:slug/roster" element={<RosterPage />} />
           <Route path="/t/:slug/planner" element={<WeekPlannerPage />} />
           <Route path="/t/:slug/pools" element={<PoolsPage />} />
+          <Route path="/t/:slug/matches" element={<MatchesPage />} />
           <Route path="/t/:slug/stats" element={<StatsPage />} />
           <Route path="/t/:slug/stats/:userId" element={<PlayerStatsPage />} />
           <Route path="/t/:slug/admin" element={<AdminPage />} />

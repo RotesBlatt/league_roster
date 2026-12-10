@@ -35,6 +35,14 @@ export const apiState: {
   matchNote: Result
   /** GET /api/teams/:slug/matches */
   matchGames: Result
+  /** GET /api/teams/:slug/matchdays — the fixture list, with the team's today */
+  matchdayList: Result
+  /** POST /api/teams/:slug/matchdays */
+  matchdayCreate: Result
+  /** the body handed to POST /api/teams/:slug/matchdays, for assertions */
+  sentMatchdayCreate: unknown
+  /** the query handed to GET /api/teams/:slug/matchdays, for assertions */
+  sentMatchdayQuery: unknown
   /** GET /api/teams/:slug/roster */
   rosterList: Result
   /** POST /api/teams/:slug/roster */
@@ -136,6 +144,10 @@ export const apiState: {
     error: null,
     status: 200,
   },
+  matchdayList: { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 },
+  matchdayCreate: { data: { matchdayId: 'md-new' }, error: null, status: 200 },
+  sentMatchdayCreate: undefined,
+  sentMatchdayQuery: undefined,
   rosterAdd: { data: { ok: true }, error: null, status: 200 },
   rosterUpdate: { data: { ok: true }, error: null, status: 200 },
   rosterRemove: { data: { ok: true }, error: null, status: 200 },
@@ -209,6 +221,10 @@ export function resetApiState() {
     error: null,
     status: 200,
   }
+  apiState.matchdayList = { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 }
+  apiState.matchdayCreate = { data: { matchdayId: 'md-new' }, error: null, status: 200 }
+  apiState.sentMatchdayCreate = undefined
+  apiState.sentMatchdayQuery = undefined
   apiState.rosterAdd = { data: { ok: true }, error: null, status: 200 }
   apiState.rosterUpdate = { data: { ok: true }, error: null, status: 200 }
   apiState.rosterRemove = { data: { ok: true }, error: null, status: 200 }
@@ -363,6 +379,17 @@ export function installApiMock() {
               get: () => Promise.resolve(apiState.matchGames),
             },
           ),
+          // verbs on the collection for now: the detail route (`:matchId`) lands with its page
+          matchdays: {
+            get: (options?: { query?: unknown }) => {
+              apiState.sentMatchdayQuery = options?.query
+              return Promise.resolve(apiState.matchdayList)
+            },
+            post: (body: unknown) => {
+              apiState.sentMatchdayCreate = body
+              return Promise.resolve(apiState.matchdayCreate)
+            },
+          },
           pools: {
             get: () => {
               apiState.calls.poolsGet += 1
