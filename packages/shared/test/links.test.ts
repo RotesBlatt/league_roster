@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { buildEnemyProfileLinks, opggRegion, withTimestamp } from '../src/links.ts'
+import {
+  buildEnemyProfileLinks,
+  buildMultisearchUrl,
+  opggRegion,
+  withTimestamp,
+} from '../src/links.ts'
 
 /**
  * Third-party URLs (matchdays.md §8.1, §8.3). Every one is written in exactly one place — that is
@@ -87,5 +92,45 @@ describe('withTimestamp (§8.3)', () => {
 
   test('seconds are whole: 90.7 is 90, not a rounded 91', () => {
     expect(withTimestamp('https://youtu.be/abc', 90.7)).toBe('https://youtu.be/abc?t=90')
+  })
+})
+
+/**
+ * Our own team's op.gg multisearch link (§8.1's sibling): one click to see the whole roster.
+ *
+ * Shape verified 2026-12: `https://www.op.gg/multisearch/{region}?summoners={Name%23TAG,…}`.
+ * It is built, not pasted — we own these five Riot IDs — but the region comes from the same
+ * `opggRegion` table as the enemy links, so a known platform can never produce a guessed slug.
+ */
+describe('buildMultisearchUrl', () => {
+  const accounts = [
+    { gameName: 'Chimmi Changa', tagLine: 'POA' },
+    { gameName: 'Ekstase', tagLine: '7575' },
+  ]
+
+  test('all accounts in one link, encoded the way op.gg expects', () => {
+    expect(buildMultisearchUrl({ platform: 'euw1', accounts })).toBe(
+      'https://www.op.gg/multisearch/euw?summoners=Chimmi%20Changa%23POA%2CEkstase%237575',
+    )
+  })
+
+  test('accounts without a Riot ID are skipped, not sent as blanks', () => {
+    expect(
+      buildMultisearchUrl({
+        platform: 'euw1',
+        accounts: [...accounts, { gameName: null, tagLine: null }],
+      }),
+    ).toBe('https://www.op.gg/multisearch/euw?summoners=Chimmi%20Changa%23POA%2CEkstase%237575')
+  })
+
+  test('nothing to search is null, not an empty multisearch page', () => {
+    expect(buildMultisearchUrl({ platform: 'euw1', accounts: [] })).toBeNull()
+    expect(
+      buildMultisearchUrl({ platform: 'euw1', accounts: [{ gameName: null, tagLine: null }] }),
+    ).toBeNull()
+  })
+
+  test('an unknown platform yields no link rather than a guessed region', () => {
+    expect(buildMultisearchUrl({ platform: 'xx9', accounts })).toBeNull()
   })
 })

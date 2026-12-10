@@ -92,3 +92,36 @@ export function withTimestamp(url: string, seconds: number): string {
   parsed.searchParams.set('t', String(Math.floor(seconds)))
   return parsed.toString()
 }
+
+export interface TeamMultisearchContext {
+  platform: string
+  /** the roster's accounts; a member without a Riot ID is simply skipped */
+  accounts: { gameName: string | null; tagLine: string | null }[]
+}
+
+/**
+ * Our own team's op.gg multisearch link (§8.1's sibling): one click to see the whole roster.
+ *
+ * Shape verified 2026-12: `https://www.op.gg/multisearch/{region}?summoners={Name%23TAG,…}`.
+ * It is **built** rather than pasted because we own these Riot IDs — unlike an opponent's link, which
+ * is stored verbatim because it is a third party's string (§5.1). The region comes from the same
+ * `opggRegion` table as the enemy links, so a platform we do not know yields no link instead of a
+ * guessed slug.
+ */
+export function buildMultisearchUrl(context: TeamMultisearchContext): string | null {
+  const region = opggRegion(context.platform)
+  if (region === null) return null
+
+  const ids = context.accounts
+    .filter(
+      (account): account is { gameName: string; tagLine: string } =>
+        account.gameName !== null && account.tagLine !== null,
+    )
+    .map(
+      (account) =>
+        `${encodeURIComponent(account.gameName)}%23${encodeURIComponent(account.tagLine)}`,
+    )
+
+  if (ids.length === 0) return null
+  return `https://www.op.gg/multisearch/${region}?summoners=${ids.join('%2C')}`
+}
