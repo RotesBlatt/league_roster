@@ -3,6 +3,7 @@ import type { PoolLists, Role } from '@lol/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { GamePatchBody } from '../lib/matchdays/game-row.ts'
 import type { MatchdayBody } from '../lib/matchdays/matchday-form.ts'
+import type { MatchdayPatchBody } from '../lib/matchdays/metadata.ts'
 import type { EnemyState } from '../lib/matchdays/scouting.ts'
 import type { TournamentBody } from '../lib/matches/tournament-form.ts'
 import type { DayIntervals } from '../lib/planner/availability-grid.ts'
@@ -689,6 +690,43 @@ export function useUpdateEnemyPlayer(slug: string, matchId: string) {
           ['enemy-players']({ playerId })
           .patch(body as never),
       ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * Edit a matchday's own fields (§9, §12): this day's note, the drafter link, and the archive flag.
+ *
+ * One mutation for both, because both are the same `PATCH`: the archive toggle sends `{ status }`,
+ * the form sends only the fields that changed. The server decides permission (creator-or-captain to
+ * archive) — this hook does not guess.
+ */
+export function useUpdateMatchday(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: MatchdayPatchBody) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          .patch(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * Delete a matchday (§12). Creator or captain only — and the server answers **403**, not 404, because
+ * the row is this team's; the button is simply not rendered for a member who may not.
+ */
+export function useDeleteMatchday(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (matchId: string) => unwrap(api.teams({ slug }).matchdays({ matchId }).delete()),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
     },

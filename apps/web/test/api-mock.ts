@@ -49,6 +49,13 @@ export const apiState: {
   enemyImport: Result
   /** PATCH …/enemy-players/:playerId */
   enemyPatch: Result
+  /** PATCH /api/teams/:slug/matchdays/:matchId */
+  matchdayPatch: Result
+  /** DELETE /api/teams/:slug/matchdays/:matchId */
+  matchdayDelete: Result
+  /** the bodies handed to the matchday writes, for assertions */
+  sentMatchdayPatch: { matchId: string; body: unknown } | undefined
+  sentMatchdayDelete: string | undefined
   /** the bodies handed to the scouting writes, for assertions */
   sentEnemyImport: { matchId: string; body: unknown } | undefined
   sentEnemyPatch: { matchId: string; playerId: string; body: unknown } | undefined
@@ -166,6 +173,10 @@ export const apiState: {
   enemyPatch: { data: { player: {} }, error: null, status: 200 },
   sentEnemyImport: undefined,
   sentEnemyPatch: undefined,
+  matchdayPatch: { data: { matchday: {} }, error: null, status: 200 },
+  matchdayDelete: { data: { deleted: true }, error: null, status: 200 },
+  sentMatchdayPatch: undefined,
+  sentMatchdayDelete: undefined,
   sentMatchdayCreate: undefined,
   sentMatchdayQuery: undefined,
   rosterAdd: { data: { ok: true }, error: null, status: 200 },
@@ -254,6 +265,10 @@ export function resetApiState() {
   apiState.enemyPatch = { data: { player: {} }, error: null, status: 200 }
   apiState.sentEnemyImport = undefined
   apiState.sentEnemyPatch = undefined
+  apiState.matchdayPatch = { data: { matchday: {} }, error: null, status: 200 }
+  apiState.matchdayDelete = { data: { deleted: true }, error: null, status: 200 }
+  apiState.sentMatchdayPatch = undefined
+  apiState.sentMatchdayDelete = undefined
   apiState.sentMatchdayCreate = undefined
   apiState.sentMatchdayQuery = undefined
   apiState.rosterAdd = { data: { ok: true }, error: null, status: 200 }
@@ -414,6 +429,14 @@ export function installApiMock() {
           matchdays: Object.assign(
             (params: { matchId: string }) => ({
               get: () => Promise.resolve(apiState.matchdayDetail),
+              patch: (body: unknown) => {
+                apiState.sentMatchdayPatch = { matchId: params.matchId, body }
+                return Promise.resolve(apiState.matchdayPatch)
+              },
+              delete: () => {
+                apiState.sentMatchdayDelete = params.matchId
+                return Promise.resolve(apiState.matchdayDelete)
+              },
               games: (game: { gameId: string }) => ({
                 patch: (body: unknown) => {
                   apiState.sentGamePatch = { matchId: params.matchId, gameId: game.gameId, body }

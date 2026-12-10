@@ -1,8 +1,9 @@
 import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { Link, useParams } from 'react-router'
-import { useMatchday, useRecordGame } from '../api/hooks.ts'
+import { useMatchday, useMe, useRecordGame } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { GameRow } from '../components/matchdays/GameRow.tsx'
+import { MetadataPanel } from '../components/matchdays/MetadataPanel.tsx'
 import { ScoutingPanel } from '../components/matchdays/ScoutingPanel.tsx'
 import { outcomeBadge, scoreText, typeLabel } from '../lib/matchdays/archive.ts'
 import { gamePatch } from '../lib/matchdays/game-row.ts'
@@ -23,6 +24,7 @@ export function MatchdayPage() {
   const { slug = '', matchId = '' } = useParams()
   const detail = useMatchday(slug, matchId)
   const record = useRecordGame(slug, matchId)
+  const me = useMe()
 
   if (detail.isPending) return <Loader size="sm" />
   if (detail.isError) return <Text c="red">{messageOf(detail.error)}</Text>
@@ -92,17 +94,8 @@ export function MatchdayPage() {
               </Stack>
             </Paper>
 
-            {matchday.note ? (
-              <Paper withBorder p="md">
-                <Stack gap={0}>
-                  <Text size="xs" fw={600}>
-                    Notiz zu diesem Tag
-                  </Text>
-                  <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                    {matchday.note}
-                  </Text>
-                </Stack>
-              </Paper>
+            {me.data ? (
+              <MetadataPanel slug={slug} matchId={matchId} matchday={matchday} me={me.data} />
             ) : null}
           </Stack>
         </Grid.Col>

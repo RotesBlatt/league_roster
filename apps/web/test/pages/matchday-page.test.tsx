@@ -54,6 +54,9 @@ const matchday = (overrides: Record<string, unknown> = {}) => ({
     startMinute: 19 * 60,
     bestOf: 2,
     status: 'played',
+    createdBy: 'me',
+    draftUrl: null,
+    multisearchUrl: null,
     note: 'sub toplaner, no comms',
     score: { wins: 2, losses: 0, played: 2 },
     outcome: 'win',
@@ -299,5 +302,98 @@ describe('the scouting panel (§5, §6)', () => {
       playerId: 'e1',
       body: { ignored: true },
     })
+  })
+})
+
+/**
+ * The owned actions (matchdays.md §9, §12): the note is anyone's to edit, archiving and deleting are
+ * creator-or-captain, and the buttons are decided by the **shared** rule — never by a local copy.
+ */
+describe('metadata, archive and delete (§9, §12)', () => {
+  test('a member edits this day’s note, and only the changed field is sent', async () => {
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    const note = screen.getByLabelText('Notiz zu diesem Tag')
+    fireEvent.change(note, { target: { value: 'jungler pathing was off' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
+    // the draft link was untouched, so it is not in the patch
+    expect(apiState.sentMatchdayPatch).toEqual({
+      matchId: 'm1',
+      body: { note: 'jungler pathing was off' },
+    })
+  })
+
+  test('the creator may archive and delete their own matchday', async () => {
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    expect(screen.getByRole('button', { name: 'Archivieren' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Löschen' })).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Archivieren' }))
+    await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
+    expect(apiState.sentMatchdayPatch?.body).toEqual({ status: 'archived' })
+  })
+
+  test('a member who did not create it: no archive, no delete, but the note is still theirs', async () => {
+    apiState.matchdayDetail = {
+      data: matchday({ createdBy: 'someone-else' }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    expect(screen.queryByRole('button', { name: 'Archivieren' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Löschen' })).toBeNull()
+    expect((screen.getByLabelText('Notiz zu diesem Tag') as HTMLTextAreaElement).disabled).toBe(
+      false,
+    )
+  })
+
+  test('deleting takes two taps, then sends the delete', async () => {
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    // the confirm is part of the page, and says what goes with the row
+    expect(await screen.findByText('Spielzeilen und Gegnerliste gehen mit.')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wirklich löschen' }))
+    await waitFor(() => expect(apiState.sentMatchdayDelete).toBeDefined())
+    expect(apiState.sentMatchdayDelete).toBe('m1')
+  })
+
+  test('an archived matchday is frozen for a member, and says why (§12)', async () => {
+    apiState.matchdayDetail = {
+      data: matchday({ status: 'archived', createdBy: 'someone-else' }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    expect((screen.getByLabelText('Notiz zu diesem Tag') as HTMLTextAreaElement).disabled).toBe(
+      true,
+    )
+    expect(screen.getByText(/ein Captain muss den Matchday erst entsperren/)).toBeDefined()
+  })
+
+  test('a captain may unlock an archived matchday they did not create', async () => {
+    apiState.me = { data: { ...me, role: 'captain' }, error: null, status: 200 }
+    apiState.matchdayDetail = {
+      data: matchday({ status: 'archived', createdBy: 'someone-else' }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entsperren' }))
+    await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
+    expect(apiState.sentMatchdayPatch?.body).toEqual({ status: 'scheduled' })
   })
 })
