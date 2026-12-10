@@ -1,7 +1,15 @@
-import { MATCHDAY_TYPES, type MatchdayType } from '@lol/shared'
+import {
+  GAME_RESULTS,
+  GAME_SIDES,
+  type GameResult,
+  type GameSide,
+  MATCHDAY_TYPES,
+  type MatchdayType,
+} from '@lol/shared'
 import { and, eq, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { matchdays, matchGames, opponents } from '../db/schema.ts'
+import { type MatchGameRow, matchdays, matchGames, opponents } from '../db/schema.ts'
+import { uniqueViolation } from './pg-errors.ts'
 import type { TeamRow } from './teams.ts'
 
 /**
@@ -210,4 +218,190 @@ export async function upsertOpponent(
   // Unreachable while the index and `opponentKey` agree; loud instead of binding the wrong opponent.
   if (!existing) throw new Error(`opponent "${name}" was reported as a duplicate and not found`)
   return existing
+}
+
+// ---------------------------------------------------------------------------------------------
+// Games: recording a result, and adding one row beyond `bestOf` (§2.1, §4, §12)
+// ---------------------------------------------------------------------------------------------
+
+/** The columns a `PATCH …/games/:gameId` may touch. `undefined` = omitted (`null` = clear). */
+export interface GamePatchInput {
+  result?: GameResult | null
+  side?: GameSide | null
+  vodUrl?: string | null
+  vodNote?: string | null
+}
+
+const PATCHABLE = ['result', 'side', 'vodUrl', 'vodNote'] as const
+
+type ValidatedGame =
+  | { ok: true; value: GamePatchInput }
+  | { ok: false; status: 400; message: string }
+
+/**
+ * Validated here rather than in an Elysia schema, for the reason `matches.ts` gives for its manual
+ * form: a PATCH of `{ side: null }` has to distinguish *omitted* from *cleared*, and a schema that
+ * reports one message per field cannot say which of the two went wrong. Reports every problem at once.
+ *
+ * `result` is win/loss and nothing else (§16): games cannot draw, only matches can.
+ */
+export function validateGamePatch(body: unknown): ValidatedGame {
+  if (typeof body !== 'object' || body === null) {
+    return { ok: false, status: 400, message: 'A JSON body is required.' }
+  }
+  const b = body as Record<string, unknown>
+  const problems: string[] = []
+  const value: GamePatchInput = {}
+
+  if ('result' in b) {
+    const result = b['result']
+    if (result !== null && !GAME_RESULTS.includes(result as GameResult)) {
+      problems.push(`result must be one of ${GAME_RESULTS.join(', ')}, or null.`)
+    } else {
+      value.result = result as GameResult | null
+    }
+  }
+
+  if ('side' in b) {
+    const side = b['side']
+    if (side !== null && !GAME_SIDES.includes(side as GameSide)) {
+      problems.push(`side must be one of ${GAME_SIDES.join(', ')}, or null.`)
+    } else {
+      value.side = side as GameSide | null
+    }
+  }
+
+  for (const key of ['vodUrl', 'vodNote'] as const) {
+    const v = b[key]
+    if (!(key in b)) continue
+    if (v !== null && typeof v !== 'string') {
+      problems.push(`${key} must be a string or null.`)
+    } else if (typeof v === 'string' && v.length > MAX_TEXT) {
+      problems.push(`${key} is too long.`)
+    } else {
+      // a blank field means "no link" — stored as NULL, never as an empty string
+      value[key] = typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+    }
+  }
+
+  if (problems.length > 0) return { ok: false, status: 400, message: problems.join(' ') }
+  return { ok: true, value }
+}
+
+export type RecordGameResult =
+  | { ok: true; game: MatchGameRow }
+  | { ok: false; status: 400 | 404; message: string }
+
+/**
+ * One game's result, side, VOD and note (§2.1). Any member records (§12): this happens at 23:40 on
+ * a phone, and a captain-only guard means it never gets recorded.
+ *
+ * The `recordedBy`/`recordedAt` pair is written on every change, including a clear: the record is
+ * the team's own claim, so a wrong score on the archive page has a person to ask (§2.1).
+ * `resultSource` stays `manual` — the `riot` override belongs to match-history, not here.
+ */
+export async function recordGame(
+  db: Db,
+  input: {
+    teamId: string
+    matchdayId: string
+    gameId: string
+    recordedBy: string
+    patch: GamePatchInput
+  },
+): Promise<RecordGameResult> {
+  const { teamId, matchdayId, gameId, recordedBy, patch } = input
+
+  const [matchday] = await db
+    .select({ id: matchdays.id })
+    .from(matchdays)
+    .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
+  // another team's id is *absent*, not forbidden: do not confirm existence (§12)
+  if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  const [game] = await db
+    .select({ id: matchGames.id })
+    .from(matchGames)
+    .where(and(eq(matchGames.id, gameId), eq(matchGames.matchId, matchday.id)))
+  if (!game) return { ok: false, status: 404, message: 'No such game on this matchday.' }
+
+  const now = new Date()
+  const set: Partial<typeof matchGames.$inferInsert> = {
+    recordedBy,
+    recordedAt: now,
+  }
+  for (const key of PATCHABLE) {
+    if (key in patch) Object.assign(set, { [key]: patch[key] })
+  }
+
+  const [updated] = await db
+    .update(matchGames)
+    .set(set)
+    .where(eq(matchGames.id, game.id))
+    .returning()
+
+  // §12: "last edited by…" is a matchday-level statement, so its stamp moves with any game edit
+  await db.update(matchdays).set({ updatedAt: now }).where(eq(matchdays.id, matchday.id))
+
+  return { ok: true, game: updated! }
+}
+
+export type AddGameResult =
+  | { ok: true; idx: number }
+  | { ok: false; status: 400 | 404 | 409; message: string }
+
+/**
+ * Append one game row (§4): `bestOf` was typed wrong, or the series ran longer. Fewer games than
+ * `bestOf` is legal too, so nothing here forces a full set.
+ *
+ * Two people adding the same game at once collide on `UNIQUE (matchId, idx)`; the loser gets a 409
+ * and reloads (§12). That is the desired outcome — no client-side coordination needed.
+ */
+export async function addGame(
+  db: Db,
+  input: { teamId: string; matchdayId: string; idx?: unknown },
+): Promise<AddGameResult> {
+  const { teamId, matchdayId, idx } = input
+
+  if (idx !== undefined && (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 1)) {
+    return { ok: false, status: 400, message: 'idx must be a whole number from 1.' }
+  }
+
+  const [matchday] = await db
+    .select({ id: matchdays.id })
+    .from(matchdays)
+    .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
+  if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  let next = idx as number | undefined
+  if (next === undefined) {
+    const games = await db
+      .select({ idx: matchGames.idx })
+      .from(matchGames)
+      .where(eq(matchGames.matchId, matchday.id))
+    next = games.reduce((max, game) => Math.max(max, game.idx), 0) + 1
+  }
+
+  try {
+    await db.insert(matchGames).values({
+      id: crypto.randomUUID(),
+      matchId: matchday.id,
+      idx: next,
+      result: null,
+      side: null,
+      resultSource: 'manual',
+    })
+  } catch (error) {
+    if (uniqueViolation(error) === 'match_game_matchId_idx_idx') {
+      return {
+        ok: false,
+        status: 409,
+        message: `Game ${next} already exists on this matchday — reload before adding.`,
+      }
+    }
+    throw error
+  }
+
+  await db.update(matchdays).set({ updatedAt: new Date() }).where(eq(matchdays.id, matchday.id))
+  return { ok: true, idx: next }
 }

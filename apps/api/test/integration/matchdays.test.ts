@@ -299,3 +299,190 @@ describe('GET /api/teams/:slug/matchdays/:matchId', () => {
     expect(payload.matchday.outcome).toBe('incomplete')
   })
 })
+
+/**
+ * Recording a game (§2.1, §4, §12): the result, the side, the VOD and its note. This is the
+ * *only* path that has to work — most scrims and league games are not visible to Riot at all, so
+ * `riotMatchId` stays NULL here from first to last.
+ */
+describe('PATCH /api/teams/:slug/matchdays/:matchId/games/:gameId', () => {
+  async function seedGame(bestOf = 3): Promise<{ matchdayId: string; gameId: string }> {
+    const res = await post(body({ bestOf, opponentName: `Record-${crypto.randomUUID()}` }))
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    const [game] = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, matchdayId))
+    return { matchdayId, gameId: game!.id }
+  }
+
+  const record = (matchdayId: string, gameId: string, payload: unknown, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${matchdayId}/games/${gameId}`, {
+      method: 'PATCH',
+      body: payload,
+      cookie,
+    })
+
+  test('401 when not signed in', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    const res = await call(`/api/teams/${slugA}/matchdays/${matchdayId}/games/${gameId}`, {
+      method: 'PATCH',
+      body: { result: 'win' },
+    })
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for a team you are not a member of — never 403 (§12)', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    const res = await record(matchdayId, gameId, { result: 'win' }, outsiderCookie)
+    expect(res.status).toBe(404)
+  })
+
+  test('404 for a game of a different matchday in another team', async () => {
+    const { matchdayId } = await seedGame()
+    const res = await record(matchdayId, '00000000-0000-0000-0000-000000000000', {
+      result: 'win',
+    })
+    expect(res.status).toBe(404)
+  })
+
+  test('a plain member records result, side, VOD and note (§12)', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    const res = await record(matchdayId, gameId, {
+      result: 'win',
+      side: 'blue',
+      vodUrl: 'https://www.youtube.com/watch?v=abc',
+      vodNote: '19:42 first blood',
+    })
+    expect(res.status).toBe(200)
+
+    const [row] = await ctx.db.select().from(matchGames).where(eq(matchGames.id, gameId))
+    expect(row?.result).toBe('win')
+    expect(row?.side).toBe('blue')
+    expect(row?.vodUrl).toBe('https://www.youtube.com/watch?v=abc')
+    expect(row?.vodNote).toBe('19:42 first blood')
+    // manual is the normal case and stays the default forever (§2.1)
+    expect(row?.resultSource).toBe('manual')
+    expect(row?.riotMatchId).toBeNull()
+    // typed-in results have an owner (§2.1): a wrong score has a person to ask
+    expect(row?.recordedBy).toBe(memberA)
+    expect(row?.recordedAt).not.toBeNull()
+  })
+
+  test('a later partial PATCH keeps the fields it did not mention', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    await record(matchdayId, gameId, { result: 'win', side: 'blue' })
+    const res = await record(matchdayId, gameId, { vodNote: 'late note' })
+    expect(res.status).toBe(200)
+
+    const [row] = await ctx.db.select().from(matchGames).where(eq(matchGames.id, gameId))
+    expect(row?.result).toBe('win')
+    expect(row?.side).toBe('blue')
+    expect(row?.vodNote).toBe('late note')
+  })
+
+  test('null clears a field, an omitted field leaves it alone', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    await record(matchdayId, gameId, { result: 'loss', side: 'red' })
+    const res = await record(matchdayId, gameId, { side: null })
+    expect(res.status).toBe(200)
+
+    const [row] = await ctx.db.select().from(matchGames).where(eq(matchGames.id, gameId))
+    expect(row?.result).toBe('loss')
+    expect(row?.side).toBeNull()
+  })
+
+  test('the matchday updatedAt moves with the game (§12 "last edited")', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    const [before] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, matchdayId))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    await record(matchdayId, gameId, { result: 'win' })
+    const [after] = await ctx.db.select().from(matchdays).where(eq(matchdays.id, matchdayId))
+    expect(after!.updatedAt.getTime()).toBeGreaterThan(before!.updatedAt.getTime())
+  })
+
+  test('400 when result is not win/loss (§16 has no "U" for a game)', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    const res = await record(matchdayId, gameId, { result: 'draw' })
+    expect(res.status).toBe(400)
+  })
+
+  test("400 when side is not blue/red — Riot's 100/200 belong in a mapper (§16)", async () => {
+    const { matchdayId, gameId } = await seedGame()
+    const res = await record(matchdayId, gameId, { side: '100' })
+    expect(res.status).toBe(400)
+  })
+
+  test('the matchday read shows the recorded series as won (§4 end to end)', async () => {
+    const { matchdayId } = await seedGame(3)
+    const games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, matchdayId))
+    await record(matchdayId, games[0]!.id, { result: 'win', side: 'blue' })
+    await record(matchdayId, games[1]!.id, { result: 'win', side: 'red' })
+    await record(matchdayId, games[2]!.id, { result: 'loss', side: 'blue' })
+
+    const res = await call(`/api/teams/${slugA}/matchdays/${matchdayId}`, {
+      method: 'GET',
+      cookie: memberCookie,
+    })
+    const payload = (await res.json()) as {
+      matchday: { score: { wins: number; losses: number; played: number }; outcome: string }
+    }
+    expect(payload.matchday.score).toEqual({ wins: 2, losses: 1, played: 3 })
+    expect(payload.matchday.outcome).toBe('win')
+  })
+})
+
+/**
+ * `POST …/games` — the escape hatch (§4): `bestOf` was typed wrong, or the series ran longer.
+ * §12's collision rule: two people adding the same game at once, the loser gets a 409.
+ */
+describe('POST /api/teams/:slug/matchdays/:matchId/games', () => {
+  const addGame = (matchdayId: string, payload: unknown = {}, cookie = memberCookie) =>
+    call(`/api/teams/${slugA}/matchdays/${matchdayId}/games`, {
+      method: 'POST',
+      body: payload,
+      cookie,
+    })
+
+  async function seed(bestOf = 1): Promise<string> {
+    const res = await post(body({ bestOf, opponentName: `Extra-${crypto.randomUUID()}` }))
+    const { matchdayId } = (await res.json()) as { matchdayId: string }
+    return matchdayId
+  }
+
+  test('401 when not signed in', async () => {
+    const id = await seed()
+    const res = await call(`/api/teams/${slugA}/matchdays/${id}/games`, { method: 'POST' })
+    expect(res.status).toBe(401)
+  })
+
+  test('404 for another team (§12)', async () => {
+    const id = await seed()
+    const res = await addGame(id, {}, outsiderCookie)
+    expect(res.status).toBe(404)
+  })
+
+  test('appends the next index — a Bo1 that ran long gets Game 2', async () => {
+    const id = await seed(1)
+    const res = await addGame(id)
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ idx: 2 })
+
+    const games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
+    expect(games.map((g) => g.idx)).toEqual([1, 2])
+  })
+
+  test('a second game for an index that already exists is a 409, not a duplicate (§12)', async () => {
+    const id = await seed(1)
+    expect((await addGame(id, { idx: 2 })).status).toBe(201)
+
+    const again = await addGame(id, { idx: 2 })
+    expect(again.status).toBe(409)
+
+    const games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
+    expect(games.filter((g) => g.idx === 2)).toHaveLength(1)
+  })
+
+  test('400 when idx is not a positive whole number', async () => {
+    const id = await seed(1)
+    expect((await addGame(id, { idx: 0 })).status).toBe(400)
+    expect((await addGame(id, { idx: 1.5 })).status).toBe(400)
+  })
+})

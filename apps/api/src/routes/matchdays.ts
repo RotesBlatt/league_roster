@@ -3,7 +3,13 @@ import { asc, desc, eq, inArray } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
 import { enemyPlayers, matchdays, matchGames, opponents } from '../db/schema.ts'
-import { createMatchday, validateMatchdayBody } from '../lib/matchday-write.ts'
+import {
+  addGame,
+  createMatchday,
+  recordGame,
+  validateGamePatch,
+  validateMatchdayBody,
+} from '../lib/matchday-write.ts'
 import type { TeamScope } from '../lib/team-db.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
 
@@ -39,110 +45,160 @@ const matchdayBody = t.Object({
 })
 
 export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin) {
-  return new Elysia({ prefix: '/matchdays' })
-    .use(authPlugin)
-    .get(
-      '/',
-      async ({ team }) => {
-        const rows = await scope(team).selectFrom(matchdays, undefined, {
-          orderBy: [desc(matchdays.playDate), desc(matchdays.startMinute)],
-        })
-        if (rows.length === 0) return { matchdays: [] }
+  return (
+    new Elysia({ prefix: '/matchdays' })
+      .use(authPlugin)
+      .get(
+        '/',
+        async ({ team }) => {
+          const rows = await scope(team).selectFrom(matchdays, undefined, {
+            orderBy: [desc(matchdays.playDate), desc(matchdays.startMinute)],
+          })
+          if (rows.length === 0) return { matchdays: [] }
 
-        const [opponentRows, gameRows] = await Promise.all([
-          db
-            .select({ id: opponents.id, name: opponents.name })
-            .from(opponents)
-            .where(
-              inArray(
-                opponents.id,
-                rows.map((row) => row.opponentId),
+          const [opponentRows, gameRows] = await Promise.all([
+            db
+              .select({ id: opponents.id, name: opponents.name })
+              .from(opponents)
+              .where(
+                inArray(
+                  opponents.id,
+                  rows.map((row) => row.opponentId),
+                ),
               ),
-            ),
-          db
-            .select()
-            .from(matchGames)
-            .where(
-              inArray(
-                matchGames.matchId,
-                rows.map((row) => row.id),
+            db
+              .select()
+              .from(matchGames)
+              .where(
+                inArray(
+                  matchGames.matchId,
+                  rows.map((row) => row.id),
+                ),
               ),
-            ),
-        ])
+          ])
 
-        const opponentName = new Map(opponentRows.map((row) => [row.id, row.name]))
-        const gamesOf = new Map<string, typeof gameRows>()
-        for (const game of gameRows) {
-          const bucket = gamesOf.get(game.matchId)
-          if (bucket) bucket.push(game)
-          else gamesOf.set(game.matchId, [game])
-        }
+          const opponentName = new Map(opponentRows.map((row) => [row.id, row.name]))
+          const gamesOf = new Map<string, typeof gameRows>()
+          for (const game of gameRows) {
+            const bucket = gamesOf.get(game.matchId)
+            if (bucket) bucket.push(game)
+            else gamesOf.set(game.matchId, [game])
+          }
 
-        return {
-          matchdays: rows.map((row) => {
-            const games = gamesOf.get(row.id) ?? []
-            return {
-              ...row,
-              opponentName: opponentName.get(row.opponentId) ?? null,
+          return {
+            matchdays: rows.map((row) => {
+              const games = gamesOf.get(row.id) ?? []
+              return {
+                ...row,
+                opponentName: opponentName.get(row.opponentId) ?? null,
+                score: deriveScore(games),
+                outcome: deriveOutcome(row, games),
+              }
+            }),
+          }
+        },
+        { teamMember: true },
+      )
+      .get(
+        '/:matchId',
+        async ({ team, params, status }) => {
+          const [matchday] = await scope(team).selectFrom(
+            matchdays,
+            eq(matchdays.id, params.matchId),
+          )
+          if (!matchday) return status(404, { message: 'No such matchday.' })
+
+          const [opponent, games, enemy] = await Promise.all([
+            db
+              .select({ name: opponents.name, note: opponents.note })
+              .from(opponents)
+              .where(eq(opponents.id, matchday.opponentId))
+              .then((rows) => rows[0]),
+            db
+              .select()
+              .from(matchGames)
+              .where(eq(matchGames.matchId, matchday.id))
+              .orderBy(asc(matchGames.idx)),
+            db.select().from(enemyPlayers).where(eq(enemyPlayers.matchId, matchday.id)),
+          ])
+
+          return {
+            matchday: {
+              ...matchday,
+              opponentName: opponent?.name ?? null,
+              /** the accumulating scouting knowledge (§9) — lives with the opponent, not the day */
+              opponentNote: opponent?.note ?? null,
               score: deriveScore(games),
-              outcome: deriveOutcome(row, games),
-            }
-          }),
-        }
-      },
-      { teamMember: true },
-    )
-    .get(
-      '/:matchId',
-      async ({ team, params, status }) => {
-        const [matchday] = await scope(team).selectFrom(matchdays, eq(matchdays.id, params.matchId))
-        if (!matchday) return status(404, { message: 'No such matchday.' })
+              outcome: deriveOutcome(matchday, games),
+              games,
+              /** §6: ROLES order, unassigned, subs, coach — sorted here so the SPA cannot drift */
+              enemyPlayers: sortEnemyPlayers(enemy),
+            },
+          }
+        },
+        { teamMember: true },
+      )
+      /**
+       * Record one game (§2.1, §12): result, side, VOD, timestamp note. Any member — this happens at
+       * 23:40 on a phone, and a captain-only guard means it never gets recorded.
+       *
+       * No `body` schema on purpose, like `matches.ts`'s manual form: `validateGamePatch` owns the shape
+       * and has to tell *omitted* from *cleared* (`{ side: null }` clears, `{}` leaves alone).
+       */
+      .patch(
+        '/:matchId/games/:gameId',
+        async ({ team, me, body, params, status }) => {
+          const parsed = validateGamePatch(body)
+          if (!parsed.ok) return status(parsed.status, { message: parsed.message })
 
-        const [opponent, games, enemy] = await Promise.all([
-          db
-            .select({ name: opponents.name, note: opponents.note })
-            .from(opponents)
-            .where(eq(opponents.id, matchday.opponentId))
-            .then((rows) => rows[0]),
-          db
-            .select()
-            .from(matchGames)
-            .where(eq(matchGames.matchId, matchday.id))
-            .orderBy(asc(matchGames.idx)),
-          db.select().from(enemyPlayers).where(eq(enemyPlayers.matchId, matchday.id)),
-        ])
+          const result = await recordGame(db, {
+            teamId: team.id,
+            matchdayId: params.matchId,
+            gameId: params.gameId,
+            recordedBy: me.id,
+            patch: parsed.value,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
 
-        return {
-          matchday: {
-            ...matchday,
-            opponentName: opponent?.name ?? null,
-            /** the accumulating scouting knowledge (§9) — lives with the opponent, not the day */
-            opponentNote: opponent?.note ?? null,
-            score: deriveScore(games),
-            outcome: deriveOutcome(matchday, games),
-            games,
-            /** §6: ROLES order, unassigned, subs, coach — sorted here so the SPA cannot drift */
-            enemyPlayers: sortEnemyPlayers(enemy),
-          },
-        }
-      },
-      { teamMember: true },
-    )
-    .post(
-      '/',
-      async ({ team, me, body, status }) => {
-        const parsed = validateMatchdayBody(body)
-        if (!parsed.ok) return status(400, { message: parsed.message })
+          return { game: result.game }
+        },
+        { teamMember: true },
+      )
+      /**
+       * Add one game row (§4): `bestOf` was typed wrong, or the series ran longer. The loser of a
+       * simultaneous add gets a 409 from `addGame` (§12) — no client-side coordination.
+       */
+      .post(
+        '/:matchId/games',
+        async ({ team, body, params, status }) => {
+          const idx = (body as { idx?: unknown } | null | undefined)?.idx
+          const result = await addGame(db, {
+            teamId: team.id,
+            matchdayId: params.matchId,
+            idx,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
 
-        const result = await createMatchday(db, {
-          team,
-          createdBy: me.id,
-          value: parsed.value,
-        })
-        if (!result.ok) return status(result.status, { message: result.message })
+          return status(201, { idx: result.idx })
+        },
+        { teamMember: true },
+      )
+      .post(
+        '/',
+        async ({ team, me, body, status }) => {
+          const parsed = validateMatchdayBody(body)
+          if (!parsed.ok) return status(400, { message: parsed.message })
 
-        return status(201, { matchdayId: result.matchdayId })
-      },
-      { teamMember: true, body: matchdayBody },
-    )
+          const result = await createMatchday(db, {
+            team,
+            createdBy: me.id,
+            value: parsed.value,
+          })
+          if (!result.ok) return status(result.status, { message: result.message })
+
+          return status(201, { matchdayId: result.matchdayId })
+        },
+        { teamMember: true, body: matchdayBody },
+      )
+  )
 }
