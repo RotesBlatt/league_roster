@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
-import { enemyPlayers, matchdays, matchGames, opponents } from '../../src/db/schema.ts'
+import { enemyPlayers, matchdays, matchGames, opponents, teams } from '../../src/db/schema.ts'
 import { upsertOpponent } from '../../src/lib/matchday-write.ts'
 import { uniqueViolation } from '../../src/lib/pg-errors.ts'
 import {
@@ -98,7 +98,8 @@ describe('GET /api/teams/:slug/matchdays', () => {
   test('an empty list is an empty list, not an error', async () => {
     const res = await list()
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ matchdays: [] })
+    // `today` is the team's date and rides along for the SPA's default window (§7)
+    expect(await res.json()).toEqual({ today: expect.any(String), matchdays: [] })
   })
 })
 
@@ -969,5 +970,32 @@ describe('GET /api/teams/:slug/matchdays?type=&from=&to=', () => {
     expect((await listWith('?from=yesterday')).status).toBe(400)
     expect((await listWith('?to=2027-13-01')).status).toBe(400)
     expect((await listWith('?type=couch_coop')).status).toBe(400)
+  })
+})
+
+/**
+ * The list also answers **the team's today** (§7): the SPA's "last 90 days" default must be built
+ * from the team's wall clock, never from `Date.now()` in the browser — the same reason the planner's
+ * weeks are computed server-side. Two zones far apart prove the team's zone is what is used.
+ */
+describe('GET /api/teams/:slug/matchdays returns the team’s today', () => {
+  test('today is the team’s date, not the server’s noon', async () => {
+    const today = async (timezone: string): Promise<string> => {
+      await ctx.db.update(teams).set({ timezone }).where(eq(teams.id, teamAId))
+      const res = await call(`/api/teams/${slugA}/matchdays`, {
+        method: 'GET',
+        cookie: memberCookie,
+      })
+      const payload = (await res.json()) as { today: string }
+      return payload.today
+    }
+
+    // 25 hours apart: whatever the instant, these two zones cannot be on the same date
+    const east = await today('Pacific/Kiritimati')
+    const west = await today('Pacific/Midway')
+
+    expect(east).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(east).not.toBe(west)
+    await ctx.db.update(teams).set({ timezone: 'Europe/Berlin' }).where(eq(teams.id, teamAId))
   })
 })

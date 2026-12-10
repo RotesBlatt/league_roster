@@ -24,6 +24,7 @@ import {
   validateMatchdayPatch,
 } from '../lib/matchday-write.ts'
 import type { TeamScope } from '../lib/team-db.ts'
+import { todayInZone } from '../planner/week.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
 
 /**
@@ -81,7 +82,13 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
           const rows = await scope(team).selectFrom(matchdays, filter, {
             orderBy: [desc(matchdays.playDate), desc(matchdays.startMinute)],
           })
-          if (rows.length === 0) return { matchdays: [] }
+          /**
+           * The team's today, computed server-side (§7). The SPA's "last 90 days" default must be
+           * built from this, never from `Date.now()` in the browser — the same reason the planner's
+           * weeks are derived here. `todayInZone` is the one implementation of "where is it today".
+           */
+          const today = todayInZone(new Date(), team.timezone)
+          if (rows.length === 0) return { today, matchdays: [] }
 
           const [opponentRows, gameRows] = await Promise.all([
             db
@@ -113,6 +120,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
           }
 
           return {
+            today,
             matchdays: rows.map((row) => {
               const games = gamesOf.get(row.id) ?? []
               return {
