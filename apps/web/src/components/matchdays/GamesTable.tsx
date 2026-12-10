@@ -1,4 +1,4 @@
-import { Anchor, NativeSelect, Stack, Table, Text, TextInput } from '@mantine/core'
+import { Anchor, Group, NativeSelect, Table, Text, TextInput } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import {
   draftFromGame,
@@ -39,10 +39,10 @@ export function GamesTable({
     <Table verticalSpacing="xs" horizontalSpacing="sm">
       <Table.Thead>
         <Table.Tr>
-          <Table.Th w={70}>Game</Table.Th>
-          <Table.Th w={80}>W/L</Table.Th>
-          <Table.Th w={100}>Seite</Table.Th>
-          <Table.Th w={200}>VOD</Table.Th>
+          <Table.Th w={96}>Game</Table.Th>
+          <Table.Th w={72}>W/L</Table.Th>
+          <Table.Th w={96}>Seite</Table.Th>
+          <Table.Th w={260}>VOD</Table.Th>
           <Table.Th>Notiz / Timestamps</Table.Th>
         </Table.Tr>
       </Table.Thead>
@@ -85,15 +85,15 @@ function GameTableRow({
 
   return (
     <Table.Tr>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: 'nowrap' }}>
         <Text size="sm" fw={600}>
           Game {game.idx}
+          {saving ? (
+            <Text span size="xs" c="dimmed" ml={6}>
+              •
+            </Text>
+          ) : null}
         </Text>
-        {saving ? (
-          <Text size="xs" c="dimmed">
-            speichert…
-          </Text>
-        ) : null}
       </Table.Td>
 
       <Table.Td>
@@ -109,8 +109,8 @@ function GameTableRow({
           }}
           data={[
             { value: 'none', label: '–' },
-            { value: 'win', label: 'S' },
-            { value: 'loss', label: 'N' },
+            { value: 'win', label: 'W' },
+            { value: 'loss', label: 'L' },
           ]}
         />
       </Table.Td>
@@ -135,20 +135,27 @@ function GameTableRow({
       </Table.Td>
 
       <Table.Td>
-        <Stack gap={2}>
+        <Group gap={6} wrap="nowrap">
           <TextInput
             size="xs"
             placeholder="VOD-Link"
+            style={{ flex: 1 }}
             value={draft.vodUrl}
             onChange={(event) => update({ vodUrl: event.currentTarget.value })}
             onBlur={() => onSave(draft)}
           />
           {jump ? (
-            <Anchor href={jump} target="_blank" rel="noopener noreferrer" size="xs">
-              {label === null ? 'VOD ansehen' : `VOD ab ${label}`}
+            <Anchor
+              href={jump}
+              target="_blank"
+              rel="noopener noreferrer"
+              size="xs"
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              {label === null ? 'VOD ansehen ↗' : `ab ${label} ↗`}
             </Anchor>
           ) : null}
-        </Stack>
+        </Group>
       </Table.Td>
 
       <Table.Td>

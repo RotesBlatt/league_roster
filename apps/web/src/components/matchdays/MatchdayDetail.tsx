@@ -50,12 +50,19 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
           </Badge>
         </Group>
 
-        {/* the sheet's meta line: when, how long, and what state the row is in */}
-        <Text size="sm" c="dimmed">
-          {formatDayLabel(matchday.playDate)} · {formatMinute(matchday.startMinute)} Uhr ·{' '}
-          {matchday.bestOf} Game(s) ·{' '}
-          {matchday.status === 'archived' ? 'archiviert' : matchday.status}
-        </Text>
+        {/*
+         * When, how long, and what state — four labelled facts rather than one grey line, because
+         * the day and the time are the two things a member looks for first.
+         */}
+        <Group gap="xl" mt={4} wrap="wrap">
+          <Fact label="Datum" value={formatDayLabel(matchday.playDate)} />
+          <Fact label="Uhrzeit" value={`${formatMinute(matchday.startMinute)} Uhr`} />
+          <Fact label="Serie" value={`Bo${matchday.bestOf}`} />
+          <Fact
+            label="Status"
+            value={matchday.status === 'archived' ? 'archiviert' : matchday.status}
+          />
+        </Group>
 
         {/*
          * The pasted string, verbatim (§5.1) — never a re-built URL. It is the team's most-used link,
@@ -116,6 +123,20 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
           </Stack>
         </Grid.Col>
       </Grid>
+    </Stack>
+  )
+}
+
+/** One labelled fact in the header (date, time, series, status). */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <Stack gap={0}>
+      <Text size="xs" c="dimmed" tt="uppercase">
+        {label}
+      </Text>
+      <Text size="sm" fw={600}>
+        {value}
+      </Text>
     </Stack>
   )
 }

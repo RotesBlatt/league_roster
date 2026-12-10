@@ -1,5 +1,5 @@
 import { buildEnemyProfileLinks, ROLE_LABELS, ROLES, type Role } from '@lol/shared'
-import { Anchor, Checkbox, NativeSelect, Table, Text } from '@mantine/core'
+import { Anchor, NativeSelect, Table, Text } from '@mantine/core'
 import { applyEnemyChange, type EnemyState } from '../../lib/matchdays/scouting.ts'
 
 export interface EnemyPlayerRow extends EnemyState {
@@ -48,7 +48,6 @@ export function EnemyTable({
           <Table.Th>Account</Table.Th>
           <Table.Th w={140}>Profile</Table.Th>
           <Table.Th w={110}>Art</Table.Th>
-          <Table.Th w={40} />
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -60,7 +59,7 @@ export function EnemyTable({
           })
 
           return (
-            <Table.Tr key={player.id} style={player.ignored ? { opacity: 0.5 } : undefined}>
+            <Table.Tr key={player.id}>
               <Table.Td>
                 <NativeSelect
                   size="xs"
@@ -122,15 +121,6 @@ export function EnemyTable({
                     { value: 'sub', label: 'Sub' },
                     { value: 'coach', label: 'Coach' },
                   ]}
-                />
-              </Table.Td>
-
-              <Table.Td>
-                <Checkbox
-                  size="xs"
-                  aria-label="ausblenden"
-                  checked={player.ignored}
-                  onChange={(event) => change(player, { ignored: event.currentTarget.checked })}
                 />
               </Table.Td>
             </Table.Tr>

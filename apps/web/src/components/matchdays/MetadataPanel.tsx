@@ -1,5 +1,5 @@
 import { canDeleteMatchday, canEditMatchday, type MatchdayStatus } from '@lol/shared'
-import { Button, Group, Paper, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useDeleteMatchday, useUpdateMatchday } from '../../api/hooks.ts'
@@ -50,87 +50,91 @@ export function MetadataPanel({
   const archive = archiveAction(matchday.status)
 
   return (
-    <Paper withBorder p="md">
-      <Stack gap="sm">
-        <Text fw={600}>Notiz & Links</Text>
-
-        <Textarea
-          size="xs"
-          minRows={2}
-          label="Notiz zu diesem Tag"
-          description="Nur dieser Tag — was den Gegner dauerhaft betrifft, gehört auf die Gegner-Seite."
-          placeholder="sub toplaner, no comms"
-          value={draft.note}
-          disabled={!canEdit}
-          onChange={(event) => setDraft({ ...draft, note: event.currentTarget.value })}
-        />
-        <TextInput
-          size="xs"
-          label="Draft-Link (drafter.lol)"
-          placeholder="https://drafter.lol/…"
-          value={draft.draftUrl}
-          disabled={!canEdit}
-          onChange={(event) => setDraft({ ...draft, draftUrl: event.currentTarget.value })}
-        />
-        {matchday.multisearchUrl ? (
-          <Text size="xs" c="dimmed">
-            Multisearch: {matchday.multisearchUrl}
+    <Paper withBorder p="sm">
+      <Stack gap="xs">
+        {/* one thin strip: title on the left, the three actions on the right */}
+        <Group justify="space-between" align="center" wrap="nowrap">
+          <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+            Notiz & Links
           </Text>
-        ) : null}
-
-        <Group justify="space-between" wrap="wrap">
-          <Group gap="xs">
-            <Button
-              size="xs"
-              disabled={!canEdit || Object.keys(patch).length === 0 || update.isPending}
-              loading={update.isPending}
-              onClick={() => update.mutate(patch)}
-            >
-              Speichern
-            </Button>
+          <Group gap={6} wrap="nowrap">
             {mayDelete ? (
               <Button
-                size="xs"
+                size="compact-xs"
                 variant="light"
                 onClick={() => update.mutate({ status: archive.next })}
               >
                 {archive.label}
               </Button>
             ) : null}
-          </Group>
-
-          {/*
-           * Deletion takes the games and the enemy roster with it (cascade), so it is two taps and
-           * never a browser dialog — the confirm is part of the page, not of `window`.
-           */}
-          {mayDelete ? (
-            confirmDelete ? (
-              <Group gap="xs">
-                <Text size="xs" c="red">
-                  Spielzeilen und Gegnerliste gehen mit.
-                </Text>
+            {mayDelete ? (
+              confirmDelete ? (
+                <>
+                  <Button
+                    size="compact-xs"
+                    color="red"
+                    loading={remove.isPending}
+                    onClick={() =>
+                      remove.mutate(matchId, {
+                        onSuccess: () => navigate(`/t/${slug}/matches`),
+                      })
+                    }
+                  >
+                    Wirklich löschen
+                  </Button>
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Abbrechen
+                  </Button>
+                </>
+              ) : (
                 <Button
-                  size="xs"
+                  size="compact-xs"
+                  variant="subtle"
                   color="red"
-                  loading={remove.isPending}
-                  onClick={() =>
-                    remove.mutate(matchId, {
-                      onSuccess: () => navigate(`/t/${slug}/matches`),
-                    })
-                  }
+                  onClick={() => setConfirmDelete(true)}
                 >
-                  Wirklich löschen
+                  Löschen
                 </Button>
-                <Button size="xs" variant="subtle" onClick={() => setConfirmDelete(false)}>
-                  Abbrechen
-                </Button>
-              </Group>
-            ) : (
-              <Button size="xs" variant="subtle" color="red" onClick={() => setConfirmDelete(true)}>
-                Löschen
-              </Button>
-            )
-          ) : null}
+              )
+            ) : null}
+            <Button
+              size="compact-xs"
+              disabled={!canEdit || Object.keys(patch).length === 0 || update.isPending}
+              loading={update.isPending}
+              onClick={() => update.mutate(patch)}
+            >
+              Speichern
+            </Button>
+          </Group>
+        </Group>
+
+        {/*
+         * Two fields, one row: this is a footnote to the day, not a form. The label is an
+         * `aria-label` so the row stays one line instead of stacking a caption over each input.
+         */}
+        <Group gap="xs" align="flex-start" wrap="nowrap">
+          <TextInput
+            size="xs"
+            style={{ flex: 2 }}
+            aria-label="Notiz zu diesem Tag"
+            placeholder="Notiz zu diesem Tag — z. B. sub toplaner, no comms"
+            value={draft.note}
+            disabled={!canEdit}
+            onChange={(event) => setDraft({ ...draft, note: event.currentTarget.value })}
+          />
+          <TextInput
+            size="xs"
+            style={{ flex: 1 }}
+            aria-label="Draft-Link"
+            placeholder="Draft-Link (drafter.lol)"
+            value={draft.draftUrl}
+            disabled={!canEdit}
+            onChange={(event) => setDraft({ ...draft, draftUrl: event.currentTarget.value })}
+          />
         </Group>
 
         {!canEdit ? (

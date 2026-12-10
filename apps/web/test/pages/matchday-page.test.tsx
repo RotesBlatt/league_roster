@@ -117,7 +117,11 @@ describe('what the page shows', () => {
     expect(await screen.findByText('2:0')).toBeDefined()
     expect(await screen.findByText('Sieg')).toBeDefined()
     expect(await screen.findByText('Scrim')).toBeDefined()
-    expect(await screen.findByText(/2 Game\(s\) · played/)).toBeDefined()
+    // the header states the day, the time, the series and the state as facts
+    expect(await screen.findByText('Datum')).toBeDefined()
+    expect(await screen.findByText('19:00 Uhr')).toBeDefined()
+    expect(await screen.findByText('Bo2')).toBeDefined()
+    expect(await screen.findByText('played')).toBeDefined()
   })
 
   test('the stored multisearch URL is one click away, verbatim (§5.1)', async () => {
@@ -138,12 +142,15 @@ describe('what the page shows', () => {
     // a coach has no account (§6.1): the row still renders, twice over — as the name and as the kind
     expect(screen.getAllByText('Coach').length).toBeGreaterThan(0)
     expect(await screen.findByText('their jungler always level-2 ganks bot')).toBeDefined()
-    expect(await screen.findByText('sub toplaner, no comms')).toBeDefined()
+    // this day's note lives in its input, so it is read as a value rather than as text
+    expect((screen.getByLabelText('Notiz zu diesem Tag') as HTMLInputElement).value).toBe(
+      'sub toplaner, no comms',
+    )
   })
 
   test('a VOD link with a timestamped note points at that moment (§8.3)', async () => {
     renderPage()
-    const jump = (await screen.findByText('VOD ab 19:42')) as HTMLAnchorElement
+    const jump = (await screen.findByText('ab 19:42 ↗')) as HTMLAnchorElement
     expect(jump.getAttribute('href')).toBe('https://youtu.be/abc?t=1182')
   })
 
@@ -327,20 +334,6 @@ describe('the scouting panel (§5, §6)', () => {
       body: { kind: 'coach', position: null },
     })
   })
-
-  test('hiding an account sends only the flag (§5.4)', async () => {
-    renderPage()
-    await screen.findByText('Chimmi Changa#POA')
-
-    fireEvent.click(screen.getAllByRole('checkbox', { name: 'ausblenden' })[0]!)
-
-    await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
-    expect(apiState.sentEnemyPatch).toEqual({
-      matchId: 'm1',
-      playerId: 'e1',
-      body: { ignored: true },
-    })
-  })
 })
 
 /**
@@ -397,10 +390,11 @@ describe('metadata, archive and delete (§9, §12)', () => {
     await screen.findByText('Notiz & Links')
 
     fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
-    // the confirm is part of the page, and says what goes with the row
-    expect(await screen.findByText('Spielzeilen und Gegnerliste gehen mit.')).toBeDefined()
+    // two taps: the second one is the confirm, and nothing is sent before it
+    const confirm = await screen.findByRole('button', { name: 'Wirklich löschen' })
+    expect(apiState.sentMatchdayDelete).toBeUndefined()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Wirklich löschen' }))
+    fireEvent.click(confirm)
     await waitFor(() => expect(apiState.sentMatchdayDelete).toBeDefined())
     expect(apiState.sentMatchdayDelete).toBe('m1')
   })
