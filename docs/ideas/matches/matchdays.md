@@ -1,9 +1,17 @@
 # Idea — matchdays: liga & scrim record-keeping (the "Liga" idea)
 
-**Status:** in progress — the model (§3) is live as of `a59613b`, the derived score/outcome and the
-roster sort are in `packages/shared` (`5962013`, `feaa9d3`), and
-`GET`/`POST /api/teams/:slug/matchdays` landed in `fe0260b`. Missing: the game-result `PATCH`, the
-enemy-player import and role `PATCH`, head-to-head, the scouting sample (§11.1), and every page.
+**Status:** in progress — the record-keeping half is **built and playable** (2026-12-02): the model
+(§3), the derived score/outcome and the roster sort in `packages/shared`, and on the API the
+`GET`/`POST …/matchdays`, the `PATCH`/`DELETE` on one matchday, the game writes, the multisearch
+import, the enemy-role `PATCH` and the opponent head-to-head + `opponent.note`; on the web the
+`/t/<slug>/matches` list with its Bilanz and create form, and the two-column matchday page (scouting
+left, game rows right, notes/archive/delete below). Every game row is `resultSource: 'manual'` and
+`riotMatchId` stays `NULL` — the manual path is the product (§2.1), not a bridge.
+**Missing:** the scouting sample (§11.1 — the `opponent_scout` table, `summarizeScout`, the two
+routes and the cooldown), the opponent page (§11's UI, incl. editing `opponent.note`, whose route is
+live), the per-player op.gg/deeplol links (§8.1 — they need a `platform` on the matchday, a schema
+decision of their own), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no
+button yet), and §13 (the home page's next/last card, which is `team-home`'s patch).
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -625,3 +633,46 @@ high pure-function ratio, so this is cheap:
    cached 6 h, refreshed under `match-history`'s cooldown. These three numbers are one tuning decision;
    confirm them together, because a Liga opponent prepared a day ahead wants a wider window than a
    five-minute scrim does.
+
+## 18. Decided while implementing (2026-12-02)
+
+The doc's open questions that got answered, and the places where building it changed the answer:
+
+- **Every route lives under `/teams/:slug`** (§14 sketched a mix of `/api/teams/:id/matchdays` and a
+  global `/api/matchdays/:matchId`). The shipped shape is
+  `…/teams/:slug/matchdays[/:matchId[…]]`, like `match-history`'s `…/matches`: the tenant is
+  structural, and a foreign matchday id is then *absent* from the scope, which is a 404 by
+  construction rather than by a hand-written check.
+- **The Bilanz window is the SPA's, not the API's** (Q1 → date range, default 90 days). The list
+  route is unfiltered unless asked, and it returns **the team's `today`** (`todayInZone`, the
+  planner's one implementation) so the window is built from the team's clock and never from
+  `Date.now()` in the browser (§7). `?type=&from=&to=` remain for an explicit, shareable range.
+- **Deleting and archiving are creator-or-captain** (Q5), in `packages/shared`
+  (`canDeleteMatchday`/`canEditMatchday`) so the SPA hides exactly the buttons the server would
+  refuse. Editing a live matchday stays open to every member, and an archived row is frozen until a
+  captain unlocks it.
+- **The importer accepts a plain `Name#TAG` list too** (Q3 → yes). One input, two parsers, chosen by
+  whether the paste starts with `http`; both are the shared ones, so the preview cannot promise what
+  the import then refuses.
+- **`POST …/games` takes an optional `idx`.** Appending `max+1` alone makes §12's collision
+  ("two people adding Game 3") untestable, because the race only bites when two requests read the
+  same maximum. With `idx` the 409 is deterministic, and the SPA can post the index it displays.
+- **Raising `bestOf` creates the missing game rows; lowering it deletes none.** The create path makes
+  the rows exist (§4), so a corrected series length should too — but never at the cost of a recorded
+  game, so a shorter `bestOf` leaves the extra rows alone.
+- **A coach given a position becomes a `sub`, not a player.** Roles arrive on overflow rows as
+  `kind = sub` (§6), and a human setting a lane on a `coach` means "this person plays", not "promote
+  them into the five". The rule lives in the SPA's `applyEnemyChange` because it is a rule, and the
+  two fields move together there so the database's CHECK never sees a coach with a role.
+- **Writes send the whole field group, not a patch to guess at.** The game row saves `result`, `side`,
+  `vodUrl` and `vodNote` together (so clearing one really clears it), while the matchday's own
+  metadata sends only the fields that changed — those two are the same `PATCH` endpoint with
+  different meanings.
+- **The page re-reads `today` from the list response instead of filtering server-side.** One request,
+  and the window cannot disagree with the Bilanz below it. `summarizeList` (SPA) sums the API's
+  already-derived `score`/`outcome` and is parity-tested against `summarize`, so the two cannot drift.
+- **`matchday.status` is only ever set by a human.** Nothing flips `scheduled` → `played` on its own:
+  the outcome is derived (§4), so an automatic status would be a second, weaker version of the same
+  fact — and a wrong one for a Bo2 that ended 1:1.
+- **Mantine's `Textarea autosize` is not used in the scouting panel.** Its resize hook needs
+  `document.fonts`, which the test DOM does not have; fixed rows cost nothing for a paste box.
