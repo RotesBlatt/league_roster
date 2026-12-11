@@ -71,11 +71,6 @@ export function ScoutingPanel({
                 Unser-Multisearch ↗
               </Anchor>
             ) : null}
-            {multisearchUrl && !showPaste ? (
-              <Anchor href={multisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-                Gegner-Multisearch ↗
-              </Anchor>
-            ) : null}
           </Group>
         </Group>
 
@@ -84,8 +79,15 @@ export function ScoutingPanel({
          * and an "ändern", not a permanent paste box — and a new matchday against a known team can
          * fill its roster from the stored link in one click.
          */}
+        {/*
+         * One line, §19 #5: the enemy link, the state and the toggle beside each other — not a
+         * second row of its own. The link moved down from the header so the three sit together.
+         */}
         {!showPaste && multisearchUrl ? (
-          <Group justify="space-between" align="center" wrap="wrap">
+          <Group gap="sm" align="center" wrap="wrap">
+            <Anchor href={multisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
+              Gegner-Multisearch ↗
+            </Anchor>
             {players.length === 0 ? (
               <Button
                 size="compact-xs"
