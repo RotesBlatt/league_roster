@@ -291,3 +291,16 @@ Four rules that are the actual design:
    quietly turn it into a ranking.
 6. **Attribution.** If a page shows this, it shows "via OP.GG" with a link. Decided in whatever patch
    renders it, not here.
+
+## 9. A consumer queued against this: auto-fill enemy roles
+
+Moved here from `matchdays.md` §19 #12 (2026-12-11), because it is this module's data doing the work.
+The matchdays multisearch import brings the enemy accounts in, then **every role is chosen by hand**
+from the selects — the one thing typed before the game is asked for afterwards. The idea: during the
+import, pull each account's position from op.gg and **auto-fill the role selects** above a confidence
+threshold (>80%); below it the role stays empty for a human.
+
+The data is already in this module's payload: `lol_list_summoner_matches` (§3.1) returns the target
+summoner's `position` per game, so a majority vote over recent games is the confidence signal. It
+waits on the module itself — nothing is implemented, and §3.1's traps apply to the vote too
+(`game_type` is region-dependent, and ARENA rows carry `position: null`).

@@ -12,9 +12,9 @@ routes and the cooldown), the opponent page (§11's UI, incl. editing `opponent.
 live), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no button yet), and §13
 (the home page's next/last card, which is `team-home`'s patch). The per-player op.gg/deeplol links
 **landed** without a `platform` column: the API derives the team's platform from its members'
-accounts (§8.1), so an unknown server yields no link instead of a guessed one. The layout's first
-pass is done and **needs polish** — the open items are §19, all design; the defects queued there
-(B5, B6, B7) are fixed, their regression tests the record.
+accounts (§8.1), so an unknown server yields no link instead of a guessed one. The layout's §19
+polish is **done** (2026-12-11): its defects (B5, B6, B7) were fixed with regression tests, and the
+last item — #12, auto-filling enemy roles — moved to `opgg-meta.md` §9.
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -680,7 +680,7 @@ The doc's open questions that got answered, and the places where building it cha
 - **Mantine's `Textarea autosize` is not used in the scouting panel.** Its resize hook needs
   `document.fonts`, which the test DOM does not have; fixed rows cost nothing for a paste box.
 
-## 19. UI backlog (2026-12-02)
+## 19. UI backlog (2026-12-02, closed 2026-12-11)
 
 The first pass of the one-page layout works and looks unfinished; this is the list from reviewing it,
 in the order the items were raised. The three defects queued here are **fixed**, their regression
@@ -719,7 +719,7 @@ right-click opens a menu with Ansehen plus the header actions (greyed out by the
 the create form takes the op.gg link and stores it on the matchday and the opponent; the two lists
 sit **side by side** (#10's decision — two columns, stacked on narrow screens); and the note strip
 **saves on blur with no save button** (#11's decision — a change stores itself when you leave the
-field). Remaining: **#12** (waits on `opgg-meta`).
+field). **#12** (auto-fill enemy roles) moved to `opgg-meta.md` §9 — the §19 backlog is **closed**.
 
 **Open question — two columns or more information?** The rows currently show date, type, opponent,
 score, games played and one action. Side by side halves the vertical space and makes "what is next vs
