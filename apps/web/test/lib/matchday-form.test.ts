@@ -57,6 +57,7 @@ describe('the draft and its body (§3)', () => {
       playDate: '2026-12-01',
       startTime: '19:30',
       bestOf: '5',
+      multisearchUrl: '  https://op.gg/de/lol/multisearch/euw2?summoners=a%23b  ',
     })
     expect(body).toEqual({
       opponentName: 'Anes',
@@ -65,7 +66,15 @@ describe('the draft and its body (§3)', () => {
       playDate: '2026-12-01',
       startMinute: 1170,
       bestOf: 5,
+      // §19 #8: the link travels with the create body, trimmed — §5.1 stores it verbatim
+      multisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
     })
+  })
+
+  test('an empty draft carries an empty link, and a blank one sends null', () => {
+    expect(emptyMatchdayDraft('2026-12-01').multisearchUrl).toBe('')
+    const body = toBody({ ...emptyMatchdayDraft('2026-12-01'), opponentName: 'Anes' })
+    expect(body.multisearchUrl).toBeNull()
   })
 
   test('a non-labelled type sends typeLabel null, not an empty string', () => {
@@ -98,5 +107,19 @@ describe('formErrors mirrors the route (§3, §12)', () => {
   test('a missing date or time is an error, not midnight', () => {
     expect(formErrors({ ...valid, playDate: '' }).join(' ')).toContain('Datum')
     expect(formErrors({ ...valid, startTime: '' }).join(' ')).toContain('Uhrzeit')
+  })
+
+  /**
+   * §19 #8: the link is optional, but a filled one has to be an op.gg multisearch URL — the same
+   * parser the import route uses, so the member sees the import's own refusal before the paste.
+   */
+  test('a filled link must parse; empty is fine', () => {
+    const good = 'https://op.gg/de/lol/multisearch/euw2?summoners=Chimmi+Changa%23POA'
+    expect(formErrors({ ...valid, multisearchUrl: good })).toEqual([])
+    expect(formErrors({ ...valid, multisearchUrl: '   ' })).toEqual([])
+
+    const errors = formErrors({ ...valid, multisearchUrl: 'nonsense' })
+    expect(errors.length).toBe(1)
+    expect(isSubmittable({ ...valid, multisearchUrl: 'nonsense' })).toBe(false)
   })
 })

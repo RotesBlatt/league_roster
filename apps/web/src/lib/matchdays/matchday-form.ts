@@ -1,4 +1,4 @@
-import { MATCHDAY_TYPES, type MatchdayType } from '@lol/shared'
+import { MATCHDAY_TYPES, type MatchdayType, parseMultisearch } from '@lol/shared'
 
 /**
  * The create form's state (matchdays.md §1.1, §7) — plain data, no React.
@@ -21,6 +21,8 @@ export interface MatchdayDraft {
   startTime: string
   /** a string, because a `<select>` hands one back; `toBody` narrows it */
   bestOf: string
+  /** the opponent's op.gg multisearch link, optional (§19 #8); stored verbatim (§5.1) */
+  multisearchUrl: string
 }
 
 export const BEST_OF_CHOICES = ['1', '2', '3', '4', '5', '7'] as const
@@ -58,6 +60,7 @@ export function emptyMatchdayDraft(today: string): MatchdayDraft {
     playDate: today,
     startTime: '19:00',
     bestOf: '3',
+    multisearchUrl: '',
   }
 }
 
@@ -79,6 +82,16 @@ export function formErrors(draft: MatchdayDraft): string[] {
     errors.push('Die Serienlänge ist ungültig.')
   }
 
+  /**
+   * §19 #8: the link is optional, but a filled one has to be an op.gg multisearch URL — the same
+   * parser the import route uses, so the refusal is the import's own sentence, not a new rule.
+   */
+  const link = draft.multisearchUrl.trim()
+  if (link !== '') {
+    const parsed = parseMultisearch(link)
+    if ('error' in parsed) errors.push(parsed.error)
+  }
+
   return errors
 }
 
@@ -93,6 +106,8 @@ export interface MatchdayBody {
   playDate: string
   startMinute: number
   bestOf: number
+  /** trimmed, or `null` when the field is blank — the route stores `null`, never `''` */
+  multisearchUrl: string | null
 }
 
 /**
@@ -110,6 +125,7 @@ export function toBody(draft: MatchdayDraft): MatchdayBody {
     // `formErrors` is the gate; this keeps the type honest without pretending 0 is a real fallback
     startMinute: startMinute ?? 0,
     bestOf: Number(draft.bestOf),
+    multisearchUrl: draft.multisearchUrl.trim() !== '' ? draft.multisearchUrl.trim() : null,
   }
 }
 

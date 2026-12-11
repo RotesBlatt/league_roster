@@ -234,7 +234,28 @@ describe('creating a matchday (§1.1, §12)', () => {
       playDate: today,
       startMinute: 1140,
       bestOf: 3,
+      // §19 #8: the link field is optional — an untouched form sends null, not ''
+      multisearchUrl: null,
     })
+  })
+
+  test('a pasted op.gg link travels with the create body (§19 #8)', async () => {
+    renderPage()
+    await screen.findByText('Anstehend')
+    fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
+    fireEvent.change(await screen.findByLabelText('Gegner'), { target: { value: 'Anes' } })
+
+    const link = 'https://op.gg/de/lol/multisearch/euw2?summoners=Chimmi+Changa%23POA'
+    fireEvent.change(screen.getByLabelText('OP.gg-Multisearch-Link'), {
+      target: { value: link },
+    })
+
+    const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
+    await waitFor(() => expect(submit.disabled).toBe(false))
+    fireEvent.click(submit)
+
+    await waitFor(() => expect(apiState.sentMatchdayCreate).toBeDefined())
+    expect(apiState.sentMatchdayCreate).toMatchObject({ multisearchUrl: link })
   })
 
   test('a blank opponent blocks the submit instead of sending it', async () => {

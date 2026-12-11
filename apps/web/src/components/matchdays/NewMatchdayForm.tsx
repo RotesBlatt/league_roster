@@ -91,6 +91,15 @@ export function NewMatchdayForm({
         />
       </Group>
 
+      {/* §19 #8: the link is the one thing typed before the game — one paste here instead of a
+          second one in the import box after the fact. Optional; a filled one must parse. */}
+      <TextInput
+        label="OP.gg-Multisearch-Link"
+        placeholder="https://op.gg/de/lol/multisearch/euw2?summoners=…"
+        value={form.multisearchUrl}
+        onChange={(event) => update({ multisearchUrl: event.currentTarget.value })}
+      />
+
       <Group justify="space-between" align="center" wrap="wrap">
         <Text size="xs" c={errors.length > 0 ? 'red' : 'dimmed'}>
           {errors.length > 0
