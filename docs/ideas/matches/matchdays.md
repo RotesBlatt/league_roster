@@ -703,6 +703,11 @@ marker — the theme puts it on the right, hugging the label,
 | 9 | **"Wettbewerb" is the wrong word** | A scrim is not a competition | Rename the field (e.g. **Liga**? or **Art**), which also means revisiting `MATCHDAY_TYPES`' labels — the enum stays |
 | 10 | **Anstehend / Vergangen are two full-width tables** | Each row carries little; two tables stack into a long page | Either **two columns side by side**, or richer rows. Open question below |
 
+**Work order (2026-12-11):** easy → hard — #4, #6, #5, #9, #3, #1, #2, #8, #7, #10. Four items carry a
+decision that has to be made before they are built, and it is not mine to guess: #9 (the new word for
+"Wettbewerb"), #1 and #2 (where the Bilanz sits and how the header fills its width), and #10 (two
+columns or richer rows — the open question below).
+
 **Open question — two columns or more information?** The rows currently show date, type, opponent,
 score, games played and one action. Side by side halves the vertical space and makes "what is next vs
 what happened" one glance. The alternative is to make each row worth its width: **side of the last
