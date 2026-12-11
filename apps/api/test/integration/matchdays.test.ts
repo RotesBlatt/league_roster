@@ -233,6 +233,39 @@ describe('POST /api/teams/:slug/matchdays', () => {
     const rows = await ctx.db.select().from(matchdays).where(eq(matchdays.id, matchdayId))
     expect(rows[0]!.teamId).toBe(teamAId)
   })
+
+  /**
+   * §19 #8: the link is the one thing typed before the game, so the create form accepts it — and it
+   * lands on the **opponent** too, exactly like the import route (§9): knowledge about the team,
+   * not about one evening.
+   */
+  test('a pasted multisearch URL lands on the opponent too (§19 #8)', async () => {
+    const res = await post(body({ multisearchUrl: MULTISEARCH_URL }))
+    expect(res.status).toBe(201)
+    const opponentId = await opponentIdOf(res)
+    const [opponent] = await ctx.db.select().from(opponents).where(eq(opponents.id, opponentId!))
+    expect(opponent?.multisearchUrl).toBe(MULTISEARCH_URL)
+  })
+
+  test('the newest pasted link wins, and no link leaves the stored one alone', async () => {
+    const other = MULTISEARCH_URL.replace('SamuRat%23G314', 'Someone%23else')
+
+    await post(body({ multisearchUrl: MULTISEARCH_URL }))
+    const opponentId = await opponentIdOf(
+      await post(body({ playDate: '2027-03-01', multisearchUrl: other })),
+    )
+
+    const stored = async () =>
+      (await ctx.db.select().from(opponents).where(eq(opponents.id, opponentId!)))[0]
+        ?.multisearchUrl
+
+    // a newer paste replaces the stored link — the import route overwrites the same way
+    expect(await stored()).toBe(other)
+
+    // creating without a link never blanks the opponent's stored one
+    await post(body({ playDate: '2027-04-01' }))
+    expect(await stored()).toBe(other)
+  })
 })
 
 /**

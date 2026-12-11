@@ -156,6 +156,16 @@ export async function createMatchday(
   // §3: "Anes" and "anes " are one team. One call owns it, so this stays a status-code decision.
   const opponent = await upsertOpponent(db, team.id, value.opponentName, now)
 
+  /**
+   * §19 #8: a link pasted at create time lands on the **opponent** too, exactly like the import
+   * route (§9) — it is knowledge about the team, not about one evening, and the newest paste wins.
+   * No link leaves the stored one alone, so a create without a field never blanks it.
+   */
+  const link = value.multisearchUrl?.trim()
+  if (link) {
+    await db.update(opponents).set({ multisearchUrl: link }).where(eq(opponents.id, opponent.id))
+  }
+
   const matchdayId = crypto.randomUUID()
   await db.insert(matchdays).values({
     id: matchdayId,
