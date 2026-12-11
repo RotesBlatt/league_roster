@@ -415,7 +415,7 @@ describe('metadata, archive and delete (§9, §12)', () => {
 
     const note = screen.getByLabelText('Notiz zu diesem Tag')
     fireEvent.change(note, { target: { value: 'jungler pathing was off' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    fireEvent.blur(note)
 
     await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
     // the draft link was untouched, so it is not in the patch
@@ -423,6 +423,25 @@ describe('metadata, archive and delete (§9, §12)', () => {
       matchId: 'm1',
       body: { note: 'jungler pathing was off' },
     })
+  })
+
+  test('the note strip has no save button — changes save on their own (§19 #11)', async () => {
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull()
+  })
+
+  test('leaving the note untouched sends nothing (§19 #11)', async () => {
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    const note = screen.getByLabelText('Notiz zu diesem Tag')
+    fireEvent.blur(note)
+
+    // no trigger fired, so no request may land — give a stray one a moment to show up
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(apiState.sentMatchdayPatch).toBeUndefined()
   })
 
   test('the creator may archive and delete their own matchday', async () => {

@@ -1,5 +1,5 @@
 import { canEditMatchday, type MatchdayStatus } from '@lol/shared'
-import { Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { Group, Paper, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { useUpdateMatchday } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -43,23 +43,19 @@ export function MetadataPanel({
 
   const patch = metaPatch(draft, matchday)
 
+  /** §19 #11: no save button — leaving a field with unsaved text stores it right away. */
+  const saveOnBlur = () => {
+    if (canEdit && Object.keys(patch).length > 0) update.mutate(patch)
+  }
+
   return (
     <Paper withBorder p="sm">
       <Stack gap="xs">
-        {/* one thin strip: title on the left, the note's own save on the right */}
-        <Group justify="space-between" align="center" wrap="nowrap">
-          <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-            Notiz & Links
-          </Text>
-          <Button
-            size="compact-xs"
-            disabled={!canEdit || Object.keys(patch).length === 0 || update.isPending}
-            loading={update.isPending}
-            onClick={() => update.mutate(patch)}
-          >
-            Speichern
-          </Button>
-        </Group>
+        {/* one thin strip: just the title. There is no save button — a change stores itself when
+         * the field loses focus (§19 #11), so there is nothing to submit. */}
+        <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+          Notiz & Links
+        </Text>
 
         {/*
          * Two fields, one row: this is a footnote to the day, not a form. The label is an
@@ -74,6 +70,7 @@ export function MetadataPanel({
             value={draft.note}
             disabled={!canEdit}
             onChange={(event) => setDraft({ ...draft, note: event.currentTarget.value })}
+            onBlur={saveOnBlur}
           />
           <TextInput
             size="xs"
@@ -83,6 +80,7 @@ export function MetadataPanel({
             value={draft.draftUrl}
             disabled={!canEdit}
             onChange={(event) => setDraft({ ...draft, draftUrl: event.currentTarget.value })}
+            onBlur={saveOnBlur}
           />
         </Group>
 
