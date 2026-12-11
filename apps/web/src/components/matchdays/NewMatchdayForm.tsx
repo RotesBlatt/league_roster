@@ -32,10 +32,16 @@ export function NewMatchdayForm({
 }) {
   const create = useCreateMatchday(slug)
   const [draft, setDraft] = useState<MatchdayDraft | null>(null)
+  // B7: a fresh form is quiet. Errors only surface once the member has touched a field, so the
+  // disabled button — not a wall of red — is the cue for an obviously empty field.
+  const [touched, setTouched] = useState(false)
 
   const form = draft ?? emptyMatchdayDraft(today)
-  const errors = formErrors(form)
-  const update = (patch: Partial<MatchdayDraft>) => setDraft({ ...form, ...patch })
+  const errors = touched ? formErrors(form) : []
+  const update = (patch: Partial<MatchdayDraft>) => {
+    setTouched(true)
+    setDraft({ ...form, ...patch })
+  }
 
   return (
     <Stack gap="sm">

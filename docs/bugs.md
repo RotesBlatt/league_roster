@@ -40,7 +40,6 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
-| B7 | minor | matchdays UI | "Ein Gegner wird gebraucht" is shown in a freshly opened create form, before anything was typed | 2026-12-02 |
 
 ### B4 — a broken import kills the dev server, permanently and silently
 
@@ -80,23 +79,5 @@ restart to be noticed.
 
 **Notes.** The immediate cause was an edit of mine, already corrected; the entry is kept because the
 *behaviour* — fatal, unrecoverable, invisible — repeats with every bad edit.
-
----
-
-### B7 — a validation message appears before the member typed anything
-
-**Repro.** On `/t/<slug>/matches`, click **+ Match**.
-
-**Actual.** The form opens with "Ein Gegner wird gebraucht." in red, and **Anlegen** disabled, before
-the opponent field was ever touched.
-
-**Expected.** A fresh form is quiet: no error until the field was touched or the form was submitted.
-The disabled button is enough of a hint for an obviously empty field.
-
-**Suspects (not established).**
-
-- `formErrors(draft)` is evaluated on every render and has no notion of "touched";
-- the same validator feeds `isSubmittable`, so the fix needs a separate "show errors" flag rather than
-  dropping the rule.
 
 ---

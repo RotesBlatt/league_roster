@@ -13,8 +13,8 @@ live), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no
 (the home page's next/last card, which is `team-home`'s patch). The per-player op.gg/deeplol links
 **landed** without a `platform` column: the API derives the team's platform from its members'
 accounts (§8.1), so an unknown server yields no link instead of a guessed one. The layout's first
-pass is done and **needs polish** — the open items are §19, and one of them is a defect in
-`docs/bugs.md` (B7; B5 and B6 are fixed — their regression tests are the record).
+pass is done and **needs polish** — the open items are §19, all design; the defects queued there
+(B5, B6, B7) are fixed, their regression tests the record.
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -683,11 +683,12 @@ The doc's open questions that got answered, and the places where building it cha
 ## 19. UI backlog (2026-12-02)
 
 The first pass of the one-page layout works and looks unfinished; this is the list from reviewing it,
-in the order the items were raised. **Defect** (a premature error) is in `docs/bugs.md` as **B7** —
-a fix with a regression test, not a design decision. (B5, the clipped W/L control, and B6, the
-left-side check marker, are fixed: the control is a segmented control and the theme puts the marker
-on the right, hugging the label — regression-tested in `apps/web/test/components/matchdays/games-table.test.tsx` and
-`apps/web/test/components/select-check-icon.test.tsx`.) What follows is design.
+in the order the items were raised. The three defects queued here are **fixed**, their regression
+tests the record: **B7** (the premature error — the form stays quiet until a field is touched,
+`apps/web/test/pages/matches-page.test.tsx`), **B5** (the clipped W/L control — now a segmented
+control, `apps/web/test/components/matchdays/games-table.test.tsx`) and **B6** (the left-side check
+marker — the theme puts it on the right, hugging the label,
+`apps/web/test/components/select-check-icon.test.tsx`). What follows is design.
 
 | # | Item | Why it bothers us | Note |
 | --- | --- | --- | --- |

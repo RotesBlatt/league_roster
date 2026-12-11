@@ -231,6 +231,25 @@ describe('creating a matchday (§1.1, §12)', () => {
 
     const submit = (await screen.findByRole('button', { name: 'Anlegen' })) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
+  })
+
+  test('a fresh form is quiet; the error appears once the opponent is touched (B7)', async () => {
+    renderPage()
+    await screen.findByText('Anstehend')
+    fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
+
+    // a fresh form shows no red error — the hint, and the disabled button, are the cues
+    await screen.findByLabelText('Gegner')
+    expect(screen.queryByText(/Ein Gegner wird gebraucht/)).toBeNull()
+    expect(screen.getByText(/Die Spielzeilen entstehen/)).toBeDefined()
+    expect((screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+
+    // touch the opponent field — type, then clear — and the error appears
+    const opponent = screen.getByLabelText('Gegner')
+    fireEvent.change(opponent, { target: { value: 'A' } })
+    fireEvent.change(opponent, { target: { value: '' } })
     expect(screen.getByText(/Ein Gegner wird gebraucht/)).toBeDefined()
   })
 })
