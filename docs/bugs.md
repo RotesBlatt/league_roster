@@ -35,11 +35,12 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 
 ## Open
 
-**Next id:** `B8`
+**Next id:** `B9`
 
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
+| B8 | major | web + api | Archiving a matchday freezes only the note fields — games and enemy roles stay writable, in the UI and in the API | 2026-12-11 |
 
 ### B4 — a broken import kills the dev server, permanently and silently
 
@@ -79,5 +80,29 @@ restart to be noticed.
 
 **Notes.** The immediate cause was an edit of mine, already corrected; the entry is kept because the
 *behaviour* — fatal, unrecoverable, invisible — repeats with every bad edit.
+
+---
+
+### B8 — archiving does not freeze the matchday
+
+**Repro.** Open a matchday and archive it ("Archivieren"). The status becomes `archived`, but the
+games table stays fully editable — W/L, side, VOD, note — and so does the enemy roster (roles,
+kind). Recording a game on an archived matchday succeeds.
+
+**Actual.** The freeze exists in exactly one place: the metadata PATCH. `updateMatchday`
+(`apps/api/src/lib/matchday-write.ts`) runs `canEditMatchday` and answers 403 "This matchday is
+archived — a captain has to unlock it first.", and `MetadataPanel` disables the note and draft
+fields. `recordGame` and `addGame` (same file) and `updateEnemyPlayer`
+(`apps/api/src/lib/enemy-import.ts`) select the matchday by id + team and never look at `status`;
+`GamesTable` and `ScoutingPanel` receive no frozen state, so their controls stay live.
+
+**Expected.** §12: "Edit an archived matchday | captain, explicit unlock". An archived row is
+frozen for everyone except a captain who unlocked it — the UI disables the controls, and the API
+refuses the writes with the same sentence the metadata PATCH already uses.
+
+**Suspects (not established).** The freeze was written per-route instead of once: `updateMatchday`
+carries the `canEditMatchday` guard, the game and enemy writers never got one. The fix patch should
+guard all three writers — one shared check, not three copies — and disable the two panels, with a
+regression test per writer.
 
 ---

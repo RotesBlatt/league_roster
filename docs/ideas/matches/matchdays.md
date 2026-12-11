@@ -702,11 +702,14 @@ marker — the theme puts it on the right, hugging the label,
 | 8 | **The create form has no multisearch field** | The link is the one thing typed before the game; it is asked for afterwards | Accept the op.gg link in the create form, store it on the matchday and the opponent (§5.3, §9) — one paste instead of two |
 | 9 | **"Wettbewerb" is the wrong word** | A scrim is not a competition | Rename the field (e.g. **Liga**? or **Art**), which also means revisiting `MATCHDAY_TYPES`' labels — the enum stays |
 | 10 | **Anstehend / Vergangen are two full-width tables** | Each row carries little; two tables stack into a long page | Either **two columns side by side**, or richer rows. Open question below |
+| 11 | **The save button is always visible** | "Speichern" in the note strip is permanent; it reads as a form to submit, not a footnote to the day | No save button should be visible unless explicitly told to — only while the strip is being edited, or only when something changed. Decision needed: what counts as "explicitly told" |
+| 12 | **Enemy roles are hand-picked after the import** | The multisearch import brings the accounts in, then every role is chosen by hand from the selects | Pull the positions from the op.gg MCP service (`opgg-meta.md`) during the import and **auto-fill the role selects** above a confidence threshold (>80%); below it the role stays empty |
 
 **Work order (2026-12-11):** easy → hard — #4, #6, #5, #9, #3, #1, #2, #8, #7, #10. Four items carry a
 decision that has to be made before they are built, and it is not mine to guess: #9 (the new word for
 "Wettbewerb"), #1 and #2 (where the Bilanz sits and how the header fills its width), and #10 (two
-columns or richer rows — the open question below).
+columns or richer rows — the open question below). Added the same day: **#11 and #12** — #11 carries
+a decision (what counts as "explicitly told"), #12 waits on `opgg-meta`.
 
 **Open question — two columns or more information?** The rows currently show date, type, opponent,
 score, games played and one action. Side by side halves the vertical space and makes "what is next vs
