@@ -165,6 +165,16 @@ describe('the one-page layout (§13)', () => {
     expect(screen.queryByText('1 S · 1 U · 1 N')).toBeNull()
   })
 
+  test('a lone Bilanz card fills the row instead of floating at a third (§19 #1)', async () => {
+    renderPage()
+    await screen.findByText('vs. Radiance')
+
+    // one type in the window → one card. The row is a growing group, so the card
+    // stretches across the full width instead of occupying a third of it.
+    const card = await screen.findByText('1 S · 1 U · 0 N')
+    expect(card.closest('[data-grow]')).not.toBeNull()
+  })
+
   test('"Alle" widens the cards and the lists (§10.4)', async () => {
     renderPage()
     await screen.findByText('Games 3 : 1 · 75 % · 1 offen')

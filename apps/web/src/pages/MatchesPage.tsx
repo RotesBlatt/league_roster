@@ -6,7 +6,6 @@ import {
   Modal,
   Paper,
   SegmentedControl,
-  SimpleGrid,
   Stack,
   Table,
   Text,
@@ -99,10 +98,11 @@ export function MatchesPage() {
 
       {/*
        * Per type, never combined (§10.2): a scrim win is not a league win. Matches and games stay
-       * different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3).
+       * different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3). The row grows, so
+       * a lone card fills its width instead of floating at a third (§19 #1).
        */}
       {bilanz.length > 0 ? (
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+        <Group grow gap="sm">
           {bilanz.map((row) => (
             <Paper key={row.type} withBorder p="md">
               <Stack gap={2}>
@@ -117,7 +117,7 @@ export function MatchesPage() {
               </Stack>
             </Paper>
           ))}
-        </SimpleGrid>
+        </Group>
       ) : null}
 
       <FixtureList
