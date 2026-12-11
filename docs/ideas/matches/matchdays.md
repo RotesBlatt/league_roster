@@ -714,8 +714,12 @@ a decision (what counts as "explicitly told"), #12 waits on `opgg-meta`.
 **Progress (2026-12-11):** #4, #6, #5, #9 and #3 are built. **#1** is built too: the Bilanz keeps its
 row above the lists, but the row now grows, so a lone card fills its width instead of floating at a
 third. **#2** is resolved by #3 — moving the actions into the header was one of its two offered fixes,
-so the header's empty right half is gone. Remaining: #8, #7, #10 (decision), #11 (decision), #12
-(waits on `opgg-meta`).
+so the header's empty right half is gone. **#7, #8, #10 and #11** are built as well: a fixture row's
+right-click opens a menu with Ansehen plus the header actions (greyed out by the shared §12 rule);
+the create form takes the op.gg link and stores it on the matchday and the opponent; the two lists
+sit **side by side** (#10's decision — two columns, stacked on narrow screens); and the note strip
+**saves on blur with no save button** (#11's decision — a change stores itself when you leave the
+field). Remaining: **#12** (waits on `opgg-meta`).
 
 **Open question — two columns or more information?** The rows currently show date, type, opponent,
 score, games played and one action. Side by side halves the vertical space and makes "what is next vs
@@ -724,6 +728,9 @@ game**, **VOD link present?**, **opponent accounts imported?**, **BoN vs games p
 and the **creator** in the row — all of which the list endpoint would have to carry (`opponentId` is
 already there; `enemyCount`, `vodCount`, `creatorName` would be new). Pick one before building;
 doing both at once produces a table too dense to scan.
+
+**Resolved (2026-12-11): two columns side by side** — #10 is built; richer rows stay an option if the
+lists ever feel too empty.
 
 **Not a backlog item, but decided here:** the "ausblenden" checkbox is gone from the enemy table
 (§5.4's `ignored` flag stays in the schema and the API — the *control* was noise in a scouting view;
