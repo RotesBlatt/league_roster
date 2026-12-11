@@ -13,8 +13,8 @@ live), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no
 (the home page's next/last card, which is `team-home`'s patch). The per-player op.gg/deeplol links
 **landed** without a `platform` column: the API derives the team's platform from its members'
 accounts (§8.1), so an unknown server yields no link instead of a guessed one. The layout's first
-pass is done and **needs polish** — the open items are §19, and three of them are defects in
-`docs/bugs.md` (B5, B6, B7).
+pass is done and **needs polish** — the open items are §19, and two of them are defects in
+`docs/bugs.md` (B6, B7; B5 — the clipped W/L control — is fixed, its regression test is the record).
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -683,9 +683,10 @@ The doc's open questions that got answered, and the places where building it cha
 ## 19. UI backlog (2026-12-02)
 
 The first pass of the one-page layout works and looks unfinished; this is the list from reviewing it,
-in the order the items were raised. **Defects** (a clipped control, a select's marker, a premature
-error) are in `docs/bugs.md` as **B5**, **B6**, **B7** — they are fixes with regression tests, not
-design decisions. What follows is design.
+in the order the items were raised. **Defects** (a select's marker, a premature
+error) are in `docs/bugs.md` as **B6**, **B7** — fixes with regression tests, not design decisions.
+(B5, the clipped W/L control, is fixed: the control is a segmented control, regression-tested in
+`apps/web/test/components/matchdays/games-table.test.tsx`.) What follows is design.
 
 | # | Item | Why it bothers us | Note |
 | --- | --- | --- | --- |

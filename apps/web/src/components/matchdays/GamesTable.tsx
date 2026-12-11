@@ -1,4 +1,12 @@
-import { Anchor, Group, NativeSelect, Table, Text, TextInput } from '@mantine/core'
+import {
+  Anchor,
+  Group,
+  NativeSelect,
+  SegmentedControl,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useEffect, useState } from 'react'
 import {
   draftFromGame,
@@ -97,12 +105,13 @@ function GameTableRow({
       </Table.Td>
 
       <Table.Td>
-        <NativeSelect
+        {/* B5: a select in a 72px cell clipped its own value; three tappable letters fit, and one
+            tap is the whole change — what happens at 23:40 on a phone. */}
+        <SegmentedControl
           size="xs"
           aria-label="Ergebnis"
           value={draft.result ?? 'none'}
-          onChange={(event) => {
-            const value = event.currentTarget.value
+          onChange={(value) => {
             const result = value === 'none' ? null : value
             update({ result })
             onSave({ ...draft, result })

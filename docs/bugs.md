@@ -40,7 +40,6 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
-| B5 | major | matchdays UI | The W/L select in the games table is too narrow: the chosen value is clipped | 2026-12-02 |
 | B6 | minor | matchdays UI | A `Select`'s selected-option marker sits on the left, so the chosen value looks "tabbed in" | 2026-12-02 |
 | B7 | minor | matchdays UI | "Ein Gegner wird gebraucht" is shown in a freshly opened create form, before anything was typed | 2026-12-02 |
 
@@ -82,24 +81,6 @@ restart to be noticed.
 
 **Notes.** The immediate cause was an edit of mine, already corrected; the entry is kept because the
 *behaviour* — fatal, unrecoverable, invisible — repeats with every bad edit.
-
----
-
-### B5 — the W/L select clips its own value
-
-**Repro.** Open a matchday (`/t/<slug>/matches`), look at the games table's W/L column.
-
-**Actual.** The column is `w={72}` and the `NativeSelect` renders a chosen value plus Mantine's own
-padding and chevron, so `W`, `L` and `–` are partially cut off — in the primary action of the page,
-the one a member taps at 23:40.
-
-**Expected.** The value is fully readable without widening the row's other cells.
-
-**Suspects (not established).**
-
-- the fixed cell width is smaller than the control's intrinsic width;
-- `size="xs"` shrinks the text but not the chevron's reserved space;
-- a compact segmented control (two or three tappable letters) may fit better than a select here.
 
 ---
 

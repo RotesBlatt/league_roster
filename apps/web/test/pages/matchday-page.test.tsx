@@ -221,11 +221,12 @@ describe('what the page shows', () => {
 })
 
 describe('recording a game (§2.1, §12)', () => {
-  test('a tap on S saves the whole row, with the untouched fields as null', async () => {
+  test('a tap on W saves the whole row, with the untouched fields as null', async () => {
     renderPage()
     await screen.findByText('Game 1')
 
-    fireEvent.change(screen.getAllByLabelText('Ergebnis')[0]!, { target: { value: 'win' } })
+    // B5: the W/L control is a segmented control now — one tap on the letter, not a dropdown
+    fireEvent.click(screen.getAllByRole('radio', { name: 'W' })[0]!)
 
     await waitFor(() => expect(apiState.sentGamePatch).toBeDefined())
     expect(apiState.sentGamePatch).toEqual({
