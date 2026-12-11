@@ -53,7 +53,7 @@ export function NewMatchdayForm({
           onChange={(event) => update({ opponentName: event.currentTarget.value })}
         />
         <Select
-          label="Wettbewerb"
+          label="Liga"
           data={TYPE_CHOICES}
           value={form.type}
           onChange={(value) => value && update({ type: value })}

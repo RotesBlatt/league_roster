@@ -68,7 +68,7 @@ export function formErrors(draft: MatchdayDraft): string[] {
   if (draft.opponentName.trim() === '') errors.push('Ein Gegner wird gebraucht.')
 
   if (draft.type === 'other' && draft.typeLabel.trim() === '') {
-    errors.push('Bei "Sonstige" fehlt die Bezeichnung des Wettbewerbs.')
+    errors.push('Bei "Sonstige" fehlt die Bezeichnung.')
   }
 
   if (!DATE_PATTERN.test(draft.playDate)) errors.push('Das Datum fehlt.')

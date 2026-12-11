@@ -208,6 +208,8 @@ describe('creating a matchday (§1.1, §12)', () => {
     expect(screen.queryByLabelText('Gegner')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
+    // §19 #9: the type field is a Liga, not a "Wettbewerb" — a scrim is not a competition
+    expect((await screen.findAllByLabelText('Liga')).length).toBeGreaterThan(0)
     fireEvent.change(await screen.findByLabelText('Gegner'), { target: { value: '  Anes  ' } })
 
     const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
