@@ -2,13 +2,7 @@ import { buildMultisearchUrl } from '@lol/shared'
 import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useMatchday, useMe, useRecordGame, useRoster } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
-import {
-  formatDayLabel,
-  outcomeBadge,
-  rolesAssigned,
-  scoreText,
-  typeLabel,
-} from '../../lib/matchdays/archive.ts'
+import { formatDayLabel, outcomeBadge, scoreText, typeLabel } from '../../lib/matchdays/archive.ts'
 import { gamePatch } from '../../lib/matchdays/game-row.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
 import { GamesTable } from './GamesTable.tsx'
@@ -73,12 +67,6 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
         </Group>
 
         {/* the opponent's and our own multisearch links live in the scouting panel, not here (§5.1) */}
-
-        <Text size="xs" c={rolesAssigned(matchday.enemyPlayers) ? 'teal' : 'orange'}>
-          {rolesAssigned(matchday.enemyPlayers)
-            ? '✓ Alle Accounts einer Rolle zugeordnet'
-            : 'Noch nicht alle Accounts haben eine Rolle'}
-        </Text>
       </Stack>
 
       <Grid>

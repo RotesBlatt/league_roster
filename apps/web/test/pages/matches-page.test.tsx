@@ -137,8 +137,9 @@ describe('the one-page layout (§13)', () => {
     expect(multisearch.getAttribute('href')).toBe(
       'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
     )
-    // the one assigned player means the panel can say so
-    expect(await screen.findByText('✓ Alle Accounts einer Rolle zugeordnet')).toBeDefined()
+    // #4: the role sentence is gone — EnemyTable's `–` is the only signal a role is missing
+    expect(screen.queryByText('✓ Alle Accounts einer Rolle zugeordnet')).toBeNull()
+    expect(screen.queryByText('Noch nicht alle Accounts haben eine Rolle')).toBeNull()
   })
 
   test('anstehend holds today and later; vergangen holds the rest, newest first', async () => {
