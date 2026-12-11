@@ -40,7 +40,6 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
-| B6 | minor | matchdays UI | A `Select`'s selected-option marker sits on the left, so the chosen value looks "tabbed in" | 2026-12-02 |
 | B7 | minor | matchdays UI | "Ein Gegner wird gebraucht" is shown in a freshly opened create form, before anything was typed | 2026-12-02 |
 
 ### B4 — a broken import kills the dev server, permanently and silently
@@ -81,23 +80,6 @@ restart to be noticed.
 
 **Notes.** The immediate cause was an edit of mine, already corrected; the entry is kept because the
 *behaviour* — fatal, unrecoverable, invisible — repeats with every bad edit.
-
----
-
-### B6 — a select's check marker is on the left, so the value looks indented
-
-**Repro.** Open the create-matchday modal, open the **Serie** or **Wettbewerb** dropdown, pick a value.
-
-**Actual.** The selected option shows its check icon on the **left** of the label, which pushes that
-row's text to the right; the chosen row reads as "tabbed in" compared to the others.
-
-**Expected.** The marker is on the right (or absent), and every option's text starts at the same x.
-
-**Suspects (not established).**
-
-- Mantine's `Combobox` check icon is placed per its default theme; a `Combobox`/`Select` theme override
-  may move it, and nothing in this repo sets one;
-- the `leftSection`-style layout could also be a side effect of a global `MantineProvider` default.
 
 ---
 
