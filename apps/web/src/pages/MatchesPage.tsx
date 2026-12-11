@@ -1,8 +1,10 @@
+import { canDeleteMatchday, type MatchdayStatus } from '@lol/shared'
 import {
   Badge,
   Button,
   Group,
   Loader,
+  Menu,
   Modal,
   Paper,
   SegmentedControl,
@@ -13,7 +15,7 @@ import {
 } from '@mantine/core'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { useMatchdays } from '../api/hooks.ts'
+import { useDeleteMatchday, useMatchdays, useMe, useUpdateMatchday } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { MatchdayDetail } from '../components/matchdays/MatchdayDetail.tsx'
 import { NewMatchdayForm } from '../components/matchdays/NewMatchdayForm.tsx'
@@ -30,6 +32,7 @@ import {
   summarizeList,
   typeLabel,
 } from '../lib/matchdays/archive.ts'
+import { archiveAction } from '../lib/matchdays/metadata.ts'
 import { formatMinute } from '../lib/planner/availability-grid.ts'
 
 /**
@@ -68,6 +71,14 @@ export function MatchesPage() {
     const next = new URLSearchParams(params)
     next.set('match', id)
     setParams(next)
+  }
+  /** a deleted row that was open must not leave the detail pointing at a 404 */
+  const onDeleted = (id: string) => {
+    if (params.get('match') === id) {
+      const next = new URLSearchParams(params)
+      next.delete('match')
+      setParams(next)
+    }
   }
 
   return (
@@ -125,6 +136,8 @@ export function MatchesPage() {
         rows={upcoming}
         selectedId={selectedId}
         onSelect={select}
+        slug={slug}
+        onDeleted={onDeleted}
         empty="Nichts geplant."
         action={
           <Button size="xs" variant="light" onClick={() => setCreating(true)}>
@@ -138,6 +151,8 @@ export function MatchesPage() {
         rows={past}
         selectedId={selectedId}
         onSelect={select}
+        slug={slug}
+        onDeleted={onDeleted}
         empty="Noch keine gespielten Matchdays in diesem Zeitraum."
       />
 
@@ -148,7 +163,7 @@ export function MatchesPage() {
   )
 }
 
-interface FixtureRow {
+interface FixtureRowData {
   id: string
   opponentName: string | null
   type: string
@@ -157,6 +172,9 @@ interface FixtureRow {
   startMinute: number
   score: { wins: number; losses: number; played: number }
   outcome: string
+  /** the row menu gates archive/delete by status and creator (§12, §19 #7) */
+  status: MatchdayStatus
+  createdBy: string | null
 }
 
 /**
@@ -168,13 +186,17 @@ function FixtureList({
   rows,
   selectedId,
   onSelect,
+  slug,
+  onDeleted,
   empty,
   action,
 }: {
   title: string
-  rows: FixtureRow[]
+  rows: FixtureRowData[]
   selectedId: string | null
   onSelect: (id: string) => void
+  slug: string
+  onDeleted: (id: string) => void
   empty: string
   action?: React.ReactNode
 }) {
@@ -205,62 +227,127 @@ function FixtureList({
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {rows.map((row) => {
-                const badge = outcomeBadge(row.outcome)
-                const selected = row.id === selectedId
-                return (
-                  <Table.Tr
-                    key={row.id}
-                    style={
-                      selected ? { background: 'var(--mantine-color-default-hover)' } : undefined
-                    }
-                  >
-                    <Table.Td>
-                      <Text size="sm">
-                        {formatDayLabel(row.playDate)} · {formatMinute(row.startMinute)}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      <Badge size="xs" variant="light">
-                        {typeLabel(row.type, row.typeLabel)}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm" fw={selected ? 700 : 400}>
-                        {row.opponentName ?? '—'}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      <Group gap={6} wrap="nowrap">
-                        <Text size="sm" ff="monospace">
-                          {scoreText(row.score)}
-                        </Text>
-                        <Badge size="xs" color={badge.color} variant="light">
-                          {badge.short}
-                        </Badge>
-                      </Group>
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm" c="dimmed">
-                        {row.score.played}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      <Button
-                        size="compact-xs"
-                        variant={selected ? 'filled' : 'subtle'}
-                        onClick={() => onSelect(row.id)}
-                      >
-                        Ansehen
-                      </Button>
-                    </Table.Td>
-                  </Table.Tr>
-                )
-              })}
+              {rows.map((row) => (
+                <FixtureRow
+                  key={row.id}
+                  row={row}
+                  selected={row.id === selectedId}
+                  onSelect={onSelect}
+                  slug={slug}
+                  onDeleted={onDeleted}
+                />
+              ))}
             </Table.Tbody>
           </Table>
         )}
       </Stack>
     </Paper>
+  )
+}
+
+/**
+ * One fixture row (§13) — and its right-click menu (§19 #7): **Ansehen plus the header actions,
+ * without switching the detail first.** Archive and delete carry the same shared creator-or-captain
+ * gate the server enforces (§12); for a member who may not use them they are greyed out, not
+ * hidden — the menu is the same shape for everyone, and delete asks twice, inside the open menu.
+ */
+function FixtureRow({
+  row,
+  slug,
+  selected,
+  onSelect,
+  onDeleted,
+}: {
+  row: FixtureRowData
+  slug: string
+  selected: boolean
+  onSelect: (id: string) => void
+  onDeleted: (id: string) => void
+}) {
+  const me = useMe()
+  const update = useUpdateMatchday(slug, row.id)
+  const remove = useDeleteMatchday(slug)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const mayDelete = me.data
+    ? canDeleteMatchday({
+        userId: me.data.id,
+        createdBy: row.createdBy,
+        isCaptain: me.data.role === 'captain',
+      })
+    : false
+  const archive = archiveAction(row.status)
+  const badge = outcomeBadge(row.outcome)
+
+  return (
+    <Menu shadow="md" width={180}>
+      <Menu.ContextMenu>
+        <Table.Tr
+          style={selected ? { background: 'var(--mantine-color-default-hover)' } : undefined}
+        >
+          <Table.Td>
+            <Text size="sm">
+              {formatDayLabel(row.playDate)} · {formatMinute(row.startMinute)}
+            </Text>
+          </Table.Td>
+          <Table.Td>
+            <Badge size="xs" variant="light">
+              {typeLabel(row.type, row.typeLabel)}
+            </Badge>
+          </Table.Td>
+          <Table.Td>
+            <Text size="sm" fw={selected ? 700 : 400}>
+              {row.opponentName ?? '—'}
+            </Text>
+          </Table.Td>
+          <Table.Td>
+            <Group gap={6} wrap="nowrap">
+              <Text size="sm" ff="monospace">
+                {scoreText(row.score)}
+              </Text>
+              <Badge size="xs" color={badge.color} variant="light">
+                {badge.short}
+              </Badge>
+            </Group>
+          </Table.Td>
+          <Table.Td>
+            <Text size="sm" c="dimmed">
+              {row.score.played}
+            </Text>
+          </Table.Td>
+          <Table.Td>
+            <Button
+              size="compact-xs"
+              variant={selected ? 'filled' : 'subtle'}
+              onClick={() => onSelect(row.id)}
+            >
+              Ansehen
+            </Button>
+          </Table.Td>
+        </Table.Tr>
+      </Menu.ContextMenu>
+
+      <Menu.Dropdown>
+        <Menu.Item onClick={() => onSelect(row.id)}>Ansehen</Menu.Item>
+        <Menu.Item disabled={!mayDelete} onClick={() => update.mutate({ status: archive.next })}>
+          {archive.label}
+        </Menu.Item>
+        <Menu.Item
+          color="red"
+          disabled={!mayDelete}
+          // the first tap only asks — the menu stays open until the row actually goes
+          closeMenuOnClick={confirmDelete}
+          onClick={() => {
+            if (confirmDelete) {
+              remove.mutate(row.id, { onSuccess: () => onDeleted(row.id) })
+            } else {
+              setConfirmDelete(true)
+            }
+          }}
+        >
+          {confirmDelete ? 'Wirklich löschen' : 'Löschen'}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )
 }

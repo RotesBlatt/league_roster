@@ -42,6 +42,8 @@ const row = (id: string, playDate: string, overrides: Record<string, unknown> = 
   status: 'played',
   score: { wins: 2, losses: 0, played: 2 },
   outcome: 'win',
+  // the row menu gates archive/delete by creator-or-captain (§12): the page's member is "me"
+  createdBy: 'me',
   ...overrides,
 })
 
@@ -55,8 +57,9 @@ const list = {
       outcome: 'incomplete',
       score: { wins: 0, losses: 0, played: 0 },
     }),
-    // vergangen: inside the window, one win and one Bo2 draw
-    row('m1', '2026-11-24', { opponentName: 'Erster' }),
+    // vergangen: inside the window, one win and one Bo2 draw. Erster belongs to someone else —
+    // the row-menu test needs a row the page's member may not archive or delete (§12)
+    row('m1', '2026-11-24', { opponentName: 'Erster', createdBy: 'other' }),
     row('m2', '2026-11-10', {
       opponentName: 'Zweiter',
       score: { wins: 1, losses: 1, played: 2 },
@@ -285,5 +288,85 @@ describe('creating a matchday (§1.1, §12)', () => {
     fireEvent.change(opponent, { target: { value: 'A' } })
     fireEvent.change(opponent, { target: { value: '' } })
     expect(screen.getByText(/Ein Gegner wird gebraucht/)).toBeDefined()
+  })
+})
+
+/**
+ * §19 #7: right-click on a fixture row acts on the row without switching the detail first. The menu
+ * carries Ansehen plus the header actions, greyed out for a member who may not use them (§12).
+ */
+describe('the row context menu (§19 #7)', () => {
+  const rowOf = (name: string) => screen.getByText(name).closest('tr')!
+
+  /**
+   * Mantine's dropdown transition never reaches "entered" under happy-dom, so the open menu is
+   * `display: none` there — role queries need `hidden: true`. The dropdown is only mounted while
+   * the menu is open, so finding it still proves the right-click opened it.
+   */
+  const menuitem = (name: string) => screen.getByRole('menuitem', { name, hidden: true })
+  const findMenuitem = (name: string) => screen.findByRole('menuitem', { name, hidden: true })
+
+  test('right-click opens the menu with Ansehen and the header actions', async () => {
+    renderPage()
+    await screen.findByText('Anstehend')
+
+    fireEvent.contextMenu(rowOf('Radiance'), { clientX: 120, clientY: 80 })
+
+    expect(await screen.findByRole('menu', { hidden: true })).toBeTruthy()
+    expect(menuitem('Ansehen')).toBeTruthy()
+    expect(menuitem('Archivieren')).toBeTruthy()
+    expect(menuitem('Löschen')).toBeTruthy()
+  })
+
+  test('Ansehen in the menu switches the detail without leaving the page', async () => {
+    renderPage()
+    await screen.findByText('Anstehend')
+
+    // Radiance opens by default; Erster is a different row
+    fireEvent.contextMenu(rowOf('Erster'), { clientX: 120, clientY: 80 })
+    fireEvent.click(await findMenuitem('Ansehen'))
+
+    await waitFor(() => expect(apiState.sentMatchdayId).toBe('m1'))
+  })
+
+  test('Archivieren patches that row’s status', async () => {
+    renderPage()
+    await screen.findByText('Anstehend')
+
+    fireEvent.contextMenu(rowOf('Radiance'), { clientX: 120, clientY: 80 })
+    fireEvent.click(await findMenuitem('Archivieren'))
+
+    await waitFor(() =>
+      expect(apiState.sentMatchdayPatch).toEqual({ matchId: 'm4', body: { status: 'archived' } }),
+    )
+  })
+
+  test('Löschen is two taps: confirm inside the menu, then the row goes', async () => {
+    renderPage()
+    await screen.findByText('Anstehend')
+
+    fireEvent.contextMenu(rowOf('Radiance'), { clientX: 120, clientY: 80 })
+    fireEvent.click(await findMenuitem('Löschen'))
+
+    // the first tap does not delete — it asks, inside the open menu
+    expect(apiState.sentMatchdayDelete).toBeUndefined()
+    fireEvent.click(await findMenuitem('Wirklich löschen'))
+
+    await waitFor(() => expect(apiState.sentMatchdayDelete).toBe('m4'))
+  })
+
+  test('a member who did not create the row sees the actions greyed out (§12)', async () => {
+    // Erster belongs to someone else; the page's member is not the captain
+    renderPage()
+    await screen.findByText('Anstehend')
+
+    fireEvent.contextMenu(rowOf('Erster'), { clientX: 120, clientY: 80 })
+
+    const archive = await findMenuitem('Archivieren')
+    const del = menuitem('Löschen')
+    expect((archive as HTMLButtonElement).disabled).toBe(true)
+    expect((del as HTMLButtonElement).disabled).toBe(true)
+    // Ansehen stays available — every member may look
+    expect((menuitem('Ansehen') as HTMLButtonElement).disabled).toBe(false)
   })
 })
