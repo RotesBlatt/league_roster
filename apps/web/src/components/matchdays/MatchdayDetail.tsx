@@ -1,9 +1,19 @@
-import { buildMultisearchUrl } from '@lol/shared'
-import { Badge, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
-import { useMatchday, useMe, useRecordGame, useRoster } from '../../api/hooks.ts'
+import { buildMultisearchUrl, canDeleteMatchday } from '@lol/shared'
+import { Badge, Button, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import {
+  useDeleteMatchday,
+  useMatchday,
+  useMe,
+  useRecordGame,
+  useRoster,
+  useUpdateMatchday,
+} from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
 import { formatDayLabel, outcomeBadge, scoreText, typeLabel } from '../../lib/matchdays/archive.ts'
 import { gamePatch } from '../../lib/matchdays/game-row.ts'
+import { archiveAction } from '../../lib/matchdays/metadata.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
 import { GamesTable } from './GamesTable.tsx'
 import { MetadataPanel } from './MetadataPanel.tsx'
@@ -22,8 +32,12 @@ import { ScoutingPanel } from './ScoutingPanel.tsx'
 export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: string }) {
   const detail = useMatchday(slug, matchId)
   const record = useRecordGame(slug, matchId)
+  const update = useUpdateMatchday(slug, matchId)
+  const remove = useDeleteMatchday(slug)
   const me = useMe()
   const roster = useRoster(slug)
+  const navigate = useNavigate()
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const teamMultisearchUrl = buildMultisearchUrl({
     platform: detail.data?.matchday.platform ?? 'euw1',
     accounts: (roster.data ?? []).map(
@@ -38,18 +52,74 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
 
   const badge = outcomeBadge(matchday.outcome)
 
+  // archive and delete are the matchday's own actions (§19 #3): they sit in the header, gated by
+  // the same shared creator-or-captain rule the server enforces (§12)
+  const mayDelete = me.data
+    ? canDeleteMatchday({
+        userId: me.data.id,
+        createdBy: matchday.createdBy,
+        isCaptain: me.data.role === 'captain',
+      })
+    : false
+  const archive = archiveAction(matchday.status)
+
   return (
     <Stack gap="lg">
       <Stack gap={4}>
-        <Group gap="xs" align="center" wrap="wrap">
-          <Badge variant="light">{typeLabel(matchday.type, matchday.typeLabel)}</Badge>
-          <Title order={3}>vs. {matchday.opponentName ?? 'Gegner unbekannt'}</Title>
-          <Text ff="monospace" fw={700} size="lg">
-            {scoreText(matchday.score)}
-          </Text>
-          <Badge color={badge.color} variant="light">
-            {badge.label}
-          </Badge>
+        <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+          <Group gap="xs" align="center" wrap="wrap">
+            <Badge variant="light">{typeLabel(matchday.type, matchday.typeLabel)}</Badge>
+            <Title order={3}>vs. {matchday.opponentName ?? 'Gegner unbekannt'}</Title>
+            <Text ff="monospace" fw={700} size="lg">
+              {scoreText(matchday.score)}
+            </Text>
+            <Badge color={badge.color} variant="light">
+              {badge.label}
+            </Badge>
+          </Group>
+          {mayDelete ? (
+            <Group gap={6} wrap="nowrap">
+              <Button
+                size="compact-xs"
+                variant="light"
+                onClick={() => update.mutate({ status: archive.next })}
+              >
+                {archive.label}
+              </Button>
+              {confirmDelete ? (
+                <>
+                  <Button
+                    size="compact-xs"
+                    color="red"
+                    loading={remove.isPending}
+                    onClick={() =>
+                      remove.mutate(matchId, {
+                        onSuccess: () => navigate(`/t/${slug}/matches`),
+                      })
+                    }
+                  >
+                    Wirklich löschen
+                  </Button>
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Abbrechen
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  color="red"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  Löschen
+                </Button>
+              )}
+            </Group>
+          ) : null}
         </Group>
 
         {/*
@@ -67,6 +137,12 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
         </Group>
 
         {/* the opponent's and our own multisearch links live in the scouting panel, not here (§5.1) */}
+
+        {remove.isError ? (
+          <Text size="xs" c="red">
+            {messageOf(remove.error)}
+          </Text>
+        ) : null}
       </Stack>
 
       <Grid>

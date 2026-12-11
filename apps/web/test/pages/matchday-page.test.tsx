@@ -388,6 +388,27 @@ describe('the scouting panel (§5, §6)', () => {
  * creator-or-captain, and the buttons are decided by the **shared** rule — never by a local copy.
  */
 describe('metadata, archive and delete (§9, §12)', () => {
+  test('the owned actions live in the header, not in the note strip (§19 #3)', async () => {
+    renderPage()
+    await screen.findByText('Notiz & Links')
+
+    const archive = screen.getByRole('button', { name: 'Archivieren' })
+    const remove = screen.getByRole('button', { name: 'Löschen' })
+
+    // the note strip: the smallest ancestor of the note input that also holds the strip's title
+    const noteInput = screen.getByLabelText('Notiz zu diesem Tag')
+    const stripTitle = screen.getByText('Notiz & Links')
+    let strip: Element | null = noteInput
+    while (strip && !strip.contains(stripTitle)) strip = strip.parentElement
+    expect(strip).not.toBeNull()
+
+    // archive and delete act on the matchday, so they are not buried in the note's panel —
+    // they sit in the header, above it
+    expect(strip!.contains(archive)).toBe(false)
+    expect(strip!.contains(remove)).toBe(false)
+    expect(strip!.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
   test('a member edits this day’s note, and only the changed field is sent', async () => {
     renderPage()
     await screen.findByText('Notiz & Links')
