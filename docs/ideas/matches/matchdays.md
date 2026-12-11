@@ -711,6 +711,12 @@ decision that has to be made before they are built, and it is not mine to guess:
 columns or richer rows — the open question below). Added the same day: **#11 and #12** — #11 carries
 a decision (what counts as "explicitly told"), #12 waits on `opgg-meta`.
 
+**Progress (2026-12-11):** #4, #6, #5, #9 and #3 are built. **#1** is built too: the Bilanz keeps its
+row above the lists, but the row now grows, so a lone card fills its width instead of floating at a
+third. **#2** is resolved by #3 — moving the actions into the header was one of its two offered fixes,
+so the header's empty right half is gone. Remaining: #8, #7, #10 (decision), #11 (decision), #12
+(waits on `opgg-meta`).
+
 **Open question — two columns or more information?** The rows currently show date, type, opponent,
 score, games played and one action. Side by side halves the vertical space and makes "what is next vs
 what happened" one glance. The alternative is to make each row worth its width: **side of the last
