@@ -68,12 +68,12 @@ export function ScoutingPanel({
           <Group gap="sm" wrap="wrap">
             {teamMultisearchUrl ? (
               <Anchor href={teamMultisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-                Unser OP.gg ↗
+                Unser-Multisearch ↗
               </Anchor>
             ) : null}
             {multisearchUrl && !showPaste ? (
               <Anchor href={multisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-                Multisearch ↗
+                Gegner-Multisearch ↗
               </Anchor>
             ) : null}
           </Group>

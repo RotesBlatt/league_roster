@@ -135,7 +135,7 @@ describe('what the page shows', () => {
     renderPage()
 
     // the link, verbatim, and no paste box
-    const link = (await screen.findByText('Multisearch ↗')) as HTMLAnchorElement
+    const link = (await screen.findByText('Gegner-Multisearch ↗')) as HTMLAnchorElement
     expect(link.getAttribute('href')).toBe('https://op.gg/de/lol/multisearch/euw2?summoners=a%23b')
     expect(screen.queryByPlaceholderText(/Multisearch-Link oder Name#TAG/)).toBeNull()
 
@@ -176,7 +176,7 @@ describe('what the page shows', () => {
     }
     renderPage()
 
-    const link = (await screen.findByText('Unser OP.gg ↗')) as HTMLAnchorElement
+    const link = (await screen.findByText('Unser-Multisearch ↗')) as HTMLAnchorElement
     expect(link.getAttribute('href')).toBe(
       'https://www.op.gg/multisearch/euw?summoners=Anna%23EUW%2CBen%231234',
     )

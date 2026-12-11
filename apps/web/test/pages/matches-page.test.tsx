@@ -133,7 +133,7 @@ describe('the one-page layout (§13)', () => {
 
     expect(await screen.findByText('vs. Radiance')).toBeDefined()
     // the multisearch link lives in the scouting panel now, verbatim (§5.1, §9)
-    const multisearch = (await screen.findByText('Multisearch ↗')) as HTMLAnchorElement
+    const multisearch = (await screen.findByText('Gegner-Multisearch ↗')) as HTMLAnchorElement
     expect(multisearch.getAttribute('href')).toBe(
       'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
     )
