@@ -8,6 +8,7 @@ import {
   Modal,
   Paper,
   SegmentedControl,
+  SimpleGrid,
   Stack,
   Table,
   Text,
@@ -131,30 +132,36 @@ export function MatchesPage() {
         </Group>
       ) : null}
 
-      <FixtureList
-        title="Anstehend"
-        rows={upcoming}
-        selectedId={selectedId}
-        onSelect={select}
-        slug={slug}
-        onDeleted={onDeleted}
-        empty="Nichts geplant."
-        action={
-          <Button size="xs" variant="light" onClick={() => setCreating(true)}>
-            + Match
-          </Button>
-        }
-      />
+      {/*
+       * Two columns side by side (§19 #10): "what is next" beside "what happened", one glance.
+       * They stack on narrow screens — two tables side by side on a phone would be cramped.
+       */}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" data-testid="fixture-columns">
+        <FixtureList
+          title="Anstehend"
+          rows={upcoming}
+          selectedId={selectedId}
+          onSelect={select}
+          slug={slug}
+          onDeleted={onDeleted}
+          empty="Nichts geplant."
+          action={
+            <Button size="xs" variant="light" onClick={() => setCreating(true)}>
+              + Match
+            </Button>
+          }
+        />
 
-      <FixtureList
-        title="Vergangen"
-        rows={past}
-        selectedId={selectedId}
-        onSelect={select}
-        slug={slug}
-        onDeleted={onDeleted}
-        empty="Noch keine gespielten Matchdays in diesem Zeitraum."
-      />
+        <FixtureList
+          title="Vergangen"
+          rows={past}
+          selectedId={selectedId}
+          onSelect={select}
+          slug={slug}
+          onDeleted={onDeleted}
+          empty="Noch keine gespielten Matchdays in diesem Zeitraum."
+        />
+      </SimpleGrid>
 
       <Modal opened={creating} onClose={() => setCreating(false)} title="Neuer Matchday" size="lg">
         <NewMatchdayForm slug={slug} today={today} onDone={() => setCreating(false)} />

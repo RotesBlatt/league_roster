@@ -157,6 +157,17 @@ describe('the one-page layout (§13)', () => {
     expect(screen.queryByText('Dritter')).toBeNull()
   })
 
+  test('Anstehend and Vergangen sit side by side in one grid (§19 #10)', async () => {
+    renderPage()
+    await screen.findByText('vs. Radiance')
+
+    // the two fixture lists share a single grid container, so they render as two columns
+    // instead of stacking into a long page
+    const columns = await screen.findByTestId('fixture-columns')
+    expect(columns.contains(screen.getByText('Anstehend'))).toBe(true)
+    expect(columns.contains(screen.getByText('Vergangen'))).toBe(true)
+  })
+
   test('the Bilanz is one card per type, matches and games as different numbers (§10.1, §10.2)', async () => {
     renderPage()
     await screen.findByText('vs. Radiance')
