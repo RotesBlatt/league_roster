@@ -35,6 +35,36 @@ export const apiState: {
   matchNote: Result
   /** GET /api/teams/:slug/matches */
   matchGames: Result
+  /** GET /api/teams/:slug/matchdays — the fixture list, with the team's today */
+  matchdayList: Result
+  /** POST /api/teams/:slug/matchdays */
+  matchdayCreate: Result
+  /** GET /api/teams/:slug/matchdays/:matchId */
+  matchdayDetail: Result
+  /** which matchday the detail read last asked for, so "Ansehen" is observable */
+  sentMatchdayId: string | undefined
+  /** PATCH /api/teams/:slug/matchdays/:matchId/games/:gameId */
+  gameSave: Result
+  /** the body handed to the game write, for assertions */
+  sentGamePatch: { matchId: string; gameId: string; body: unknown } | undefined
+  /** POST …/enemy-players/import */
+  enemyImport: Result
+  /** PATCH …/enemy-players/:playerId */
+  enemyPatch: Result
+  /** PATCH /api/teams/:slug/matchdays/:matchId */
+  matchdayPatch: Result
+  /** DELETE /api/teams/:slug/matchdays/:matchId */
+  matchdayDelete: Result
+  /** the bodies handed to the matchday writes, for assertions */
+  sentMatchdayPatch: { matchId: string; body: unknown } | undefined
+  sentMatchdayDelete: string | undefined
+  /** the bodies handed to the scouting writes, for assertions */
+  sentEnemyImport: { matchId: string; body: unknown } | undefined
+  sentEnemyPatch: { matchId: string; playerId: string; body: unknown } | undefined
+  /** the body handed to POST /api/teams/:slug/matchdays, for assertions */
+  sentMatchdayCreate: unknown
+  /** the query handed to GET /api/teams/:slug/matchdays, for assertions */
+  sentMatchdayQuery: unknown
   /** GET /api/teams/:slug/roster */
   rosterList: Result
   /** POST /api/teams/:slug/roster */
@@ -136,6 +166,22 @@ export const apiState: {
     error: null,
     status: 200,
   },
+  matchdayList: { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 },
+  matchdayCreate: { data: { matchdayId: 'md-new' }, error: null, status: 200 },
+  matchdayDetail: { data: null, error: null, status: 200 },
+  sentMatchdayId: undefined,
+  gameSave: { data: { game: {} }, error: null, status: 200 },
+  sentGamePatch: undefined,
+  enemyImport: { data: { added: 1, kept: 0, ignored: 0, warnings: [] }, error: null, status: 200 },
+  enemyPatch: { data: { player: {} }, error: null, status: 200 },
+  sentEnemyImport: undefined,
+  sentEnemyPatch: undefined,
+  matchdayPatch: { data: { matchday: {} }, error: null, status: 200 },
+  matchdayDelete: { data: { deleted: true }, error: null, status: 200 },
+  sentMatchdayPatch: undefined,
+  sentMatchdayDelete: undefined,
+  sentMatchdayCreate: undefined,
+  sentMatchdayQuery: undefined,
   rosterAdd: { data: { ok: true }, error: null, status: 200 },
   rosterUpdate: { data: { ok: true }, error: null, status: 200 },
   rosterRemove: { data: { ok: true }, error: null, status: 200 },
@@ -209,6 +255,26 @@ export function resetApiState() {
     error: null,
     status: 200,
   }
+  apiState.matchdayList = { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 }
+  apiState.matchdayCreate = { data: { matchdayId: 'md-new' }, error: null, status: 200 }
+  apiState.matchdayDetail = { data: null, error: null, status: 200 }
+  apiState.sentMatchdayId = undefined
+  apiState.gameSave = { data: { game: {} }, error: null, status: 200 }
+  apiState.sentGamePatch = undefined
+  apiState.enemyImport = {
+    data: { added: 1, kept: 0, ignored: 0, warnings: [] },
+    error: null,
+    status: 200,
+  }
+  apiState.enemyPatch = { data: { player: {} }, error: null, status: 200 }
+  apiState.sentEnemyImport = undefined
+  apiState.sentEnemyPatch = undefined
+  apiState.matchdayPatch = { data: { matchday: {} }, error: null, status: 200 }
+  apiState.matchdayDelete = { data: { deleted: true }, error: null, status: 200 }
+  apiState.sentMatchdayPatch = undefined
+  apiState.sentMatchdayDelete = undefined
+  apiState.sentMatchdayCreate = undefined
+  apiState.sentMatchdayQuery = undefined
   apiState.rosterAdd = { data: { ok: true }, error: null, status: 200 }
   apiState.rosterUpdate = { data: { ok: true }, error: null, status: 200 }
   apiState.rosterRemove = { data: { ok: true }, error: null, status: 200 }
@@ -361,6 +427,60 @@ export function installApiMock() {
             }),
             {
               get: () => Promise.resolve(apiState.matchGames),
+            },
+          ),
+          // callable for :matchId, verbs on the collection — same shape as roster and planner
+          matchdays: Object.assign(
+            (params: { matchId: string }) => ({
+              get: () => {
+                apiState.sentMatchdayId = params.matchId
+                return Promise.resolve(apiState.matchdayDetail)
+              },
+              patch: (body: unknown) => {
+                apiState.sentMatchdayPatch = { matchId: params.matchId, body }
+                return Promise.resolve(apiState.matchdayPatch)
+              },
+              delete: () => {
+                apiState.sentMatchdayDelete = params.matchId
+                return Promise.resolve(apiState.matchdayDelete)
+              },
+              games: (game: { gameId: string }) => ({
+                patch: (body: unknown) => {
+                  apiState.sentGamePatch = { matchId: params.matchId, gameId: game.gameId, body }
+                  return Promise.resolve(apiState.gameSave)
+                },
+              }),
+              // callable for :playerId, verbs on the collection — same shape as roster
+              'enemy-players': Object.assign(
+                (player: { playerId: string }) => ({
+                  patch: (body: unknown) => {
+                    apiState.sentEnemyPatch = {
+                      matchId: params.matchId,
+                      playerId: player.playerId,
+                      body,
+                    }
+                    return Promise.resolve(apiState.enemyPatch)
+                  },
+                }),
+                {
+                  import: {
+                    post: (body: unknown) => {
+                      apiState.sentEnemyImport = { matchId: params.matchId, body }
+                      return Promise.resolve(apiState.enemyImport)
+                    },
+                  },
+                },
+              ),
+            }),
+            {
+              get: (options?: { query?: unknown }) => {
+                apiState.sentMatchdayQuery = options?.query
+                return Promise.resolve(apiState.matchdayList)
+              },
+              post: (body: unknown) => {
+                apiState.sentMatchdayCreate = body
+                return Promise.resolve(apiState.matchdayCreate)
+              },
             },
           ),
           pools: {

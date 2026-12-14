@@ -1,6 +1,10 @@
 import type { Me, ProfileDto } from '@lol/api/schema-types'
 import type { PoolLists, Role } from '@lol/shared'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { GamePatchBody } from '../lib/matchdays/game-row.ts'
+import type { MatchdayBody } from '../lib/matchdays/matchday-form.ts'
+import type { MatchdayPatchBody } from '../lib/matchdays/metadata.ts'
+import type { EnemyState } from '../lib/matchdays/scouting.ts'
 import type { TournamentBody } from '../lib/matches/tournament-form.ts'
 import type { DayIntervals } from '../lib/planner/availability-grid.ts'
 import type { AccountBody, ProfileBody } from '../lib/profile/profile-form.ts'
@@ -562,6 +566,169 @@ export function useDeleteTournamentCode(slug: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [...TOURNAMENTS_KEY, slug] })
       void queryClient.invalidateQueries({ queryKey: [...STATS_KEY, slug] })
+    },
+  })
+}
+
+export const MATCHDAYS_KEY = ['matchdays'] as const
+
+/** What the list needs from a filter: nothing for the default view (§10.4). */
+export interface MatchdayFilter {
+  from?: string
+  to?: string
+  type?: string
+}
+
+/**
+ * `GET /api/teams/:slug/matchdays` — the fixture record, newest first, with each row's derived
+ * score and outcome plus **the team's today** (§4, §7).
+ *
+ * Unfiltered by default: the page needs `today` before it can name a window, and the API's
+ * `from`/`to` are for an explicit range someone shares, not for a default this client can build.
+ */
+export function useMatchdays(slug: string, filter: MatchdayFilter = {}) {
+  return useQuery({
+    queryKey: [
+      ...MATCHDAYS_KEY,
+      slug,
+      filter.type ?? 'all',
+      filter.from ?? 'all',
+      filter.to ?? 'all',
+    ],
+    queryFn: () => unwrap(api.teams({ slug }).matchdays.get({ query: filter as never })),
+    enabled: slug.length > 0,
+  })
+}
+
+/**
+ * `POST /api/teams/:slug/matchdays` — **any member** creates (§12): the fixture is team work, not an
+ * admin task. Invalidates the whole list for this team, because a new row belongs in every window.
+ */
+export function useCreateMatchday(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: MatchdayBody) => unwrap(api.teams({ slug }).matchdays.post(body as never)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * One matchday with its games and its enemy roster (§14).
+ *
+ * Read by any member; the score and outcome in the payload are the API's, derived from the game
+ * rows (§4) — this page never counts anything itself.
+ */
+export function useMatchday(slug: string, matchId: string) {
+  return useQuery({
+    queryKey: [...MATCHDAYS_KEY, slug, 'one', matchId],
+    queryFn: () => unwrap(api.teams({ slug }).matchdays({ matchId }).get()),
+    enabled: slug.length > 0 && matchId.length > 0,
+  })
+}
+
+/**
+ * Record one game's result, side, VOD and note (§2.1). Any member (§12) — this is typed at 23:40 on
+ * a phone, so the row saves itself instead of waiting for a form submit.
+ *
+ * Invalidates the whole matchdays key for this team, not just the detail: the archive list and its
+ * Bilanz are derived from exactly these rows, and a second tab must not keep disagreeing.
+ */
+export function useRecordGame(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ gameId, body }: { gameId: string; body: GamePatchBody }) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          .games({ gameId })
+          .patch(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * The multisearch import (§5.3): paste, preview, confirm. Any member (§12).
+ *
+ * The body is the raw text the member pasted — URL or a plain `Name#TAG` list — because the **API**
+ * runs the same shared parser this page previewed. Sending parsed accounts would let a changed
+ * third-party format slip past the one place that validates it.
+ */
+export function useImportEnemyPlayers(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { multisearchUrl?: string; accounts?: string }) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          ['enemy-players'].import.post(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * Role, kind and "this account isn't a player" (§5.4, §6). Any member assigns: the link carries no
+ * roles, and a role cannot be inferred from a Riot ID, so a human held the pen.
+ */
+export function useUpdateEnemyPlayer(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ playerId, body }: { playerId: string; body: Partial<EnemyState> }) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          ['enemy-players']({ playerId })
+          .patch(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * Edit a matchday's own fields (§9, §12): this day's note, the drafter link, and the archive flag.
+ *
+ * One mutation for both, because both are the same `PATCH`: the archive toggle sends `{ status }`,
+ * the form sends only the fields that changed. The server decides permission (creator-or-captain to
+ * archive) — this hook does not guess.
+ */
+export function useUpdateMatchday(slug: string, matchId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: MatchdayPatchBody) =>
+      unwrap(
+        api
+          .teams({ slug })
+          .matchdays({ matchId })
+          .patch(body as never),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
+    },
+  })
+}
+
+/**
+ * Delete a matchday (§12). Creator or captain only — and the server answers **403**, not 404, because
+ * the row is this team's; the button is simply not rendered for a member who may not.
+ */
+export function useDeleteMatchday(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (matchId: string) => unwrap(api.teams({ slug }).matchdays({ matchId }).delete()),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...MATCHDAYS_KEY, slug] })
     },
   })
 }

@@ -1,6 +1,20 @@
 # Idea — matchdays: liga & scrim record-keeping (the "Liga" idea)
 
-**Status:** idea, nothing implemented.
+**Status:** in progress — the record-keeping half is **built and playable** (2026-12-02): the model
+(§3), the derived score/outcome and the roster sort in `packages/shared`, and on the API the
+`GET`/`POST …/matchdays`, the `PATCH`/`DELETE` on one matchday, the game writes, the multisearch
+import, the enemy-role `PATCH` and the opponent head-to-head + `opponent.note`; on the web the
+`/t/<slug>/matches` list with its Bilanz and create form, and the two-column matchday page (scouting
+left, game rows right, notes/archive/delete below). Every game row is `resultSource: 'manual'` and
+`riotMatchId` stays `NULL` — the manual path is the product (§2.1), not a bridge.
+**Missing:** the scouting sample (§11.1 — the `opponent_scout` table, `summarizeScout`, the two
+routes and the cooldown), the opponent page (§11's UI, incl. editing `opponent.note`, whose route is
+live), the §8.2 "Draft öffnen" rendering (the field is stored and editable; no button yet), and §13
+(the home page's next/last card, which is `team-home`'s patch). The per-player op.gg/deeplol links
+**landed** without a `platform` column: the API derives the team's platform from its members'
+accounts (§8.1), so an unknown server yields no link instead of a guessed one. The layout's §19
+polish is **done** (2026-12-11): its defects (B5, B6, B7) were fixed with regression tests, and the
+last item — #12, auto-filling enemy roles — moved to `opgg-meta.md` §9.
 **Depends on:** `multi-team.md` (rows are team-scoped), `player-profiles.md` (`riot_account` and the
 platform), `availability-planner.md` §3 (wall-clock time, reused verbatim here),
 `team-home.md` §11 (the home page consumes the "next match"; §10 builders are reused for the
@@ -22,6 +36,7 @@ assignable, sorted by role. Plus a running **Bilanz** (win/draw/loss per match t
 New matchday:  type (Scrim | ACE League | Prime League | …) · opponent · date · time · BoN
                — created by ANY member, not just the captain (§12)
                paste op.gg multisearch URL   → accounts appear   ← the only clever part
+               their last games       → a sample: who plays with whom, winrate, champs (§11.1)
                assign roles (Top/Jgl/Mid/Bot/Sup, then Subs, Coach) — human, see §6
 
 During/after:  Games 1..N:  W/L · Blue/Red · VOD link · timestamp note   ← typed in by hand (§2.1)
@@ -396,6 +411,77 @@ That is the "review games against this team" use case, and it is the reason `opp
 (§3) and the reason notes are scoped to it: this page is worth nothing if it is a list of links with
 no memory.
 
+### 11.1 Their last X games — a sample, not a game plan
+
+The opponent page's other half: for the accounts the import already created (§5), pull each account's
+last X Riot-visible games and intersect them into something a member can read in thirty seconds before
+a scrim.
+
+```text
+per account   games, winrate, KDA, cs, top champions, positions seen
+their side    games **together**   ← ≥2 of them on the same side, once per match id
+              winrate over those · champion pairs (mid+jgl, bot+sup …)
+              champion histogram per position (§6's ROLES order)
+sample        n, date span, queues, "as of" — every number carries its sample
+```
+
+**This is not a game plan and must never be rendered as one.** What it can say: which champions this
+side actually picks, who is on the same side as whom, how often they win, which lanes they occupy.
+What it cannot: why, in what order they pick, what they ban, whether a pick was a counter or a
+comfort — and none of the prose is generated. §1.2's "signals, not sentences" rule covers this card
+too.
+
+Two limits decide the shape:
+
+- **Only public games are visible** (§2.1): their scrims run on tournament codes we do not hold, so the
+  sample is ranked/flex/normal play. That is a biased sample of a team that scrims three nights a
+  week — say "public games only" once, plainly, not beside every number.
+- **Co-appearance is a proxy, not proof.** Five of them in one flex game is not proof of a premade —
+  but five of them in one game is not coincidence either. So the number is "games on the same side",
+  named exactly that, and never "how much they scrim together".
+
+**Source and cost — the official client, not `opgg-meta`.** The together-number needs the ten
+participants of a game, and only `match-v5` detail carries them (`RiotMatch.participants`, already
+mapped for `match-history`); `opgg-meta`'s `lol_list_summoner_matches` gives per-summoner rows and no
+lobby. For X = 20 and five accounts: 5 × `getMatchIds` + up to 5 × `lookupAccount` (only when a puuid
+is not stored yet) + one `getMatch` per **unique** match id across all five (≈40–80). Dedupe by
+`riotMatchId` *before* fetching, or the same game is bought five times. On a dev key (100 req/2 min)
+this is a button, never a page render — which is why it is cached and gated.
+
+**Nothing here is stored as a record.** The aggregate is derived (§4's rule) and kept in one
+`opponent_scout` row per opponent: the payload, `computedAt`, and a fingerprint of the account set
+(the `gameName#tagLine`s with their `ignored` flags), so a roster change invalidates it. A TTL (6 h)
+keeps a page view from spending a cycle; the manual refresh reuses `match-history`'s per-team cooldown
+shape (`GET`/`POST …/matches/refresh`), so five members clicking in turn buy one refresh. No per-game
+enemy rows — that would be a second match store beside `match-history`'s, and §2 says there is one.
+
+**The derivation is pure and shared** (`packages/shared/src/scout.ts`), because every interesting case
+is arithmetic on an array:
+
+```text
+summarizeScout({ accounts, matches }) → {
+  accounts: [{ gameName, tagLine, games, wins, topChampions, positions }],
+  shared:  { games, wins, championPairs: [...] },        // games with ≥2 of them on one side
+  sample:  { newest, oldest, queues }
+}
+```
+
+- a match where two of them were on **opposite** sides is "seen" for each account, never "together" —
+  flex and ARAM make that ordinary, not an edge case;
+- an account that is `ignored` (§5.4) drops out of the aggregate, not out of history: un-ignoring
+  re-includes it (and changes the fingerprint, so the row recomputes);
+- one match id appearing in two accounts' lists is one game, counted once;
+- **fewer than 5 shared games → no winrate**, histogram only. A 2-game 100 % is the same lie as a
+  0-game `0 %` (§10.3), and every share prints its `n`;
+- Rift only (map 11), remakes excluded — the same gate `match-history` applies before it stores a
+  game, reused rather than re-decided here;
+- `teamPosition` across the sample *is* the §6.2 assisted role guess, for free: same fetch, same rule —
+  a suggestion applied on click, never over a role a human set.
+
+Routes: `GET /api/teams/:teamId/opponents/:id/scout` (the cached aggregate; an opponent or account
+outside the team is 404, never 403 — §12) and `POST …/scout/refresh` (spends the cycle under the
+cooldown). The page is §11's `/opponents/:id`, as a second card.
+
 ## 12. Permissions: everyone plays, everyone records, everyone plans
 
 The captain is not the team's scheduler. Whoever arranged the scrim creates the matchday, and
@@ -453,17 +539,23 @@ All routes: `{ teamMember: true }`. Delete and archive additionally require crea
 (§12) — that rule lives in a plain function, not inline in the handler.
 
 ```text
-GET    /api/teams/:teamId/matches?type=&from=&to=      list (archive view)
-POST   /api/teams/:teamId/matches                     create matchday — ANY member (§12)
-GET    /api/matches/:matchId                          matchday + games + enemy players
-PATCH  /api/matches/:matchId                          metadata, notes, URLs, archive
-POST   /api/matches/:matchId/games                    add the next game row
-PATCH  /api/matches/:matchId/games/:gameId            result / side / vod / note
-POST   /api/matches/:matchId/enemy-players/import     { multisearchUrl } → diff, draft rows (§5.3)
-PATCH  /api/matches/:matchId/enemy-players/:id        role / kind / ignored
-GET    /api/teams/:teamId/opponents/:id               head-to-head (§11)
-POST   /api/teams/:teamId/opponents                   upsert by name (§3)
+GET    /api/teams/:teamId/matchdays?type=&from=&to=     list (archive view)
+POST   /api/teams/:teamId/matchdays                    create matchday — ANY member (§12)
+GET    /api/matchdays/:matchId                         matchday + games + enemy players
+PATCH  /api/matchdays/:matchId                         metadata, notes, URLs, archive
+POST   /api/matchdays/:matchId/games                   add the next game row
+PATCH  /api/matchdays/:matchId/games/:gameId           result / side / vod / note
+POST   /api/matchdays/:matchId/enemy-players/import    { multisearchUrl } → diff, draft rows (§5.3)
+PATCH  /api/matchdays/:matchId/enemy-players/:id        role / kind / ignored
+GET    /api/teams/:teamId/opponents/:id                head-to-head (§11)
+GET    /api/teams/:teamId/opponents/:id/scout          scouting sample, cached (§11.1)
+POST   /api/teams/:teamId/opponents/:id/scout/refresh  spend the cycle, under the cooldown (§11.1)
+POST   /api/teams/:teamId/opponents                    upsert by name (§3)
 ```
+
+The segment is `matchdays`, not `matches` — `/api/teams/:teamId/matches` is `match-history`'s, and the
+seam of §2 is cheapest to keep in the URL rather than in a comment. Then one word cannot mean two
+features at the call site.
 
 SPA: `/matches` (list + Bilanz), `/matches/:id` (the matchday, two columns like the sheet: scouting
 left, games right), `/opponents/:id` (head-to-head). Home links into `/matches/:id`.
@@ -480,6 +572,10 @@ high pure-function ratio, so this is cheap:
   Bo2 draw, more wins than `ceil(bestOf/2)` (bestOf edited down after the fact).
 - `summarize` — `null` winrate at zero games, unplayed matches not counted (§10.2), per-type
   segregation, rounding once.
+- `summarizeScout` (§11.1) — opposite sides never counted as together; one match id in two accounts'
+  lists is one game; an `ignored` account drops out of the aggregate but not the roster; < 5 shared
+  games → `null` winrate with the histogram still there; non-Rift and remakes excluded; the date span
+  moves the fingerprint.
 - `sortEnemyPlayers` — ROLES order, unassigned last, subs after players, coach last, stable for equal
   keys.
 - `buildEnemyProfileLinks` — spaces and `#` encoded, coach with no account yields no link.
@@ -532,3 +628,111 @@ high pure-function ratio, so this is cheap:
 9. **Does the drafter.lol link need to survive the third party dying?** If a season's drafts matter
    long-term, the answer is "store the pick/ban text at archive time", which is a real feature and
    should not be smuggled into this one.
+10. **Is the scouting sample (§11.1) ever frozen?** A "what did we know before the game" report card
+   needs the aggregate snapshotted at `status = 'played'`, which is a column and a write on the one
+   path that must never fail (§2.1). Recommendation: not in v1 — the sample is a prep tool, not
+   evidence. Decide it before anyone asks for a post-game review card.
+11. **X, the TTL, and the cooldown (§11.1)** — served default 20 games per account (Riot's page size),
+   cached 6 h, refreshed under `match-history`'s cooldown. These three numbers are one tuning decision;
+   confirm them together, because a Liga opponent prepared a day ahead wants a wider window than a
+   five-minute scrim does.
+
+## 18. Decided while implementing (2026-12-02)
+
+The doc's open questions that got answered, and the places where building it changed the answer:
+
+- **Every route lives under `/teams/:slug`** (§14 sketched a mix of `/api/teams/:id/matchdays` and a
+  global `/api/matchdays/:matchId`). The shipped shape is
+  `…/teams/:slug/matchdays[/:matchId[…]]`, like `match-history`'s `…/matches`: the tenant is
+  structural, and a foreign matchday id is then *absent* from the scope, which is a 404 by
+  construction rather than by a hand-written check.
+- **The Bilanz window is the SPA's, not the API's** (Q1 → date range, default 90 days). The list
+  route is unfiltered unless asked, and it returns **the team's `today`** (`todayInZone`, the
+  planner's one implementation) so the window is built from the team's clock and never from
+  `Date.now()` in the browser (§7). `?type=&from=&to=` remain for an explicit, shareable range.
+- **Deleting and archiving are creator-or-captain** (Q5), in `packages/shared`
+  (`canDeleteMatchday`/`canEditMatchday`) so the SPA hides exactly the buttons the server would
+  refuse. Editing a live matchday stays open to every member, and an archived row is frozen until a
+  captain unlocks it.
+- **The importer accepts a plain `Name#TAG` list too** (Q3 → yes). One input, two parsers, chosen by
+  whether the paste starts with `http`; both are the shared ones, so the preview cannot promise what
+  the import then refuses.
+- **`POST …/games` takes an optional `idx`.** Appending `max+1` alone makes §12's collision
+  ("two people adding Game 3") untestable, because the race only bites when two requests read the
+  same maximum. With `idx` the 409 is deterministic, and the SPA can post the index it displays.
+- **Raising `bestOf` creates the missing game rows; lowering it deletes none.** The create path makes
+  the rows exist (§4), so a corrected series length should too — but never at the cost of a recorded
+  game, so a shorter `bestOf` leaves the extra rows alone.
+- **A coach given a position becomes a `sub`, not a player.** Roles arrive on overflow rows as
+  `kind = sub` (§6), and a human setting a lane on a `coach` means "this person plays", not "promote
+  them into the five". The rule lives in the SPA's `applyEnemyChange` because it is a rule, and the
+  two fields move together there so the database's CHECK never sees a coach with a role.
+- **Writes send the whole field group, not a patch to guess at.** The game row saves `result`, `side`,
+  `vodUrl` and `vodNote` together (so clearing one really clears it), while the matchday's own
+  metadata sends only the fields that changed — those two are the same `PATCH` endpoint with
+  different meanings.
+- **The page re-reads `today` from the list response instead of filtering server-side.** One request,
+  and the window cannot disagree with the Bilanz below it. `summarizeList` (SPA) sums the API's
+  already-derived `score`/`outcome` and is parity-tested against `summarize`, so the two cannot drift.
+- **`matchday.status` is only ever set by a human.** Nothing flips `scheduled` → `played` on its own:
+  the outcome is derived (§4), so an automatic status would be a second, weaker version of the same
+  fact — and a wrong one for a Bo2 that ended 1:1.
+- **Mantine's `Textarea autosize` is not used in the scouting panel.** Its resize hook needs
+  `document.fonts`, which the test DOM does not have; fixed rows cost nothing for a paste box.
+
+## 19. UI backlog (2026-12-02, closed 2026-12-11)
+
+The first pass of the one-page layout works and looks unfinished; this is the list from reviewing it,
+in the order the items were raised. The three defects queued here are **fixed**, their regression
+tests the record: **B7** (the premature error — the form stays quiet until a field is touched,
+`apps/web/test/pages/matches-page.test.tsx`), **B5** (the clipped W/L control — now a segmented
+control, `apps/web/test/components/matchdays/games-table.test.tsx`) and **B6** (the left-side check
+marker — the theme puts it on the right, hugging the label,
+`apps/web/test/components/select-check-icon.test.tsx`). What follows is design.
+
+| # | Item | Why it bothers us | Note |
+| --- | --- | --- | --- |
+| 1 | **The Bilanz card's placement** | With one type it renders as a lone narrow card in the left column, under the enemy panel — it reads as part of the scouting card | Its own full-width row above the lists, or a header strip? One card should not look like a fragment of another panel |
+| 2 | **The header does not fill its width** | Title + score + four facts sit left; the right half is empty | The header is the page's identity: either facts spread across it (grid) or the actions move into it (see 3) |
+| 3 | **Archive/delete belong to the matchday, not to "Notiz & Links"** | They sit in the notes strip, so they look like they act on the note | Header actions, gated by the same shared `canEditMatchday`/`canDeleteMatchday` (§12) |
+| 4 | **"✓ Alle Accounts einer Rolle zugeordnet"** | Nobody has ever needed this sentence; the table already shows a `–` where a role is missing | Delete it. No empty state, no replacement |
+| 5 | **The enemy panel's second line** | "Accounts sind importiert." + "Link ändern" + the link wrap onto their own row | One line: link, state and the toggle beside each other |
+| 6 | **The enemy multisearch link is unlabelled** | `Multisearch ↗` does not say whose; ours says "Unser OP.gg" | Name both sides explicitly ("Gegner-Link" / "Unser Link"), and say *what it opens* (op.gg multisearch) |
+| 7 | **Right-click on a fixture row** | Acting on a row means switching the detail first | Context menu with **Ansehen** plus the header actions, greyed out for members who may not use them (§12) |
+| 8 | **The create form has no multisearch field** | The link is the one thing typed before the game; it is asked for afterwards | Accept the op.gg link in the create form, store it on the matchday and the opponent (§5.3, §9) — one paste instead of two |
+| 9 | **"Wettbewerb" is the wrong word** | A scrim is not a competition | Rename the field (e.g. **Liga**? or **Art**), which also means revisiting `MATCHDAY_TYPES`' labels — the enum stays |
+| 10 | **Anstehend / Vergangen are two full-width tables** | Each row carries little; two tables stack into a long page | Either **two columns side by side**, or richer rows. Open question below |
+| 11 | **The save button is always visible** | "Speichern" in the note strip is permanent; it reads as a form to submit, not a footnote to the day | No save button should be visible unless explicitly told to — only while the strip is being edited, or only when something changed. Decision needed: what counts as "explicitly told" |
+| 12 | **Enemy roles are hand-picked after the import** | The multisearch import brings the accounts in, then every role is chosen by hand from the selects | Pull the positions from the op.gg MCP service (`opgg-meta.md`) during the import and **auto-fill the role selects** above a confidence threshold (>80%); below it the role stays empty |
+
+**Work order (2026-12-11):** easy → hard — #4, #6, #5, #9, #3, #1, #2, #8, #7, #10. Four items carry a
+decision that has to be made before they are built, and it is not mine to guess: #9 (the new word for
+"Wettbewerb"), #1 and #2 (where the Bilanz sits and how the header fills its width), and #10 (two
+columns or richer rows — the open question below). Added the same day: **#11 and #12** — #11 carries
+a decision (what counts as "explicitly told"), #12 waits on `opgg-meta`.
+
+**Progress (2026-12-11):** #4, #6, #5, #9 and #3 are built. **#1** is built too: the Bilanz keeps its
+row above the lists, but the row now grows, so a lone card fills its width instead of floating at a
+third. **#2** is resolved by #3 — moving the actions into the header was one of its two offered fixes,
+so the header's empty right half is gone. **#7, #8, #10 and #11** are built as well: a fixture row's
+right-click opens a menu with Ansehen plus the header actions (greyed out by the shared §12 rule);
+the create form takes the op.gg link and stores it on the matchday and the opponent; the two lists
+sit **side by side** (#10's decision — two columns, stacked on narrow screens); and the note strip
+**saves on blur with no save button** (#11's decision — a change stores itself when you leave the
+field). **#12** (auto-fill enemy roles) moved to `opgg-meta.md` §9 — the §19 backlog is **closed**.
+
+**Open question — two columns or more information?** The rows currently show date, type, opponent,
+score, games played and one action. Side by side halves the vertical space and makes "what is next vs
+what happened" one glance. The alternative is to make each row worth its width: **side of the last
+game**, **VOD link present?**, **opponent accounts imported?**, **BoN vs games played** ("2 of 3"),
+and the **creator** in the row — all of which the list endpoint would have to carry (`opponentId` is
+already there; `enemyCount`, `vodCount`, `creatorName` would be new). Pick one before building;
+doing both at once produces a table too dense to scan.
+
+**Resolved (2026-12-11): two columns side by side** — #10 is built; richer rows stay an option if the
+lists ever feel too empty.
+
+**Not a backlog item, but decided here:** the "ausblenden" checkbox is gone from the enemy table
+(§5.4's `ignored` flag stays in the schema and the API — the *control* was noise in a scouting view;
+a re-pasted link still hides a vanished account, and un-hiding becomes an explicit action if anyone
+asks for it).
