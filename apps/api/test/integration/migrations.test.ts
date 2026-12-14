@@ -5,6 +5,8 @@ import { sql } from 'drizzle-orm'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import type { Db } from '../../src/db/index.ts'
+import { matchdays, opponents, teams, user } from '../../src/db/schema.ts'
+import { uniqueViolation } from '../../src/lib/pg-errors.ts'
 import { createTestContext, migrateTo, migrationsFolder } from './helpers.ts'
 
 /**
@@ -77,6 +79,16 @@ const SEED_OVERRIDES: Record<string, unknown> = {
   // tournament can carry. The generic literal satisfies the other two new tables, whose foreign keys
   // the seeder disables anyway.
   'tournament.kind': 'tournament',
+  // 0028 (matchdays.md §3): the same reason again — 'seed' is not a member of any of the new
+  // vocabularies, and `bestOf`'s CHECK is a closed set of series lengths, so the generic 0 fails it.
+  'matchday.type': 'scrim',
+  'matchday.status': 'scheduled',
+  'matchday.bestOf': 3,
+  'match_game.result': 'win',
+  'match_game.side': 'blue',
+  'match_game.resultSource': 'manual',
+  'enemy_player.position': 'MID',
+  'enemy_player.kind': 'player',
   // 0025 (match-history.md §4.5): `match_backfill.games` is a closed set of presets — the generic 0
   // is not one of them, and picking 20 is the honest fixture: the smallest run a captain can ask for.
   'match_backfill.games': 20,
@@ -250,6 +262,115 @@ describe('the row seeder itself', () => {
 
       expect(seeded.map((row) => row.table)).toContain('availability')
       await expectRowsSurvive(ctx.db, seeded)
+    } finally {
+      await ctx.drop()
+    }
+  })
+})
+
+/**
+ * The one migration whose *data* half is the point. The generic replay above proves 0029 survives
+ * rows; it cannot prove the merge did what the SQL claims, because "a row still exists" is true
+ * of a duplicate too.
+ */
+describe('0029 merges opponents that differed only by whitespace', () => {
+  const before = journal.entries.findIndex((entry) => entry.tag.startsWith('0029'))
+
+  test('keeps the oldest row, repoints every matchday at it, and leaves other names alone', async () => {
+    const ctx = await createTestContext({ migrate: false })
+    const now = new Date()
+    const userId = crypto.randomUUID()
+    const teamId = crypto.randomUUID()
+
+    // The keeper is the *older* row: the merge must not depend on which spelling a member typed
+    // first in the evening, so the rule is "oldest wins", and the assertion says so.
+    const keeperId = crypto.randomUUID()
+    const loserId = crypto.randomUUID()
+    const otherId = crypto.randomUUID()
+    const matchdayOfLoser = crypto.randomUUID()
+    const matchdayOfKeeper = crypto.randomUUID()
+    const matchdayOfOther = crypto.randomUUID()
+
+    try {
+      await migrateTo(ctx.db, before)
+
+      await ctx.db.insert(user).values({
+        id: userId,
+        name: 'Fold Tester',
+        email: `fold-${userId}@example.test`,
+        createdAt: now,
+        updatedAt: now,
+      })
+      await ctx.db.insert(teams).values({
+        id: teamId,
+        name: 'Fold Team',
+        slug: `fold-${teamId}`,
+        createdBy: userId,
+        createdAt: now,
+      })
+
+      /*
+       * Raw SQL, naming only the columns that exist **at 0029**. Drizzle inserts every column of the
+       * current schema, so a column added later (0030's `multisearchUrl`) would be sent to a table that
+       * does not have it yet — the seeder must speak the schema of the migration under test, not today's.
+       */
+      await ctx.db.execute(sql`
+        insert into "opponent" ("id", "teamId", "name", "createdAt") values
+          (${keeperId}, ${teamId}, ${' Anes '}, ${new Date(now.getTime() - 2000).toISOString()}),
+          (${loserId}, ${teamId}, ${'anes'}, ${new Date(now.getTime() - 1000).toISOString()}),
+          (${otherId}, ${teamId}, ${'Zzz'}, ${now.toISOString()})
+      `)
+
+      const fixture = (id: string, opponentId: string) => ({
+        id,
+        teamId,
+        opponentId,
+        type: 'scrim' as const,
+        playDate: '2026-12-01',
+        startMinute: 1140,
+        bestOf: 1,
+        createdBy: userId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      await ctx.db
+        .insert(matchdays)
+        .values([
+          fixture(matchdayOfKeeper, keeperId),
+          fixture(matchdayOfLoser, loserId),
+          fixture(matchdayOfOther, otherId),
+        ])
+
+      await migrate(ctx.db, { migrationsFolder })
+
+      const remaining = await ctx.db.select().from(opponents)
+      expect(remaining.filter((row) => row.teamId === teamId)).toHaveLength(2)
+
+      // the whitespace was folded, not just the case
+      const keeper = remaining.find((row) => row.id === keeperId)
+      expect(keeper?.name).toBe('Anes')
+      expect(remaining.some((row) => row.id === loserId)).toBe(false)
+      expect(remaining.some((row) => row.id === otherId)).toBe(true)
+
+      // no fixture lost its opponent
+      const fixtures = await ctx.db.select().from(matchdays)
+      const opponentOf = (id: string) => fixtures.find((row) => row.id === id)?.opponentId
+      expect(opponentOf(matchdayOfKeeper)).toBe(keeperId)
+      expect(opponentOf(matchdayOfLoser)).toBe(keeperId)
+      expect(opponentOf(matchdayOfOther)).toBe(otherId)
+
+      // and the new index is what holds the line from here on
+      const attempt = ctx.db.insert(opponents).values({
+        id: crypto.randomUUID(),
+        teamId,
+        name: '  ANES  ',
+        createdAt: now,
+      })
+      const refused = await Promise.resolve(attempt).then(
+        () => null,
+        (error: unknown) => error,
+      )
+      expect(uniqueViolation(refused)).toBe('opponent_teamId_name_lower_idx')
     } finally {
       await ctx.drop()
     }

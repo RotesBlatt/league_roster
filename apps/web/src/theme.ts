@@ -29,5 +29,17 @@ export const theme = createTheme({
     Card: {
       defaultProps: { withBorder: true },
     },
+    // B6: Mantine's default puts the selected option's check icon *before* its label, which
+    // pushes that row's text right — the chosen row reads as "tabbed in". On the right, every
+    // option's text starts at the same x. The `option` style then undoes Mantine's
+    // `[data-reverse]` rule, which would push a right-positioned check to the option's far
+    // edge — start-aligned, the marker hugs the text it marks. (Select renders its Combobox
+    // with `__staticSelector: "Select"`, so the option styles resolve under this entry.)
+    Select: {
+      defaultProps: { checkIconPosition: 'right' },
+      styles: {
+        option: { justifyContent: 'flex-start' },
+      },
+    },
   },
 })

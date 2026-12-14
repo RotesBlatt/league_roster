@@ -1,0 +1,1 @@
+ALTER TABLE "opponent" ADD COLUMN "multisearchUrl" text;
