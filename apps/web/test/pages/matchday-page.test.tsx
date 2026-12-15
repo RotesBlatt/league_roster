@@ -134,10 +134,15 @@ describe('what the page shows', () => {
     await screen.findByText('Alpha Five vs. Anes')
 
     const header = screen.getByTestId('matchday-header')
-    expect(
-      within(header).getByRole('heading', { level: 2, name: 'Alpha Five vs. Anes' }),
-    ).toBeDefined()
-    expect(within(header).getByText('2:0')).toBeDefined()
+    const title = within(header).getByRole('heading', { level: 2, name: 'Alpha Five vs. Anes' })
+    const score = within(header).getByText('2:0')
+    const divider = within(header).getByRole('separator')
+    expect(title).toBeDefined()
+    expect(divider.getAttribute('aria-orientation')).toBe('vertical')
+    // the score sits beside the team names (same cluster), separated by the divider — not on the right
+    const cluster = title.parentElement as HTMLElement
+    expect(cluster.contains(divider)).toBe(true)
+    expect(cluster.contains(score)).toBe(true)
     expect(within(header).getByText('Sieg')).toBeDefined()
     expect(within(header).getByText('Datum')).toBeDefined()
     expect(within(header).getByText('19:00 Uhr')).toBeDefined()

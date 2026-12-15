@@ -2,6 +2,7 @@ import { buildMultisearchUrl, canDeleteMatchday } from '@lol/shared'
 import {
   Badge,
   Button,
+  Divider,
   Grid,
   Group,
   Loader,
@@ -83,8 +84,8 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
   return (
     <Stack gap="lg">
       {/*
-       * The page's identity as one full-width scoreboard band (§19 #2): the opponent is the
-       * headline, the derived score is the dominant figure on the right beside the day's actions,
+       * The page's identity as one full-width scoreboard band (§19 #2): "<our team> vs. <opponent>"
+       * with the derived score right beside it behind a divider, the day's actions on the far right,
        * and the four facts spread across the full width instead of huddling on the left.
        */}
       <Paper withBorder p="md" data-testid="matchday-header">
@@ -97,15 +98,18 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
                   {badge.label}
                 </Badge>
               </Group>
-              <Title order={2}>
-                {teamName} vs. {matchday.opponentName ?? 'Gegner unbekannt'}
-              </Title>
+              <Group gap="md" align="center" wrap="wrap">
+                <Title order={2}>
+                  {teamName} vs. {matchday.opponentName ?? 'Gegner unbekannt'}
+                </Title>
+                <Divider orientation="vertical" h={32} />
+                <Text ff="monospace" fw={800} fz={32} lh={1}>
+                  {scoreText(matchday.score)}
+                </Text>
+              </Group>
             </Stack>
 
             <Group gap="md" align="center" wrap="nowrap">
-              <Text ff="monospace" fw={800} fz={40} lh={1}>
-                {scoreText(matchday.score)}
-              </Text>
               {mayDelete ? (
                 <Group gap={6} wrap="nowrap">
                   <Button
