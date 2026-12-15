@@ -1,6 +1,7 @@
-import { Badge, Tooltip } from '@mantine/core'
+import { Tooltip } from '@mantine/core'
 import { useChampions } from '../../api/hooks.ts'
 import { patchStatusView } from '../../lib/champions/patch-status.ts'
+import { Tag } from '../ui/Tag.tsx'
 
 /**
  * The header's statement about the champion cache (hexserve-champion-data.md §5): which patch the
@@ -21,18 +22,18 @@ export function PatchStatus() {
   if (view.kind === 'empty') {
     return (
       <Tooltip label="Champion data could not be fetched yet">
-        <Badge color="gray" variant="light">
+        <Tag tone="muted" shape="chip">
           No champion data
-        </Badge>
+        </Tag>
       </Tooltip>
     )
   }
 
   return (
     <Tooltip label={view.tooltip} multiline w={240}>
-      <Badge color={view.tone === 'current' ? 'brand' : 'orange'} variant="light">
+      <Tag tone={view.tone === 'current' ? 'info' : 'gold'} shape="chip">
         {view.text}
-      </Badge>
+      </Tag>
     </Tooltip>
   )
 }

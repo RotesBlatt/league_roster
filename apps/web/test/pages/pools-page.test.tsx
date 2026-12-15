@@ -107,6 +107,10 @@ describe('read', () => {
     expect(screen.getByText('no pool yet')).toBeTruthy()
     // one of two columns is filled
     expect(screen.getByText('1 of 2 filled their pool')).toBeTruthy()
+    // my own column is marked with a primary chip, not a badge pill
+    const mine = screen.getByText('you')
+    expect(mine.getAttribute('data-shape')).toBe('chip')
+    expect(mine.getAttribute('data-tone')).toBe('primary')
   })
 })
 

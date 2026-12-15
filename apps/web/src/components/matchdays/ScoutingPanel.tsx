@@ -1,8 +1,9 @@
-import { Alert, Anchor, Badge, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
 import { useImportEnemyPlayers, useUpdateEnemyPlayer } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
 import { parseImportInput } from '../../lib/matchdays/scouting.ts'
+import { Tag } from '../ui/Tag.tsx'
 import { type EnemyPlayerRow, EnemyTable } from './EnemyTable.tsx'
 
 /**
@@ -130,9 +131,9 @@ export function ScoutingPanel({
           <Stack gap={4}>
             <Group gap={4} wrap="wrap">
               {previewAccounts.map((account) => (
-                <Badge key={`${account.gameName}#${account.tagLine}`} size="xs" variant="light">
+                <Tag key={`${account.gameName}#${account.tagLine}`}>
                   {account.gameName}#{account.tagLine}
-                </Badge>
+                </Tag>
               ))}
             </Group>
             {/* warnings, never a silent repair (§5.2) */}

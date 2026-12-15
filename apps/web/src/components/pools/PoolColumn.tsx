@@ -3,7 +3,7 @@ import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sort
 import { CSS } from '@dnd-kit/utilities'
 import type { PoolPersonDto } from '@lol/api/schema-types'
 import { POOL_KIND_LABELS, type PoolKind, type PoolLists, ROLE_LABELS } from '@lol/shared'
-import { Badge, Box, Divider, Group, Paper, Stack, Text } from '@mantine/core'
+import { Box, Divider, Group, Paper, Stack, Text } from '@mantine/core'
 import { Fragment, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
 import { championLabelFor, unknownChampionName } from '../../lib/champions/labels.ts'
@@ -12,6 +12,7 @@ import { bandDragId, championDragId, type DragTarget } from '../../lib/pools/dra
 import { poolBandGroups } from '../../lib/pools/pool-bands.ts'
 import { poolAgeText } from '../../lib/pools/pool-view.ts'
 import { ChampionIcon } from '../champions/ChampionIcon.tsx'
+import { Tag } from '../ui/Tag.tsx'
 import { ChampionPicker } from './ChampionPicker.tsx'
 import { ChipActions } from './ChipActions.tsx'
 import styles from './PoolColumn.module.css'
@@ -285,9 +286,9 @@ export function PoolColumn({
           </div>
           {/* the column that is yours says so; everyone else's is a read */}
           {isMine ? (
-            <Badge size="xs" variant="light">
+            <Tag tone="primary" shape="chip">
               you
-            </Badge>
+            </Tag>
           ) : null}
         </Group>
 

@@ -41,9 +41,12 @@ function ui(node: React.ReactNode) {
 
 describe('PatchStatus', () => {
   test('shows the current patch and the day it was published', async () => {
-    ui(<PatchStatus />)
+    const { container } = ui(<PatchStatus />)
 
-    expect(await screen.findByText(/^Patch 16\.23\.1/)).toBeDefined()
+    const patch = await screen.findByText(/^Patch 16\.23\.1/)
+    expect(patch.getAttribute('data-shape')).toBe('chip')
+    expect(patch.getAttribute('data-tone')).toBe('info')
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
   })
 
   test('an older patch is visibly marked stale', async () => {
@@ -55,7 +58,8 @@ describe('PatchStatus', () => {
 
     ui(<PatchStatus />)
 
-    expect(await screen.findByText(/stale/)).toBeDefined()
+    const stale = await screen.findByText(/stale/)
+    expect(stale.getAttribute('data-tone')).toBe('gold')
   })
 
   test('an empty cache says so instead of showing a patch it does not have', async () => {
@@ -67,7 +71,8 @@ describe('PatchStatus', () => {
 
     ui(<PatchStatus />)
 
-    expect(await screen.findByText(/no champion data/i)).toBeDefined()
+    const empty = await screen.findByText(/no champion data/i)
+    expect(empty.getAttribute('data-tone')).toBe('muted')
   })
 
   test('a failed request renders nothing — the header is not an error surface', async () => {
