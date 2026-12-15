@@ -99,6 +99,27 @@ describe('WelcomePage', () => {
     await waitFor(() => expect(apiState.sentAccountId).toBe('acc-1'))
   })
 
+  test('sits in the narrow 40rem column with Continue as the one primary action', async () => {
+    apiState.profile = { data: done, error: null, status: 200 }
+    apiState.riotAccountList = { data: [oneAccount], error: null, status: 200 }
+
+    const { container } = renderPage()
+    await screen.findByText('Set up your profile')
+
+    const narrow = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
+      (node) => node.style.maxWidth === '40rem',
+    )
+    expect(narrow).toBeDefined()
+    expect(narrow?.textContent).toContain('Set up your profile')
+
+    const primary = [...container.querySelectorAll('button')].filter((button) => {
+      const variant = button.getAttribute('data-variant')
+      return variant === null || variant === 'filled'
+    })
+    expect(primary).toHaveLength(1)
+    expect(primary[0]?.textContent).toContain('Continue')
+  })
+
   test('Continue is unavailable while something is missing', async () => {
     apiState.profile = { data: done, error: null, status: 200 }
     apiState.riotAccountList = { data: [], error: null, status: 200 }

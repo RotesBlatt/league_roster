@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
 import { signInWithDiscord } from '../api/auth.ts'
 import { isUnauthorized, useMe } from '../api/hooks.ts'
+import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 /** /join/:code — signs the visitor in (if needed) and claims the invite. */
 export function JoinPage() {
@@ -49,7 +50,7 @@ export function JoinPage() {
   if (isUnauthorized(me.error) || !me.data) {
     return (
       <Center h="100vh" p="md">
-        <Card maw={420} w="100%" padding="xl">
+        <Card maw={PAGE_WIDTHS.narrow} w="100%" padding="xl">
           <Stack>
             <Title order={3}>You have been invited</Title>
             <Text size="sm" c="dimmed">
@@ -72,7 +73,7 @@ export function JoinPage() {
   if (me.data.status === 'active') {
     return (
       <Center h="100vh" p="md">
-        <Card maw={420} w="100%">
+        <Card maw={PAGE_WIDTHS.narrow} w="100%">
           <Stack>
             <Title order={3}>Already on the team</Title>
             <Text size="sm" c="dimmed">
@@ -97,7 +98,7 @@ export function JoinPage() {
   if (error) {
     return (
       <Center h="100vh" p="md">
-        <Card maw={460} w="100%">
+        <Card maw={PAGE_WIDTHS.narrow} w="100%">
           <Stack>
             <Alert color="red" icon={<IconAlertCircle size={16} />} title="Could not claim invite">
               {error}

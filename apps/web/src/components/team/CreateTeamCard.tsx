@@ -8,6 +8,7 @@ import { useCreateTeam } from '../../api/hooks.ts'
 // the pure module: importing ApiError from './api/api.ts' would drag Eden into every test too
 import { ApiError } from '../../api/result.ts'
 import { draftTeam, rosterPath, teamWriteMessage } from '../../lib/team/writes.ts'
+import { PAGE_WIDTHS } from '../../lib/ui/page-container.ts'
 
 /**
  * The other way into the app besides an invite link: creating a team is what makes you its
@@ -45,7 +46,7 @@ export function CreateTeamCard({ signedInAs }: { signedInAs?: string }) {
   }
 
   return (
-    <Card maw={460} w="100%" padding="xl">
+    <Card maw={PAGE_WIDTHS.narrow} w="100%" padding="xl">
       <form onSubmit={submit}>
         <Stack gap="md">
           <Title order={3}>Create your team</Title>

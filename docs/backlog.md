@@ -33,16 +33,8 @@ touched), `bun run typecheck` and `bun run check`; update the idea doc status wh
   (Copy link / Revoke) moved into per-row `⋯` overflow `Menu`s.
 - **5e — Planner**: wears the `wide` 88rem column (route-derived in the shell so the header aligns
   with the matrix); the view switch, week tabs and past-week picker share one controls row.
-
-## Next
-
-### 5 — Page-by-page placement and hierarchy (one page per patch)
-
-Rule for every page: **one header row** = title left, **exactly one filled primary action** right,
-everything secondary (Refresh, Tournament codes, row-level destructive actions on touch) in a
-consistent `⋯` overflow `Menu` or muted style. No two buttons competing for the same weight.
-
-- **5f — Auth / Welcome / New team**: `narrow` (40rem) container, centred, single primary action.
+- **5f — Auth / Welcome / New team**: login, join, welcome, new-team and `CreateTeamCard` sit in
+  the narrow 40rem column, each with one filled primary action.
 
 ### 6 — Mobile (last, largest; split per surface)
 

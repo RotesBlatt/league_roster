@@ -4,6 +4,7 @@ import { Navigate } from 'react-router'
 import { signInWithDiscord } from '../api/auth.ts'
 import { useMe } from '../api/hooks.ts'
 import { CreateTeamCard } from '../components/team/CreateTeamCard.tsx'
+import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 export function LoginPage() {
   const me = useMe()
@@ -23,7 +24,7 @@ export function LoginPage() {
 
   return (
     <Center h="100vh" p="md">
-      <Card maw={420} w="100%" padding="xl">
+      <Card maw={PAGE_WIDTHS.narrow} w="100%" padding="xl">
         <Stack gap="md">
           <Title order={2}>Team</Title>
           <Text size="sm" c="dimmed">

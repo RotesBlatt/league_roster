@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { isUnauthorized, useMe, useProfile, useRiotAccounts } from '../api/hooks.ts'
 import { AccountsSection } from '../components/profile/AccountsSection.tsx'
 import { ProfileSection } from '../components/profile/ProfileSection.tsx'
+import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 /** What a person reads in place of a field name. */
 const MISSING_LABELS: Record<ProfileField, string> = {
@@ -39,7 +40,7 @@ export function WelcomePage() {
   })
 
   return (
-    <Stack gap="lg" maw={640} mx="auto" py="xl">
+    <Stack gap="lg" maw={PAGE_WIDTHS.narrow} mx="auto" py="xl">
       <div>
         <Title order={2}>Set up your profile</Title>
         <Text size="sm" c="dimmed" mt="xs">
