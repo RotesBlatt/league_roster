@@ -23,8 +23,19 @@ touched), `bun run typecheck` and `bun run check`; update the idea doc status wh
 - **4c — `PatchStatus` leaves the header**: chip moved from the app header to the Stats page header
   beside the title; clock vs refresh glyph via `iconFor`; empty cache stays muted, failed request
   still renders nothing.
-- **5b — Stats**: fold `RefreshButton` + `TournamentCodesButton` into the overflow `Menu`; keep one
-  primary action; `PatchStatus` sits calmly beside the title.
+- **5a — Roster + profile containers**: roster table breathes in the 72rem column, profile stays
+  `narrow` (40rem).
+- **5b — Stats**: both secondary actions (refresh with its stand line, tournament codes) folded
+  into one overflow `Menu` in the header; no competing buttons beside the title.
+
+## Next
+
+### 5 — Page-by-page placement and hierarchy (one page per patch)
+
+Rule for every page: **one header row** = title left, **exactly one filled primary action** right,
+everything secondary (Refresh, Tournament codes, row-level destructive actions on touch) in a
+consistent `⋯` overflow `Menu` or muted style. No two buttons competing for the same weight.
+
 - **5c — Matches**: tidy the page header band — one primary create action, per-row actions in the
   existing `Menu`, no stray small light buttons.
 - **5d — Admin**: compact member actions (Re-enable / Demote / Disable) into the row overflow menu

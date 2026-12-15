@@ -1,4 +1,5 @@
-import { Button, Group, Text } from '@mantine/core'
+import { Menu, Text } from '@mantine/core'
+import { IconRefresh } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { useRefreshMatches, useRefreshState } from '../../api/hooks.ts'
 import { refreshButtonView } from '../../lib/matches/refresh-view.ts'
@@ -29,24 +30,20 @@ export function RefreshButton({ slug }: { slug: string }) {
   }, [view.disabled])
 
   return (
-    <Group gap="xs" align="center" wrap="wrap">
-      <Button
-        size="xs"
-        variant="light"
-        // the button is a hint; the server refuses with 429 either way (§4.6)
-        disabled={view.disabled}
-        loading={refresh.isPending}
-        onClick={() => {
-          // restart the local clock so the countdown does not run from the *previous* click
-          setNow(Date.now())
-          refresh.mutate()
-        }}
-      >
-        {view.label}
-      </Button>
+    <Menu.Item
+      leftSection={<IconRefresh size={16} />}
+      // the item is a hint; the server refuses with 429 either way (§4.6)
+      disabled={view.disabled}
+      onClick={() => {
+        // restart the local clock so the countdown does not run from the *previous* click
+        setNow(Date.now())
+        refresh.mutate()
+      }}
+    >
+      <Text size="sm">{view.label}</Text>
       <Text size="xs" c="dimmed">
         {view.stand}
       </Text>
-    </Group>
+    </Menu.Item>
   )
 }

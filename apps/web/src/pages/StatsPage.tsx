@@ -1,5 +1,18 @@
 import { ROLE_LABELS } from '@lol/shared'
-import { Box, Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import {
+  ActionIcon,
+  Box,
+  Group,
+  Loader,
+  Menu,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core'
+import { IconDotsVertical } from '@tabler/icons-react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
@@ -24,6 +37,7 @@ import { formatStatsDate, formatWinrate, formatWinsLosses } from '../lib/matches
 export function StatsPage() {
   const { slug = '' } = useParams()
   const stats = useTeamStats(slug)
+  const [codesOpen, setCodesOpen] = useState(false)
 
   if (stats.isPending) return <Loader size="sm" />
   if (stats.isError) return <Text c="red">{messageOf(stats.error)}</Text>
@@ -47,10 +61,18 @@ export function StatsPage() {
             <PatchStatus />
           </Box>
         </Group>
-        <Group gap="xs" wrap="wrap">
-          <TournamentCodesButton slug={slug} />
-          <RefreshButton slug={slug} />
-        </Group>
+        {/* both actions are secondary: one overflow trigger, never two competing buttons */}
+        <Menu position="bottom-end" width={240} withinPortal>
+          <Menu.Target>
+            <ActionIcon variant="subtle" size="lg" aria-label="Stats actions">
+              <IconDotsVertical size={18} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <RefreshButton slug={slug} />
+            <Menu.Item onClick={() => setCodesOpen(true)}>Tournament codes</Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Group>
 
       {/*
@@ -59,6 +81,9 @@ export function StatsPage() {
        * permanent row — the panel decides that, not this page.
        */}
       <BackfillPanel slug={slug} />
+
+      {/* the dialog lives outside the menu: a portal inside the dropdown dies when the menu closes */}
+      <TournamentCodesButton slug={slug} opened={codesOpen} onClose={() => setCodesOpen(false)} />
 
       {/* team totals: the same four numbers, summed over the columns below */}
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
