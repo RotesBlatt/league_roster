@@ -1,8 +1,10 @@
 import {
+  ActionIcon,
   Button,
   Card,
   CopyButton,
   Group,
+  Menu,
   NumberInput,
   Stack,
   Table,
@@ -12,7 +14,7 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
-import { IconCheck, IconCopy, IconPlus } from '@tabler/icons-react'
+import { IconCheck, IconCopy, IconDotsVertical, IconPlus } from '@tabler/icons-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
@@ -189,33 +191,37 @@ export function AdminPage() {
                           {state}
                         </Tag>
                       </Table.Td>
-                      <Table.Td>
-                        <Group gap={4} justify="flex-end">
-                          <CopyButton value={`${window.location.origin}${invite.path}`}>
-                            {({ copied, copy }) => (
-                              <Button
-                                size="xs"
-                                variant="light"
-                                onClick={copy}
-                                leftSection={
-                                  copied ? <IconCheck size={14} /> : <IconCopy size={14} />
-                                }
-                              >
-                                {copied ? 'Copied' : 'Copy'}
-                              </Button>
-                            )}
-                          </CopyButton>
-                          {state === 'active' && (
-                            <Button
-                              size="xs"
+                      <Table.Td align="right">
+                        <Menu position="bottom-end" width={180} withinPortal>
+                          <Menu.Target>
+                            <ActionIcon
                               variant="subtle"
-                              color="red"
-                              onClick={() => revoke.mutate(invite.id)}
+                              size="lg"
+                              aria-label={`Actions for ${invite.path}`}
                             >
-                              Revoke
-                            </Button>
-                          )}
-                        </Group>
+                              <IconDotsVertical size={16} />
+                            </ActionIcon>
+                          </Menu.Target>
+                          <Menu.Dropdown>
+                            <CopyButton value={`${window.location.origin}${invite.path}`}>
+                              {({ copied, copy }) => (
+                                <Menu.Item
+                                  leftSection={
+                                    copied ? <IconCheck size={14} /> : <IconCopy size={14} />
+                                  }
+                                  onClick={copy}
+                                >
+                                  {copied ? 'Copied' : 'Copy link'}
+                                </Menu.Item>
+                              )}
+                            </CopyButton>
+                            {state === 'active' && (
+                              <Menu.Item color="red" onClick={() => revoke.mutate(invite.id)}>
+                                Revoke
+                              </Menu.Item>
+                            )}
+                          </Menu.Dropdown>
+                        </Menu>
                       </Table.Td>
                     </Table.Tr>
                   )
@@ -283,42 +289,49 @@ export function AdminPage() {
                         {new Date(member.createdAt).toLocaleDateString()}
                       </Text>
                     </Table.Td>
-                    <Table.Td>
-                      <Group gap={4} justify="flex-end">
-                        {member.status === 'disabled' && (
-                          <Button
-                            size="xs"
-                            variant="light"
-                            onClick={() => updateMember.mutate({ id: member.id, status: 'active' })}
-                          >
-                            Re-enable
-                          </Button>
-                        )}
-                        <Button
-                          size="xs"
-                          variant="subtle"
-                          onClick={() =>
-                            updateMember.mutate({
-                              id: member.id,
-                              role: member.role === 'captain' ? 'member' : 'captain',
-                            })
-                          }
-                        >
-                          {member.role === 'captain' ? 'Demote' : 'Make captain'}
-                        </Button>
-                        {member.status === 'active' && member.id !== me.data?.id && (
-                          <Button
-                            size="xs"
+                    <Table.Td align="right">
+                      <Menu position="bottom-end" width={180} withinPortal>
+                        <Menu.Target>
+                          <ActionIcon
                             variant="subtle"
-                            color="red"
+                            size="lg"
+                            aria-label={`Actions for ${member.name}`}
+                          >
+                            <IconDotsVertical size={16} />
+                          </ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          {member.status === 'disabled' && (
+                            <Menu.Item
+                              onClick={() =>
+                                updateMember.mutate({ id: member.id, status: 'active' })
+                              }
+                            >
+                              Re-enable
+                            </Menu.Item>
+                          )}
+                          <Menu.Item
                             onClick={() =>
-                              updateMember.mutate({ id: member.id, status: 'disabled' })
+                              updateMember.mutate({
+                                id: member.id,
+                                role: member.role === 'captain' ? 'member' : 'captain',
+                              })
                             }
                           >
-                            Disable
-                          </Button>
-                        )}
-                      </Group>
+                            {member.role === 'captain' ? 'Demote' : 'Make captain'}
+                          </Menu.Item>
+                          {member.status === 'active' && member.id !== me.data?.id && (
+                            <Menu.Item
+                              color="red"
+                              onClick={() =>
+                                updateMember.mutate({ id: member.id, status: 'disabled' })
+                              }
+                            >
+                              Disable
+                            </Menu.Item>
+                          )}
+                        </Menu.Dropdown>
+                      </Menu>
                     </Table.Td>
                   </Table.Tr>
                 ))}

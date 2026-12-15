@@ -236,4 +236,72 @@ describe('AdminPage', () => {
     expect(activeTags.some((el) => el.getAttribute('data-shape') === 'inline')).toBe(true)
     expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
   })
+
+  test('member and invite row actions live behind a row overflow menu', async () => {
+    apiState.memberList = {
+      data: [
+        {
+          id: 'm1',
+          name: 'Captain',
+          email: 'c@example.com',
+          image: null,
+          role: 'captain',
+          status: 'active',
+          createdAt: 0,
+          hasRosterEntry: false,
+          accounts: [],
+          teamId: alpha.id,
+        },
+        {
+          id: 'm2',
+          name: 'Old',
+          email: 'o@example.com',
+          image: null,
+          role: 'member',
+          status: 'disabled',
+          createdAt: 0,
+          hasRosterEntry: false,
+          accounts: [],
+          teamId: alpha.id,
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+    apiState.inviteList = {
+      data: [
+        {
+          id: 'i1',
+          code: 'a',
+          note: null,
+          maxUses: 1,
+          uses: 0,
+          expiresAt: null,
+          revokedAt: null,
+          createdAt: 0,
+          createdByName: null,
+          path: '/join/a',
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+    renderAdmin()
+    await screen.findByText('Old')
+
+    // no stray small buttons in the row: the actions sit behind the row's own menu trigger
+    expect(screen.queryByRole('button', { name: 'Disable' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Re-enable' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Revoke' })).toBeNull()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Old' }))
+    const reenable = await screen.findByRole('menuitem', { name: 'Re-enable', hidden: true })
+    expect(reenable).toBeTruthy()
+    expect(await screen.findByRole('menuitem', { name: 'Make captain', hidden: true })).toBeTruthy()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for /join/a' }))
+    expect(await screen.findByRole('menuitem', { name: /Copy/, hidden: true })).toBeTruthy()
+    expect(await screen.findByRole('menuitem', { name: 'Revoke', hidden: true })).toBeTruthy()
+  })
 })
