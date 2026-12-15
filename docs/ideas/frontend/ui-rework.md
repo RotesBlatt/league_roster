@@ -130,10 +130,10 @@ Replacement vocabulary — one component, `Tag`, with three shapes and a `tone`:
 | Shape | Looks like | For |
 | --- | --- | --- |
 | `inline` | icon + text, no background | role, rank, patch, account marks — the default |
-| `chip` | 1 px bordered, transparent, small radius (`sm`) | states that must be scannable in a table row |
+| `chip` | 1 px border + faint tone tint, small radius (`sm`) | states that must be scannable in a table row |
 | `marker` | 4 px coloured left edge (or a dot) + text | "main", "captain", membership state — colour without a box |
 
-`tone` is an enum (`primary | gold | danger | info | muted | neutral`), not a Mantine colour string
+`tone` is an enum (`primary | gold | danger | info | success | muted | neutral`), not a Mantine colour string
 at the call site. That single change is what stops `'grape'` vs `'violet'` vs `'pink'` drifting:
 `Tag` maps tone → colour tuple in one place, and `lib/ui/tone.ts` is a pure function a unit test can
 pin.

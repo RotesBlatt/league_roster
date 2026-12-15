@@ -123,6 +123,28 @@ describe('what the page shows', () => {
     expect(within(waiting).getByText('Cem')).toBeDefined()
   })
 
+  test('planner states are tags by meaning, not badge pills', async () => {
+    const { container } = renderPage()
+
+    await cell('Tue 20:00')
+    showPlayable()
+
+    const provisional = await screen.findByText('provisional')
+    expect(provisional.getAttribute('data-shape')).toBe('chip')
+    expect(provisional.getAttribute('data-tone')).toBe('gold')
+
+    const available = await screen.findByText('4 available')
+    expect(available.getAttribute('data-shape')).toBe('chip')
+    expect(available.getAttribute('data-tone')).toBe('info')
+
+    const waiting = await screen.findByRole('group', { name: 'Waiting on' })
+    const name = within(waiting).getByText('Ben')
+    expect(name.getAttribute('data-shape')).toBe('chip')
+    expect(name.getAttribute('data-tone')).toBe('muted')
+
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+  })
+
   test('opening Playable asks the server again instead of trusting the cache', async () => {
     renderPage()
 

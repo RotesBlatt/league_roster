@@ -1,6 +1,5 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
 import {
-  Badge,
   Button,
   Group,
   Loader,
@@ -31,6 +30,7 @@ import {
 import { GridEditor } from '../components/planner/GridEditor.tsx'
 import { PlayableGrid } from '../components/planner/PlayableGrid.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
+import { Tag } from '../components/ui/Tag.tsx'
 import { daysFromGrid, formatMinute, gridFromDays } from '../lib/planner/availability-grid.ts'
 import {
   currentWeekStart,
@@ -139,9 +139,9 @@ export function WeekPlannerPage() {
       <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
         {pastWeek ? (
           <Group gap="xs" align="center">
-            <Badge variant="light" color="gray">
+            <Tag tone="muted" shape="chip">
               past week
-            </Badge>
+            </Tag>
             <Text fw={500}>{weekHeading(pastWeek, data.windowStart)}</Text>
             {/* the way out of history is the point of being in it: filled, not a third ghost */}
             <Button
@@ -159,9 +159,9 @@ export function WeekPlannerPage() {
             tabs would be two buttons that change nothing on screen.
           */
           <Group gap="xs" align="center">
-            <Badge variant="light" color="gray">
+            <Tag tone="muted" shape="chip">
               every week
-            </Badge>
+            </Tag>
             <Text size="sm" c="dimmed">
               Applies to any week you have not answered yet
             </Text>
@@ -174,9 +174,9 @@ export function WeekPlannerPage() {
                   <Group gap={6} wrap="nowrap">
                     {weekHeading(entry.startsOn, data.windowStart)}
                     {entry.startsOn === currentWeek && (
-                      <Badge size="xs" color="green" variant="filled" radius="sm">
+                      <Tag tone="gold" shape="chip">
                         now
-                      </Badge>
+                      </Tag>
                     )}
                   </Group>
                 </Tabs.Tab>
@@ -287,9 +287,9 @@ function NoPracticeControl({
   return (
     <Group gap="xs" align="center">
       {week.noPractice && (
-        <Badge variant="light" color="gray">
+        <Tag tone="muted" shape="chip">
           No practice this week
-        </Badge>
+        </Tag>
       )}
       {captain && (
         <Button
@@ -339,9 +339,9 @@ function WindowControls({
     <Paper withBorder radius="sm" p="xs">
       <Stack gap={4}>
         <Group gap="sm" align="center" wrap="wrap">
-          <Badge variant="light" color="orange">
+          <Tag tone="gold" shape="marker">
             Captain only
-          </Badge>
+          </Tag>
           <Text size="sm" fw={500}>
             Planning {weekRange(windowStart)} · Week {isoWeekNumber(windowStart)}
           </Text>
@@ -405,9 +405,9 @@ function PastWeekControls({ slug, startsOn }: { slug: string; startsOn: string }
     <Paper withBorder radius="sm" p="xs" role="group" aria-label="Captain controls for a past week">
       <Stack gap={4}>
         <Group gap="sm" align="center" wrap="wrap">
-          <Badge variant="light" color="orange">
+          <Tag tone="gold" shape="marker">
             Captain only
-          </Badge>
+          </Tag>
           <Text size="sm" fw={500}>
             {open ? 'This past week is open for editing' : 'This past week is closed'}
           </Text>
@@ -430,9 +430,9 @@ function PastWeekControls({ slug, startsOn }: { slug: string; startsOn: string }
               {open ? 'Close week' : 'Open for editing'}
             </Button>
             {open && (
-              <Badge color="blue" variant="light">
+              <Tag tone="primary" shape="chip">
                 open for edits
-              </Badge>
+              </Tag>
             )}
           </Group>
         </Group>
@@ -529,13 +529,13 @@ function PlayableView({
       <Group gap="sm" role="group" aria-label="Week status">
         <Title order={4}>Playable</Title>
         {isProvisional(week) ? (
-          <Badge color="yellow" variant="light">
+          <Tag tone="gold" shape="chip">
             provisional
-          </Badge>
+          </Tag>
         ) : (
-          <Badge color="green" variant="light">
+          <Tag tone="success" shape="chip">
             complete
-          </Badge>
+          </Tag>
         )}
         {/* The week's own statement sits with its completeness: both answer "what is this week?" */}
         <NoPracticeControl slug={slug} week={week} captain={captain} />
@@ -566,9 +566,9 @@ function PlayableView({
             </Text>
           ) : (
             stillToAnswer.map((entry) => (
-              <Badge key={entry.userId} size="sm" variant="light" color="gray">
+              <Tag key={entry.userId} tone="muted" shape="chip">
                 {entry.name}
-              </Badge>
+              </Tag>
             ))
           )}
         </Group>
@@ -586,7 +586,9 @@ function PlayableView({
             <Text size="sm" fw={500}>
               {DAY_LABELS[entry.dayOfWeek]} {formatMinute(entry.start)}–{formatMinute(entry.end)}
             </Text>
-            <Badge variant="light">{entry.count} available</Badge>
+            <Tag tone="info" shape="chip">
+              {entry.count} available
+            </Tag>
             {entry.missing.length > 0 && (
               <Text size="xs" c="dimmed">
                 missing: {missingNames(entry, names).join(', ')}

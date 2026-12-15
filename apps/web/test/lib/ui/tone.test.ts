@@ -19,10 +19,16 @@ describe('tone colours', () => {
     expect(TONE_COLORS.info).toBe('info.4')
     expect(TONE_COLORS.danger).toBe('red.4')
     expect(TONE_COLORS.muted).toBe('dimmed')
+    expect(TONE_COLORS.success).toBe('green.4')
     expect(TONE_COLORS.neutral).toBeUndefined()
   })
 
   test('danger never aliases the primary family', () => {
     expect(TONE_COLORS.danger).not.toBe(TONE_COLORS.primary)
+  })
+
+  test('success is a positive state, distinct from danger and the brand', () => {
+    expect(TONE_COLORS.success).not.toBe(TONE_COLORS.danger)
+    expect(TONE_COLORS.success).not.toBe(TONE_COLORS.primary)
   })
 })
