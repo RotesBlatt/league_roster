@@ -40,10 +40,10 @@ describe('labels (§10.1, §16)', () => {
     expect(scoreText({ wins: 0, losses: 0 })).toBe('0:0')
   })
 
-  test('S / U / N in the UI, and an unplayed matchday says so', () => {
-    expect(outcomeBadge('win').short).toBe('S')
-    expect(outcomeBadge('draw').short).toBe('U')
-    expect(outcomeBadge('loss').short).toBe('N')
+  test('W / D / L in the UI, and an unplayed matchday says so', () => {
+    expect(outcomeBadge('win')).toMatchObject({ short: 'W', label: 'Win' })
+    expect(outcomeBadge('draw')).toMatchObject({ short: 'D', label: 'Draw' })
+    expect(outcomeBadge('loss')).toMatchObject({ short: 'L', label: 'Loss' })
     expect(outcomeBadge('incomplete').label).toBe('offen')
   })
 
@@ -88,7 +88,7 @@ describe('the Bilanz rows (§10.2)', () => {
         gameWinrate: 4 / 9,
       }),
     })
-    expect(row?.matchesText).toBe('1 S · 1 U · 2 N')
+    expect(row?.matchesText).toBe('1 W · 1 D · 2 L')
     expect(row?.gamesText).toBe('4 : 5')
     expect(row?.winrateText).toBe('44 %')
     // the numeric ratio feeds the UI's winrate bar; null when nothing was played (§10.3)

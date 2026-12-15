@@ -120,7 +120,7 @@ describe('what the page shows', () => {
     // the sheet's header: type pill, "<team> vs. X", derived score, outcome, and the meta line
     expect(await screen.findByText('Alpha Five vs. Anes')).toBeDefined()
     expect(await screen.findByText('2:0')).toBeDefined()
-    expect(await screen.findByText('Sieg')).toBeDefined()
+    expect(await screen.findByText('Win')).toBeDefined()
     expect(await screen.findByText('Scrim')).toBeDefined()
     // the header states the day, the time, the series and the state as facts
     expect(await screen.findByText('Datum')).toBeDefined()
@@ -143,7 +143,7 @@ describe('what the page shows', () => {
     const cluster = title.parentElement as HTMLElement
     expect(cluster.contains(divider)).toBe(true)
     expect(cluster.contains(score)).toBe(true)
-    expect(within(header).getByText('Sieg')).toBeDefined()
+    expect(within(header).getByText('Win')).toBeDefined()
     expect(within(header).getByText('Datum')).toBeDefined()
     expect(within(header).getByText('19:00 Uhr')).toBeDefined()
     expect(within(header).getByText('Bo2')).toBeDefined()

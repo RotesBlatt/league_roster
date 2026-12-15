@@ -178,10 +178,10 @@ describe('the one-page layout (§13)', () => {
     await screen.findByText('Alpha Five vs. Radiance')
 
     // one type here, so one card: 1 win + 1 draw from the window, 3:1 games, 75 %
-    expect(await screen.findByText('1 S · 1 U · 0 N')).toBeDefined()
+    expect(await screen.findByText('1 W · 1 D · 0 L')).toBeDefined()
     expect(await screen.findByText('Games 3 : 1 · 75 % · 1 offen')).toBeDefined()
     // the row outside the window is not counted…
-    expect(screen.queryByText('1 S · 1 U · 1 N')).toBeNull()
+    expect(screen.queryByText('1 W · 1 D · 1 L')).toBeNull()
   })
 
   test('the page header is one full-width band with the window toggle and create action', async () => {
@@ -194,6 +194,22 @@ describe('the one-page layout (§13)', () => {
     expect(within(header).getByRole('button', { name: '+ Match' })).toBeDefined()
   })
 
+  test('the Bilanz sits inside the Matches header, right of the title, above the detail', async () => {
+    renderPage()
+    await screen.findByText('Alpha Five vs. Radiance')
+
+    const header = screen.getByTestId('matches-header')
+    const strip = await screen.findByTestId('bilanz-strip')
+    const title = within(header).getByRole('heading', { level: 2, name: 'Matches' })
+    expect(header.contains(strip)).toBe(true)
+    expect(strip.style.width).toBe('')
+    // left of the toggle, right of the title behind a vertical divider
+    expect(title.nextElementSibling).toBe(strip.previousElementSibling)
+    expect(strip.previousElementSibling?.getAttribute('role')).toBe('separator')
+    expect(strip.previousElementSibling?.getAttribute('aria-orientation')).toBe('vertical')
+    expect(header.nextElementSibling?.contains(screen.getByTestId('matchday-header'))).toBe(true)
+  })
+
   test('a lone Bilanz is a compact strip, not a stretched empty box', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Radiance')
@@ -203,7 +219,7 @@ describe('the one-page layout (§13)', () => {
     const strip = screen.getByTestId('bilanz-strip')
     expect(strip.closest('[data-grow]')).toBeNull()
     const cell = within(strip).getByTestId('bilanz-scrim')
-    expect(cell.contains(screen.getByText('1 S · 1 U · 0 N'))).toBe(true)
+    expect(cell.contains(screen.getByText('1 W · 1 D · 0 L'))).toBe(true)
     expect(within(cell).getByRole('progressbar')).toBeDefined()
   })
 
@@ -213,8 +229,8 @@ describe('the one-page layout (§13)', () => {
 
     fireEvent.click(screen.getByText('Alle'))
 
-    // the upcoming, unplayed matchday joins the window: 1 S · 1 U · 1 N and one open (§10.2)
-    expect(await screen.findByText('1 S · 1 U · 1 N')).toBeDefined()
+    // the upcoming, unplayed matchday joins the window: 1 W · 1 D · 1 L and one open (§10.2)
+    expect(await screen.findByText('1 W · 1 D · 1 L')).toBeDefined()
     expect(await screen.findByText('Games 3 : 3 · 50 % · 1 offen')).toBeDefined()
   })
 

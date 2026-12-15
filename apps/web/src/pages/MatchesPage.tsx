@@ -3,6 +3,7 @@ import {
   Badge,
   Box,
   Button,
+  Divider,
   Group,
   Loader,
   Menu,
@@ -40,8 +41,8 @@ import { formatMinute } from '../lib/planner/availability-grid.ts'
 import styles from './MatchesPage.module.css'
 
 /**
- * The matchday record, one page (matchdays.md §1, §10, §13, §14): **the selected matchday on top,
- * the Bilanz beside itself, the fixtures below** — the sheet's layout, because that is how a team
+ * The matchday record, one page (matchdays.md §1, §10, §13, §14): **the Bilanz inside the header,
+ * the selected matchday below, the fixtures underneath** — the sheet's layout, because that is how a team
  * reviews a season.
  *
  * Three decisions worth seeing at a glance:
@@ -87,12 +88,61 @@ export function MatchesPage() {
 
   return (
     <Stack gap="lg">
-      {/* the page's identity, spread across one full-width band (§19 #2): title left,
-          the window toggle and the create action right */}
+      {/* the page's identity, spread across one full-width band (§19 #2): title left, the
+          Bilanz, the window toggle and the create action right */}
       <Paper withBorder p="sm" data-testid="matches-header">
-        <Group justify="space-between" align="center" wrap="wrap">
-          <Title order={2}>Matches</Title>
-          <Group gap="xs" wrap="wrap">
+        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+          <Group gap="md" align="center" wrap="wrap">
+            <Title order={2}>Matches</Title>
+            {/*
+             * Per type, never combined (§10.2): a scrim win is not a league win. Matches and games
+             * stay different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3). Compact
+             * content-sized cells — not equal-width cards that stretch a lone type across the row.
+             */}
+            {bilanz.length > 0 ? (
+              <>
+                <Divider orientation="vertical" h="2.5rem" />
+                <Group gap={0} align="stretch" wrap="wrap" data-testid="bilanz-strip">
+                  {bilanz.map((row, index) => (
+                    <Box
+                      key={row.type}
+                      data-testid={`bilanz-${row.type}`}
+                      px="md"
+                      py={0}
+                      miw={180}
+                      style={{
+                        borderLeft:
+                          index > 0 ? '1px solid var(--mantine-color-default-border)' : undefined,
+                      }}
+                    >
+                      <Stack gap={2}>
+                        <Group gap="xs" align="baseline" wrap="nowrap">
+                          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+                            {row.label}
+                          </Text>
+                          <Text fw={700} size="sm" lh={1.1}>
+                            {row.matchesText}
+                          </Text>
+                        </Group>
+                        <Text size="xs" c="dimmed" lh={1.1}>
+                          Games {row.gamesText} · {row.winrateText}
+                          {row.unplayedText ? ` · ${row.unplayedText}` : ''}
+                        </Text>
+                        <Progress
+                          value={(row.winrate ?? 0) * 100}
+                          size={3}
+                          radius="xl"
+                          color="brand"
+                          aria-label={`${row.label} Game-Winrate`}
+                        />
+                      </Stack>
+                    </Box>
+                  ))}
+                </Group>
+              </>
+            ) : null}
+          </Group>
+          <Group gap="xs" wrap="wrap" align="center">
             <SegmentedControl
               size="xs"
               value={showAll ? 'all' : 'window'}
@@ -119,51 +169,6 @@ export function MatchesPage() {
           </Text>
         </Paper>
       )}
-
-      {/*
-       * Per type, never combined (§10.2): a scrim win is not a league win. Matches and games stay
-       * different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3). A compact strip of
-       * content-sized cells — not equal-width cards that stretch a lone type across the row.
-       */}
-      {bilanz.length > 0 ? (
-        <Paper withBorder p="sm" w="fit-content" maw="100%" data-testid="bilanz-strip">
-          <Group gap={0} align="stretch" wrap="wrap">
-            {bilanz.map((row, index) => (
-              <Box
-                key={row.type}
-                data-testid={`bilanz-${row.type}`}
-                px="md"
-                py={4}
-                miw={180}
-                style={{
-                  borderLeft:
-                    index > 0 ? '1px solid var(--mantine-color-default-border)' : undefined,
-                }}
-              >
-                <Stack gap={4}>
-                  <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
-                    {row.label}
-                  </Text>
-                  <Text fw={700} size="lg" lh={1.1}>
-                    {row.matchesText}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    Games {row.gamesText} · {row.winrateText}
-                    {row.unplayedText ? ` · ${row.unplayedText}` : ''}
-                  </Text>
-                  <Progress
-                    value={(row.winrate ?? 0) * 100}
-                    size={4}
-                    radius="xl"
-                    color="brand"
-                    aria-label={`${row.label} Game-Winrate`}
-                  />
-                </Stack>
-              </Box>
-            ))}
-          </Group>
-        </Paper>
-      ) : null}
 
       {/*
        * Two columns side by side (§19 #10): "what is next" beside "what happened", one glance.

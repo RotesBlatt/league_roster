@@ -48,7 +48,7 @@ export function typeLabel(type: string, label: string | null): string {
 }
 
 export interface OutcomeBadge {
-  /** S / U / N (§16: the UI may say these, the code never does) */
+  /** W / D / L (§16: the UI may say these, the code never does) */
   short: string
   label: string
   color: string
@@ -58,11 +58,11 @@ export interface OutcomeBadge {
 export function outcomeBadge(outcome: string): OutcomeBadge {
   switch (outcome) {
     case 'win':
-      return { short: 'S', label: 'Sieg', color: 'teal' }
+      return { short: 'W', label: 'Win', color: 'teal' }
     case 'draw':
-      return { short: 'U', label: 'Unentschieden', color: 'gray' }
+      return { short: 'D', label: 'Draw', color: 'gray' }
     case 'loss':
-      return { short: 'N', label: 'Niederlage', color: 'red' }
+      return { short: 'L', label: 'Loss', color: 'red' }
     default:
       // a scheduled or half-played series is not a bug state (§4)
       return { short: '–', label: 'offen', color: 'gray' }
@@ -111,7 +111,7 @@ export function bilanzRows(summary: Record<string, TypeSummary>): BilanzRow[] {
     return {
       type,
       label: typeLabel(type, null),
-      matchesText: `${row.matches.win} S · ${row.matches.draw} U · ${row.matches.loss} N`,
+      matchesText: `${row.matches.win} W · ${row.matches.draw} D · ${row.matches.loss} L`,
       gamesText: `${row.games.win} : ${row.games.loss}`,
       winrateText: winrateText(row.gameWinrate),
       winrate: row.gameWinrate,
