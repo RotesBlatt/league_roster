@@ -105,6 +105,11 @@ function renderPage() {
 beforeEach(() => {
   resetApiState()
   apiState.me = { data: me, error: null, status: 200 }
+  apiState.teamList = {
+    data: [{ id: 't1', slug: 'alpha', name: 'Alpha Five', shortName: null, role: 'member' }],
+    error: null,
+    status: 200,
+  }
   apiState.matchdayDetail = { data: matchday(), error: null, status: 200 }
 })
 
@@ -112,8 +117,8 @@ describe('what the page shows', () => {
   test('the header names the opponent, the type, the score and the series', async () => {
     renderPage()
 
-    // the sheet's header: type pill, "vs. X", derived score, outcome, and the meta line (§13)
-    expect(await screen.findByText('vs. Anes')).toBeDefined()
+    // the sheet's header: type pill, "<team> vs. X", derived score, outcome, and the meta line
+    expect(await screen.findByText('Alpha Five vs. Anes')).toBeDefined()
     expect(await screen.findByText('2:0')).toBeDefined()
     expect(await screen.findByText('Sieg')).toBeDefined()
     expect(await screen.findByText('Scrim')).toBeDefined()
@@ -126,10 +131,12 @@ describe('what the page shows', () => {
 
   test('the header is one full-width scoreboard band: big opponent, score and spread facts', async () => {
     renderPage()
-    await screen.findByText('vs. Anes')
+    await screen.findByText('Alpha Five vs. Anes')
 
     const header = screen.getByTestId('matchday-header')
-    expect(within(header).getByRole('heading', { level: 2, name: 'vs. Anes' })).toBeDefined()
+    expect(
+      within(header).getByRole('heading', { level: 2, name: 'Alpha Five vs. Anes' }),
+    ).toBeDefined()
     expect(within(header).getByText('2:0')).toBeDefined()
     expect(within(header).getByText('Sieg')).toBeDefined()
     expect(within(header).getByText('Datum')).toBeDefined()

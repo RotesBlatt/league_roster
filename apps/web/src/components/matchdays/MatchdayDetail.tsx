@@ -17,6 +17,7 @@ import {
   useDeleteMatchday,
   useMatchday,
   useMe,
+  useMyTeams,
   useRecordGame,
   useRoster,
   useUpdateMatchday,
@@ -26,6 +27,7 @@ import { formatDayLabel, outcomeBadge, scoreText, typeLabel } from '../../lib/ma
 import { gamePatch } from '../../lib/matchdays/game-row.ts'
 import { archiveAction } from '../../lib/matchdays/metadata.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
+import { currentTeam } from '../../lib/team/route.ts'
 import { GamesTable } from './GamesTable.tsx'
 import { MetadataPanel } from './MetadataPanel.tsx'
 import { ScoutingPanel } from './ScoutingPanel.tsx'
@@ -47,6 +49,10 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
   const remove = useDeleteMatchday(slug)
   const me = useMe()
   const roster = useRoster(slug)
+  const teams = useMyTeams().data ?? []
+  // the URL names the team; the list carries its display name. Until it arrives, the slug keeps
+  // the headline non-empty instead of flashing a bare "vs. X".
+  const teamName = currentTeam(teams, slug)?.name ?? slug
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const teamMultisearchUrl = buildMultisearchUrl({
@@ -91,7 +97,9 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
                   {badge.label}
                 </Badge>
               </Group>
-              <Title order={2}>vs. {matchday.opponentName ?? 'Gegner unbekannt'}</Title>
+              <Title order={2}>
+                {teamName} vs. {matchday.opponentName ?? 'Gegner unbekannt'}
+              </Title>
             </Stack>
 
             <Group gap="md" align="center" wrap="nowrap">

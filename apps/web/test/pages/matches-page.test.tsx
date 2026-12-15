@@ -126,6 +126,11 @@ function renderPage() {
 beforeEach(() => {
   resetApiState()
   apiState.me = { data: me, error: null, status: 200 }
+  apiState.teamList = {
+    data: [{ id: 't1', slug: 'alpha', name: 'Alpha Five', shortName: null, role: 'member' }],
+    error: null,
+    status: 200,
+  }
   apiState.matchdayList = { data: list, error: null, status: 200 }
   apiState.matchdayDetail = { data: detail(), error: null, status: 200 }
 })
@@ -134,7 +139,7 @@ describe('the one-page layout (§13)', () => {
   test('the next matchday opens by default, with the sheet’s header', async () => {
     renderPage()
 
-    expect(await screen.findByText('vs. Radiance')).toBeDefined()
+    expect(await screen.findByText('Alpha Five vs. Radiance')).toBeDefined()
     // the multisearch link lives in the scouting panel now, verbatim (§5.1, §9)
     const multisearch = (await screen.findByText('Gegner-Multisearch ↗')) as HTMLAnchorElement
     expect(multisearch.getAttribute('href')).toBe(
@@ -147,7 +152,7 @@ describe('the one-page layout (§13)', () => {
 
   test('anstehend holds today and later; vergangen holds the rest, newest first', async () => {
     renderPage()
-    await screen.findByText('vs. Radiance')
+    await screen.findByText('Alpha Five vs. Radiance')
 
     expect(await screen.findByText('Anstehend')).toBeDefined()
     expect(await screen.findByText('Vergangen')).toBeDefined()
@@ -159,7 +164,7 @@ describe('the one-page layout (§13)', () => {
 
   test('Anstehend and Vergangen sit side by side in one grid (§19 #10)', async () => {
     renderPage()
-    await screen.findByText('vs. Radiance')
+    await screen.findByText('Alpha Five vs. Radiance')
 
     // the two fixture lists share a single grid container, so they render as two columns
     // instead of stacking into a long page
@@ -170,7 +175,7 @@ describe('the one-page layout (§13)', () => {
 
   test('the Bilanz is one card per type, matches and games as different numbers (§10.1, §10.2)', async () => {
     renderPage()
-    await screen.findByText('vs. Radiance')
+    await screen.findByText('Alpha Five vs. Radiance')
 
     // one type here, so one card: 1 win + 1 draw from the window, 3:1 games, 75 %
     expect(await screen.findByText('1 S · 1 U · 0 N')).toBeDefined()
@@ -181,7 +186,7 @@ describe('the one-page layout (§13)', () => {
 
   test('the page header is one full-width band with the window toggle and create action', async () => {
     renderPage()
-    await screen.findByText('vs. Radiance')
+    await screen.findByText('Alpha Five vs. Radiance')
 
     const header = screen.getByTestId('matches-header')
     expect(within(header).getByText('Matches')).toBeDefined()
@@ -191,7 +196,7 @@ describe('the one-page layout (§13)', () => {
 
   test('a lone Bilanz is a compact strip, not a stretched empty box', async () => {
     renderPage()
-    await screen.findByText('vs. Radiance')
+    await screen.findByText('Alpha Five vs. Radiance')
 
     // one type in the window → one compact cell with a winrate bar; the strip does not grow
     // to fill the row the way the old equal-width cards did
@@ -215,7 +220,7 @@ describe('the one-page layout (§13)', () => {
 
   test('"Ansehen" switches the detail without leaving the page (§14)', async () => {
     renderPage()
-    await screen.findByText('vs. Radiance')
+    await screen.findByText('Alpha Five vs. Radiance')
 
     // click the button in the row that names the matchday, not the nth button on the page
     const rowOf = (opponent: string) =>
