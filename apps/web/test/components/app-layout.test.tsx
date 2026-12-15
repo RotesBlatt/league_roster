@@ -99,4 +99,23 @@ describe('AppLayout navigation', () => {
 
     expect(hrefOf(/Roster/)).toBe('/t/alpha/roster')
   })
+
+  test('the current page is the tab marked as current, and only that one', () => {
+    renderAt('/t/bravo/admin')
+
+    expect(screen.getByRole('link', { name: /Admin/ }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: /Roster/ }).getAttribute('aria-current')).toBeNull()
+  })
+
+  test('header and main share one centred column width', () => {
+    renderAt('/t/bravo/roster')
+
+    const columns = [...document.querySelectorAll<HTMLElement>('*')].filter(
+      (el) => el.style.maxWidth === '72rem',
+    )
+    // one for the header, one for the page body
+    expect(columns.length).toBeGreaterThanOrEqual(2)
+    expect(columns.some((el) => el.textContent?.includes('roster body'))).toBe(true)
+    expect(columns.some((el) => el.querySelector('nav, a') !== null)).toBe(true)
+  })
 })
