@@ -1,6 +1,6 @@
 # Idea — a UI rework (LoL palette, real icons, fewer pills, one centred column)
 
-**Status:** in progress — slices 1–3 landed (tokens, shell + `PageContainer`, `Tag` vocabulary replacing every `<Badge>` in the SPA); slices 4–6 open (icons, page-by-page placement, mobile).
+**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph); slices 5–6 open (page-by-page placement, mobile).
 **Depends on:** nothing technical. It is a **foundation row**, not a dependency: it changes no
 behaviour and no endpoint, but anything built afterwards (`team-home.md`'s cards, the matchday page)
 should be built on the tokens this lands, otherwise it gets restyled twice.

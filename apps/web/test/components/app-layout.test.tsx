@@ -4,7 +4,7 @@ import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { installApiMock } from '../api-mock.ts'
+import { apiState, installApiMock } from '../api-mock.ts'
 import { installAuthMock } from '../auth-mock.ts'
 
 /**
@@ -117,5 +117,26 @@ describe('AppLayout navigation', () => {
     expect(columns.length).toBeGreaterThanOrEqual(2)
     expect(columns.some((el) => el.textContent?.includes('roster body'))).toBe(true)
     expect(columns.some((el) => el.querySelector('nav, a') !== null)).toBe(true)
+  })
+  test('the header does not fetch or show the champion patch chip', async () => {
+    apiState.champions = {
+      data: {
+        patch: '16.23.1',
+        previousPatch: '16.22.1',
+        patchPublishedAt: 1_795_113_623_358,
+        fetchedAt: 1_795_113_900_000,
+        state: 'current',
+        champions: [],
+      },
+      error: null,
+      status: 200,
+    }
+    const before = apiState.calls.championsGet
+    renderAt('/t/bravo/roster')
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(apiState.calls.championsGet).toBe(before)
+    expect(screen.queryByText(/Patch 16/)).toBeNull()
   })
 })

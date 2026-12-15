@@ -1,8 +1,9 @@
 import { ROLE_LABELS } from '@lol/shared'
-import { Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Box, Group, Loader, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { Link, useParams } from 'react-router'
 import { useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
+import { PatchStatus } from '../components/champions/PatchStatus.tsx'
 import { BackfillPanel } from '../components/matches/BackfillPanel.tsx'
 import { ChampionStatsTable } from '../components/matches/ChampionStatsTable.tsx'
 import { RefreshButton } from '../components/matches/RefreshButton.tsx'
@@ -39,7 +40,13 @@ export function StatsPage() {
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="center" wrap="wrap">
-        <Title order={2}>Stats</Title>
+        <Group gap="sm" align="center" wrap="wrap">
+          <Title order={2}>Stats</Title>
+          {/* the chip's line box centres ~2px high against the h2 glyphs */}
+          <Box style={{ transform: 'translateY(2px)' }}>
+            <PatchStatus />
+          </Box>
+        </Group>
         <Group gap="xs" wrap="wrap">
           <TournamentCodesButton slug={slug} />
           <RefreshButton slug={slug} />

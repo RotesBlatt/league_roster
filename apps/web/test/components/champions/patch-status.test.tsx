@@ -47,6 +47,10 @@ describe('PatchStatus', () => {
     expect(patch.getAttribute('data-shape')).toBe('chip')
     expect(patch.getAttribute('data-tone')).toBe('info')
     expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+
+    const clock = container.querySelector('svg.tabler-icon-clock')
+    expect(clock).not.toBeNull()
+    expect(clock?.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 
   test('an older patch is visibly marked stale', async () => {
@@ -56,10 +60,12 @@ describe('PatchStatus', () => {
       status: 200,
     }
 
-    ui(<PatchStatus />)
+    const { container } = ui(<PatchStatus />)
 
     const stale = await screen.findByText(/stale/)
     expect(stale.getAttribute('data-tone')).toBe('gold')
+    expect(container.querySelector('svg.tabler-icon-refresh')).not.toBeNull()
+    expect(container.querySelector('svg.tabler-icon-clock')).toBeNull()
   })
 
   test('an empty cache says so instead of showing a patch it does not have', async () => {
@@ -69,10 +75,11 @@ describe('PatchStatus', () => {
       status: 200,
     }
 
-    ui(<PatchStatus />)
+    const { container } = ui(<PatchStatus />)
 
     const empty = await screen.findByText(/no champion data/i)
     expect(empty.getAttribute('data-tone')).toBe('muted')
+    expect(container.querySelector('svg.tabler-icon-clock, svg.tabler-icon-refresh')).toBeNull()
   })
 
   test('a failed request renders nothing — the header is not an error surface', async () => {

@@ -17,6 +17,12 @@ export const apiState: {
   me: Result
   /** GET /api/champions — the champion cache (ids, names, icons, patch state) */
   champions: Result
+  /** GET /api/teams/:slug/stats */
+  statsList: Result
+  /** GET /api/teams/:slug/matches/refresh */
+  refreshState: Result
+  /** GET /api/teams/:slug/tournaments */
+  tournamentList: Result
   /** GET /api/teams/:slug/invites */
   inviteList: Result
   /** GET /api/teams/:slug/members */
@@ -140,6 +146,13 @@ export const apiState: {
   pending: { me: boolean }
 } = {
   me: { data: null, error: null, status: 200 },
+  statsList: { data: { players: [] }, error: null, status: 200 },
+  refreshState: {
+    data: { refreshable: true, lastRefreshAt: null, lastOutcome: null },
+    error: null,
+    status: 200,
+  },
+  tournamentList: { data: { tournaments: [] }, error: null, status: 200 },
   champions: {
     data: {
       patch: null,
@@ -229,6 +242,13 @@ export const apiState: {
 
 export function resetApiState() {
   apiState.me = { data: null, error: null, status: 200 }
+  apiState.statsList = { data: { players: [] }, error: null, status: 200 }
+  apiState.refreshState = {
+    data: { refreshable: true, lastRefreshAt: null, lastOutcome: null },
+    error: null,
+    status: 200,
+  }
+  apiState.tournamentList = { data: { tournaments: [] }, error: null, status: 200 }
   apiState.champions = {
     data: {
       patch: null,
@@ -416,6 +436,8 @@ export function installApiMock() {
           members: { get: () => Promise.resolve(apiState.memberList) },
           // callable for :matchId, with verbs on the nested annotation resource — same shape as
           // `roster` and `planner`
+          stats: { get: () => Promise.resolve(apiState.statsList) },
+          tournaments: { get: () => Promise.resolve(apiState.tournamentList) },
           matches: Object.assign(
             (params: { matchId: string }) => ({
               annotation: {
@@ -427,6 +449,10 @@ export function installApiMock() {
             }),
             {
               get: () => Promise.resolve(apiState.matchGames),
+              refresh: {
+                get: () => Promise.resolve(apiState.refreshState),
+                post: () => Promise.resolve({ data: { ok: true }, error: null, status: 200 }),
+              },
             },
           ),
           // callable for :matchId, verbs on the collection — same shape as roster and planner

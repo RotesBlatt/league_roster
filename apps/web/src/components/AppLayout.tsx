@@ -15,7 +15,6 @@ import { Outlet, NavLink as RouterNavLink, useLocation, useNavigate } from 'reac
 import { signOut } from '../api/auth.ts'
 import { teamSlugFromPath } from '../lib/team/route.ts'
 import styles from './AppLayout.module.css'
-import { PatchStatus } from './champions/PatchStatus.tsx'
 import { PageContainer } from './layout/PageContainer.tsx'
 import { StatusTag } from './Tags.tsx'
 import { TeamSwitcher } from './team/TeamSwitcher.tsx'
@@ -75,9 +74,6 @@ export function AppLayout({ me }: { me: Me }) {
             </Group>
 
             <Group gap="md" wrap="nowrap">
-              {/* which champion labels the pages below are using — one query, shared with them */}
-              <PatchStatus />
-
               <Menu position="bottom-end" width={220} withinPortal>
                 <Menu.Target>
                   <Button variant="subtle" px="xs">
