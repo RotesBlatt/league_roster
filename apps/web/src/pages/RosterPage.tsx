@@ -26,13 +26,7 @@ import {
   useRoster,
   useUpdateRosterEntry,
 } from '../api/hooks.ts'
-import {
-  MainBadge,
-  RankBadges,
-  RoleBadge,
-  UnreadableBadge,
-  UnverifiedBadge,
-} from '../components/Badges.tsx'
+import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../components/Tags.tsx'
 import {
   defaultAccountId,
   accountOptions as optionsFor,
@@ -181,7 +175,7 @@ export function RosterPage() {
                   </Table.Td>
                   <Table.Td>
                     {entry.role ? (
-                      <RoleBadge role={entry.role} />
+                      <RoleTag role={entry.role} />
                     ) : (
                       <Text size="sm" c="dimmed">
                         unassigned
@@ -192,11 +186,11 @@ export function RosterPage() {
                     {entry.account ? (
                       <Group gap="xs">
                         <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
-                        {entry.account.isMain ? <MainBadge /> : null}
-                        <UnverifiedBadge verifiedAt={entry.account.verifiedAt} />
-                        <UnreadableBadge unreadable={entry.account.unreadable} />
+                        {entry.account.isMain ? <MainTag /> : null}
+                        <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
+                        <UnreadableTag unreadable={entry.account.unreadable} />
                         {/* "if possible": the snapshot of *this* team's account, queue included */}
-                        <RankBadges ranks={entry.account.ranks} />
+                        <RankTags ranks={entry.account.ranks} />
                       </Group>
                     ) : (
                       <Text size="sm" c="dimmed">

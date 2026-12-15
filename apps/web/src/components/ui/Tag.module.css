@@ -1,0 +1,37 @@
+/**
+ * Tag shapes (ui-rework.md §4): an inline fact has no chrome, a chip is a bordered state, a
+ * marker is a coloured dot. The tone colour comes from lib/ui/tone.ts, so this file never names
+ * a palette hue.
+ */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.chip {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--mantine-radius-sm);
+  /* faint tone tint derived from the same currentColor the border uses — no second palette map */
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+}
+
+.marker::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+}

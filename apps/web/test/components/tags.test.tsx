@@ -1,0 +1,166 @@
+import { describe, expect, test } from 'bun:test'
+import type { Role } from '@lol/shared'
+import { ROLE_LABELS, ROLES } from '@lol/shared'
+import { MantineProvider } from '@mantine/core'
+import { render, screen } from '@testing-library/react'
+import {
+  MainTag,
+  RankTags,
+  ReResolvedTag,
+  RoleTag,
+  StatusTag,
+  UnreadableTag,
+  UnverifiedTag,
+} from '../../src/components/Tags.tsx'
+
+function ui(node: React.ReactNode) {
+  return render(<MantineProvider>{node}</MantineProvider>)
+}
+
+/**
+ * The tag vocabulary replaces the badge pills (ui-rework.md §4). A tag is a shape + a tone, never
+ * a fixed-width coloured box: role and rank are plain text facts, "main" is a gold marker, and
+ * true states are chips. Only the states that are worth a word render at all.
+ */
+describe('RoleTag', () => {
+  for (const role of ROLES) {
+    test(`renders the human label for ${role}`, () => {
+      ui(<RoleTag role={role} />)
+
+      expect(screen.getByText(ROLE_LABELS[role])).toBeDefined()
+    })
+  }
+
+  test('is an inline text fact, not a filled badge and not a fixed-width pill', () => {
+    const mid: Role = 'MID'
+    const { container } = ui(<RoleTag role={mid} />)
+
+    const tag = screen.getByText(ROLE_LABELS[mid])
+    expect(tag.getAttribute('data-shape')).toBe('inline')
+    expect(tag.getAttribute('data-tone')).toBe('neutral')
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+    expect(tag.style.width).toBe('')
+  })
+})
+
+describe('MainTag', () => {
+  test('marks the account used for the real games as a gold marker', () => {
+    ui(<MainTag />)
+
+    const tag = screen.getByText('main')
+    expect(tag.getAttribute('data-shape')).toBe('marker')
+    expect(tag.getAttribute('data-tone')).toBe('gold')
+  })
+})
+
+describe('UnverifiedTag', () => {
+  test('an account never checked against Riot is shown as unverified, not as broken', () => {
+    ui(<UnverifiedTag verifiedAt={null} />)
+
+    expect(screen.getByText('unverified').getAttribute('data-shape')).toBe('chip')
+  })
+
+  test('a checked account carries no tag at all', () => {
+    const { container } = ui(<UnverifiedTag verifiedAt={1_700_000_000_000} />)
+
+    expect(screen.queryByText('unverified')).toBeNull()
+    expect(container.querySelector('[data-shape]')).toBeNull()
+  })
+})
+
+describe('ReResolvedTag', () => {
+  test('names the day Riot handed back a new puuid', () => {
+    ui(<ReResolvedTag reResolvedAt={Date.UTC(2026, 10, 29, 12, 0, 0)} />)
+
+    expect(screen.getByText('re-resolved 29 Nov 2026')).toBeDefined()
+  })
+
+  test('an account that was never re-resolved carries no tag', () => {
+    const { container } = ui(<ReResolvedTag reResolvedAt={null} />)
+
+    expect(container.querySelector('[data-shape]')).toBeNull()
+  })
+})
+
+describe('UnreadableTag', () => {
+  test('says the account cannot be read, as a danger chip with the fix in its tooltip', () => {
+    ui(<UnreadableTag unreadable={true} />)
+
+    const tag = screen.getByText('unreadable')
+    expect(tag.getAttribute('data-shape')).toBe('chip')
+    expect(tag.getAttribute('data-tone')).toBe('danger')
+    expect(screen.getByTitle(/Remove it here and add it again/)).toBeDefined()
+  })
+
+  test('a readable account carries no tag', () => {
+    const { container } = ui(<UnreadableTag unreadable={false} />)
+
+    expect(container.querySelector('[data-shape]')).toBeNull()
+  })
+})
+
+describe('StatusTag', () => {
+  const me = {
+    id: '1',
+    name: 'x',
+    email: '',
+    image: null,
+    teamId: null,
+    teamSlug: null,
+    role: 'member' as const,
+    status: null,
+  }
+
+  test('shows a team-less account as a muted chip', () => {
+    ui(<StatusTag me={me} />)
+
+    const tag = screen.getByText('no team')
+    expect(tag.getAttribute('data-shape')).toBe('chip')
+    expect(tag.getAttribute('data-tone')).toBe('muted')
+  })
+
+  test('shows a disabled account as a danger chip', () => {
+    ui(<StatusTag me={{ ...me, status: 'disabled' }} />)
+
+    const tag = screen.getByText('disabled')
+    expect(tag.getAttribute('data-shape')).toBe('chip')
+    expect(tag.getAttribute('data-tone')).toBe('danger')
+  })
+
+  test('an active membership needs no tag at all', () => {
+    // "captain" is per team now (the switcher says which), so a role tag next to the account
+    // name says nothing. "member" said even less.
+    const { container } = ui(<StatusTag me={{ ...me, role: 'captain', status: 'active' }} />)
+
+    expect(container.querySelector('[data-shape]')).toBeNull()
+  })
+
+  test('disabled still shows, whatever the role', () => {
+    ui(<StatusTag me={{ ...me, role: 'captain', status: 'disabled' }} />)
+
+    expect(screen.queryByText('captain')).toBeNull()
+    expect(screen.getByText('disabled')).toBeDefined()
+  })
+})
+
+describe('RankTags', () => {
+  test('says which queue each rank is from, solo first', () => {
+    ui(
+      <RankTags
+        ranks={{
+          solo: { tier: 'GOLD', division: 'II' } as never,
+          flex: { tier: 'SILVER', division: 'IV' } as never,
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Solo Gold II')).toBeDefined()
+    expect(screen.getByText('Flex Silver IV')).toBeDefined()
+  })
+
+  test('unranked is a normal state, so nothing renders instead of a grey pill', () => {
+    const { container } = ui(<RankTags ranks={{ solo: null, flex: null }} />)
+
+    expect(container.querySelector('[data-shape]')).toBeNull()
+  })
+})

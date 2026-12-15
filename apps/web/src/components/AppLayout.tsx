@@ -15,9 +15,9 @@ import { Outlet, NavLink as RouterNavLink, useLocation, useNavigate } from 'reac
 import { signOut } from '../api/auth.ts'
 import { teamSlugFromPath } from '../lib/team/route.ts'
 import styles from './AppLayout.module.css'
-import { StatusBadge } from './Badges.tsx'
 import { PatchStatus } from './champions/PatchStatus.tsx'
 import { PageContainer } from './layout/PageContainer.tsx'
+import { StatusTag } from './Tags.tsx'
 import { TeamSwitcher } from './team/TeamSwitcher.tsx'
 
 const HEADER_HEIGHT = 56
@@ -93,7 +93,7 @@ export function AppLayout({ me }: { me: Me }) {
                   <Menu.Label>
                     <Group justify="space-between" gap="xs">
                       <Text size="xs">{me.email}</Text>
-                      <StatusBadge me={me} />
+                      <StatusTag me={me} />
                     </Group>
                   </Menu.Label>
                   <Menu.Divider />

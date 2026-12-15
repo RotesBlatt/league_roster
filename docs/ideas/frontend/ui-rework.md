@@ -1,6 +1,6 @@
 # Idea — a UI rework (LoL palette, real icons, fewer pills, one centred column)
 
-**Status:** idea, nothing implemented.
+**Status:** in progress — slices 1–3 landed (tokens, shell + `PageContainer`, `Tag` vocabulary replacing `Badges.tsx`); slices 4–6 open (icons, page-by-page placement, mobile).
 **Depends on:** nothing technical. It is a **foundation row**, not a dependency: it changes no
 behaviour and no endpoint, but anything built afterwards (`team-home.md`'s cards, the matchday page)
 should be built on the tokens this lands, otherwise it gets restyled twice.

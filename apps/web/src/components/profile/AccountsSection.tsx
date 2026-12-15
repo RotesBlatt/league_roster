@@ -15,13 +15,7 @@ import {
 } from '../../lib/profile/account-state.ts'
 import { draftAccount } from '../../lib/profile/profile-form.ts'
 import { levelLabel } from '../../lib/profile/rank.ts'
-import {
-  MainBadge,
-  RankBadges,
-  ReResolvedBadge,
-  UnreadableBadge,
-  UnverifiedBadge,
-} from '../Badges.tsx'
+import { MainTag, RankTags, ReResolvedTag, UnreadableTag, UnverifiedTag } from '../Tags.tsx'
 
 /**
  * The player's League accounts: list, add, remove, and exactly one main. Shared by `/profile` and
@@ -97,11 +91,11 @@ export function AccountsSection({
               <Group key={account.id} justify="space-between" wrap="nowrap">
                 <Group gap="xs">
                   <Text fw={500}>{`${account.gameName}#${account.tagLine}`}</Text>
-                  {account.isMain && <MainBadge />}
-                  <UnverifiedBadge verifiedAt={account.verifiedAt} />
-                  <ReResolvedBadge reResolvedAt={account.reResolvedAt} />
-                  <UnreadableBadge unreadable={account.unreadable} />
-                  <RankBadges ranks={account.ranks} />
+                  {account.isMain && <MainTag />}
+                  <UnverifiedTag verifiedAt={account.verifiedAt} />
+                  <ReResolvedTag reResolvedAt={account.reResolvedAt} />
+                  <UnreadableTag unreadable={account.unreadable} />
+                  <RankTags ranks={account.ranks} />
                   {levelLabel(account) ? (
                     <Text size="sm" c="dimmed">
                       {levelLabel(account)}
