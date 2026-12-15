@@ -132,6 +132,15 @@ describe('TeamSwitcher', () => {
     expect(screen.queryByText('AL')).toBeNull()
   })
 
+  test('the current label is a primary chip, not a badge pill', async () => {
+    renderSwitcher()
+
+    await openMenu()
+    const current = await screen.findByText('current')
+    expect(current.getAttribute('data-shape')).toBe('chip')
+    expect(current.getAttribute('data-tone')).toBe('primary')
+  })
+
   // regression: the header used to treat `me.teamSlug` (the oldest membership) as current, so
   // after switching, the team you were looking at was offered as "another" team
   test('the team in the URL is current, even when /api/me names another', async () => {

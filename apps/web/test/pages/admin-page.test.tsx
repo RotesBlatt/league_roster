@@ -134,4 +134,106 @@ describe('AdminPage', () => {
     expect(await screen.findByText('at /t/alpha/roster')).toBeDefined()
     expect(await screen.findByText('roster of alpha')).toBeDefined()
   })
+
+  test('invites and members are tags by meaning, not badge pills', async () => {
+    apiState.memberList = {
+      data: [
+        {
+          id: 'm1',
+          name: 'Cap',
+          email: 'cap@example.test',
+          image: null,
+          role: 'captain',
+          status: 'active',
+          createdAt: 0,
+          hasRosterEntry: false,
+          accounts: [],
+          teamId: alpha.id,
+        },
+        {
+          id: 'm2',
+          name: 'Old',
+          email: 'old@example.test',
+          image: null,
+          role: 'member',
+          status: 'disabled',
+          createdAt: 0,
+          hasRosterEntry: false,
+          accounts: [],
+          teamId: alpha.id,
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+    apiState.inviteList = {
+      data: [
+        {
+          id: 'i1',
+          code: 'a',
+          note: null,
+          maxUses: 1,
+          uses: 0,
+          expiresAt: null,
+          revokedAt: null,
+          createdAt: 0,
+          createdByName: null,
+          path: '/join/a',
+        },
+        {
+          id: 'i2',
+          code: 'b',
+          note: null,
+          maxUses: 1,
+          uses: 0,
+          expiresAt: 1,
+          revokedAt: null,
+          createdAt: 0,
+          createdByName: null,
+          path: '/join/b',
+        },
+        {
+          id: 'i3',
+          code: 'c',
+          note: null,
+          maxUses: 1,
+          uses: 0,
+          expiresAt: null,
+          revokedAt: 1,
+          createdAt: 0,
+          createdByName: null,
+          path: '/join/c',
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+    const { container } = renderAdmin()
+
+    const captain = await screen.findByText('captain')
+    expect(captain.getAttribute('data-shape')).toBe('marker')
+    expect(captain.getAttribute('data-tone')).toBe('gold')
+
+    const member = screen.getByText('member')
+    expect(member.getAttribute('data-shape')).toBe('inline')
+    expect(member.getAttribute('data-tone')).toBe('neutral')
+
+    const disabled = screen.getByText('disabled')
+    expect(disabled.getAttribute('data-shape')).toBe('chip')
+    expect(disabled.getAttribute('data-tone')).toBe('danger')
+
+    const expired = screen.getByText('expired')
+    expect(expired.getAttribute('data-shape')).toBe('chip')
+    expect(expired.getAttribute('data-tone')).toBe('muted')
+
+    const revoked = screen.getByText('revoked')
+    expect(revoked.getAttribute('data-shape')).toBe('chip')
+    expect(revoked.getAttribute('data-tone')).toBe('danger')
+
+    // two active facts: the member's status (plain text) and the invite's state (primary chip)
+    const activeTags = screen.getAllByText('active')
+    expect(activeTags.some((el) => el.getAttribute('data-tone') === 'primary')).toBe(true)
+    expect(activeTags.some((el) => el.getAttribute('data-shape') === 'inline')).toBe(true)
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+  })
 })

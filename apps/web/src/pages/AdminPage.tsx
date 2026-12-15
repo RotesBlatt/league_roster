@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   CopyButton,
@@ -19,7 +18,11 @@ import { Navigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
 import { useInvites, useMe, useMembers, useMyTeams } from '../api/hooks.ts'
 import { TeamSettingsCard } from '../components/team/TeamSettingsCard.tsx'
+import { Tag } from '../components/ui/Tag.tsx'
 import { teamRole } from '../lib/team/route.ts'
+
+/** Invite state is a chip: active is the only one that needs attention, the rest are settled. */
+const INVITE_TONES = { active: 'primary', expired: 'muted', revoked: 'danger' } as const
 
 type MemberPatch = {
   role?: 'captain' | 'member'
@@ -182,7 +185,9 @@ export function AdminPage() {
                         </Text>
                       </Table.Td>
                       <Table.Td>
-                        <Badge color={state === 'active' ? 'brand' : 'gray'}>{state}</Badge>
+                        <Tag tone={INVITE_TONES[state]} shape="chip">
+                          {state}
+                        </Tag>
                       </Table.Td>
                       <Table.Td>
                         <Group gap={4} justify="flex-end">
@@ -256,14 +261,22 @@ export function AdminPage() {
                       </Text>
                     </Table.Td>
                     <Table.Td>
-                      <Badge color={member.role === 'captain' ? 'yellow' : 'gray'}>
-                        {member.role}
-                      </Badge>
+                      {member.role === 'captain' ? (
+                        <Tag tone="gold" shape="marker">
+                          {member.role}
+                        </Tag>
+                      ) : (
+                        <Tag>{member.role}</Tag>
+                      )}
                     </Table.Td>
                     <Table.Td>
-                      <Badge color={member.status === 'active' ? 'brand' : 'red'}>
-                        {member.status}
-                      </Badge>
+                      {member.status === 'disabled' ? (
+                        <Tag tone="danger" shape="chip">
+                          {member.status}
+                        </Tag>
+                      ) : (
+                        <Tag>{member.status}</Tag>
+                      )}
                     </Table.Td>
                     <Table.Td>
                       <Text size="sm" c="dimmed">

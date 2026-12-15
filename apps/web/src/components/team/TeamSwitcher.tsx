@@ -1,5 +1,5 @@
 import type { Me } from '@lol/api/schema-types'
-import { Badge, Button, Group, Menu, Text } from '@mantine/core'
+import { Button, Group, Menu, Text } from '@mantine/core'
 import { IconChevronDown, IconPlus, IconUsersGroup } from '@tabler/icons-react'
 import { useLocation, useNavigate } from 'react-router'
 import { useMyTeams } from '../../api/hooks.ts'
@@ -9,6 +9,7 @@ import {
   teamPathWithSlug,
   teamSlugFromPath,
 } from '../../lib/team/route.ts'
+import { Tag } from '../ui/Tag.tsx'
 
 /**
  * One account may be in several teams (multi-team.md §7.3). The header names the team in the
@@ -41,9 +42,9 @@ export function TeamSwitcher({ me }: { me: Me }) {
           <Menu.Label>
             <Group justify="space-between" gap="xs">
               <Text size="xs">{current.name}</Text>
-              <Badge size="xs" variant="light">
+              <Tag tone="primary" shape="chip">
                 current
-              </Badge>
+              </Tag>
             </Group>
           </Menu.Label>
         ) : null}

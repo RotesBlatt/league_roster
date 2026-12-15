@@ -7,6 +7,9 @@
 .tag {
   display: inline-flex;
   align-items: center;
+  /* baseline-aligned inline-flex sits ~1px high next to larger table text (smaller chip font,
+     marker dot) — centre the box in the line instead */
+  vertical-align: middle;
   gap: 5px;
   white-space: nowrap;
   line-height: 1.4;
@@ -29,6 +32,9 @@
   height: 6px;
   border-radius: 50%;
   background: currentColor;
+  /* line-box centre matches cap height; lowercase labels sit ~1px lower optically */
+  position: relative;
+  top: 1px;
 }
 
 .icon {
