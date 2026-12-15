@@ -150,6 +150,17 @@ describe('the one-page layout (§13)', () => {
     expect(screen.queryByText('Noch nicht alle Accounts haben eine Rolle')).toBeNull()
   })
 
+  test('match type and result are tags by meaning, not badge pills', async () => {
+    const { container } = renderPage()
+    await screen.findByText('Alpha Five vs. Radiance')
+
+    const win = screen.getByText('W')
+    expect(win.getAttribute('data-shape')).toBe('chip')
+    expect(win.getAttribute('data-tone')).toBe('success')
+
+    expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
+  })
+
   test('anstehend holds today and later; vergangen holds the rest, newest first', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Radiance')

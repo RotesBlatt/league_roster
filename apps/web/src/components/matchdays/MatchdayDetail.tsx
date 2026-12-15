@@ -1,6 +1,5 @@
 import { buildMultisearchUrl, canDeleteMatchday } from '@lol/shared'
 import {
-  Badge,
   Button,
   Divider,
   Grid,
@@ -29,6 +28,7 @@ import { gamePatch } from '../../lib/matchdays/game-row.ts'
 import { archiveAction } from '../../lib/matchdays/metadata.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
 import { currentTeam } from '../../lib/team/route.ts'
+import { Tag } from '../ui/Tag.tsx'
 import { GamesTable } from './GamesTable.tsx'
 import { MetadataPanel } from './MetadataPanel.tsx'
 import { ScoutingPanel } from './ScoutingPanel.tsx'
@@ -93,10 +93,10 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
           <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
             <Stack gap={4}>
               <Group gap="xs" align="center" wrap="wrap">
-                <Badge variant="light">{typeLabel(matchday.type, matchday.typeLabel)}</Badge>
-                <Badge color={badge.color} variant="light">
+                <Tag>{typeLabel(matchday.type, matchday.typeLabel)}</Tag>
+                <Tag tone={badge.tone} shape="chip">
                   {badge.label}
-                </Badge>
+                </Tag>
               </Group>
               <Group gap="md" align="center" wrap="wrap">
                 <Title order={2}>

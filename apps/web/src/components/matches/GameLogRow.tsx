@@ -1,8 +1,9 @@
 import type { MatchGameDto } from '@lol/api/schema-types'
-import { Badge, Table, Text } from '@mantine/core'
+import { Table, Text } from '@mantine/core'
 import { kindLabel, resultText, resultTone } from '../../lib/matches/games-view.ts'
 import { formatStatsDate, gameLine } from '../../lib/matches/stats-view.ts'
 import { ChampionLabel } from '../champions/ChampionIcon.tsx'
+import { Tag } from '../ui/Tag.tsx'
 import { LaneCellView } from './LaneCell.tsx'
 import { NoteCell } from './NoteCell.tsx'
 
@@ -19,9 +20,7 @@ export function GameLogRow({ slug, game }: { slug: string; game: MatchGameDto })
     <Table.Tr>
       <Table.Td>{formatStatsDate(game.gameStartAt)}</Table.Td>
       <Table.Td>
-        <Badge size="xs" variant="light">
-          {kindLabel(game.kind)}
-        </Badge>
+        <Tag>{kindLabel(game.kind)}</Tag>
       </Table.Td>
       <Table.Td>
         {game.championId === null ? '–' : <ChampionLabel championId={game.championId} size={18} />}

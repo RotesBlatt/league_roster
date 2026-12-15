@@ -1,7 +1,6 @@
 import { TOURNAMENT_KINDS, type TournamentKind } from '@lol/shared'
 import {
   ActionIcon,
-  Badge,
   Box,
   Button,
   Group,
@@ -22,6 +21,7 @@ import {
   TOURNAMENT_KIND_LABELS,
   validateTournamentDraft,
 } from '../../lib/matches/tournament-form.ts'
+import { Tag } from '../ui/Tag.tsx'
 
 /**
  * Tournament codes behind a **button in the page header** (match-history.md §4.7, decided 2026-11-29).
@@ -165,9 +165,7 @@ export function TournamentCodesButton({ slug }: { slug: string }) {
                 <Box miw={0}>
                   <Group gap={6} align="baseline">
                     <Title order={5}>{tournament.name}</Title>
-                    <Badge size="xs" variant="light">
-                      {TOURNAMENT_KIND_LABELS[tournament.kind]}
-                    </Badge>
+                    <Tag>{TOURNAMENT_KIND_LABELS[tournament.kind]}</Tag>
                   </Group>
 
                   {tournament.codes.map((entry) => (

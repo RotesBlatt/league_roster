@@ -1,4 +1,5 @@
 import { MATCHDAY_TYPES, type TypeSummary } from '@lol/shared'
+import type { Tone } from '../ui/tone.ts'
 
 /**
  * The archive view's arithmetic (matchdays.md §4, §10). Pure, because every number here is a way to
@@ -51,21 +52,22 @@ export interface OutcomeBadge {
   /** W / D / L (§16: the UI may say these, the code never does) */
   short: string
   label: string
-  color: string
+  /** Meaning, not a [PERSON_NAME] colour name — the `Tag` tone vocabulary (ui-rework.md §4). */
+  tone: Tone
 }
 
 /** `outcome` is a **match**'s, which can draw; a game's `result` cannot (§16). */
 export function outcomeBadge(outcome: string): OutcomeBadge {
   switch (outcome) {
     case 'win':
-      return { short: 'W', label: 'Win', color: 'teal' }
+      return { short: 'W', label: 'Win', tone: 'success' }
     case 'draw':
-      return { short: 'D', label: 'Draw', color: 'gray' }
+      return { short: 'D', label: 'Draw', tone: 'muted' }
     case 'loss':
-      return { short: 'L', label: 'Loss', color: 'red' }
+      return { short: 'L', label: 'Loss', tone: 'danger' }
     default:
       // a scheduled or half-played series is not a bug state (§4)
-      return { short: '–', label: 'offen', color: 'gray' }
+      return { short: '–', label: 'offen', tone: 'muted' }
   }
 }
 

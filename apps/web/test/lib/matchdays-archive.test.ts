@@ -47,6 +47,13 @@ describe('labels (§10.1, §16)', () => {
     expect(outcomeBadge('incomplete').label).toBe('offen')
   })
 
+  test('outcomes carry a tone, not a [PERSON_NAME] colour name', () => {
+    expect(outcomeBadge('win').tone).toBe('success')
+    expect(outcomeBadge('loss').tone).toBe('danger')
+    expect(outcomeBadge('draw').tone).toBe('muted')
+    expect(outcomeBadge('incomplete').tone).toBe('muted')
+  })
+
   test('the games winrate is a percentage of the final ratio, rounded once (§10.3)', () => {
     expect(winrateText(2 / 3)).toBe('67 %')
     expect(winrateText(0.75)).toBe('75 %')

@@ -1,6 +1,5 @@
 import { canDeleteMatchday, type MatchdayStatus } from '@lol/shared'
 import {
-  Badge,
   Box,
   Button,
   Divider,
@@ -23,6 +22,7 @@ import { useDeleteMatchday, useMatchdays, useMe, useUpdateMatchday } from '../ap
 import { messageOf } from '../api/result.ts'
 import { MatchdayDetail } from '../components/matchdays/MatchdayDetail.tsx'
 import { NewMatchdayForm } from '../components/matchdays/NewMatchdayForm.tsx'
+import { Tag } from '../components/ui/Tag.tsx'
 import {
   bilanzRange,
   bilanzRows,
@@ -330,9 +330,7 @@ function FixtureRow({
             </Text>
           </Table.Td>
           <Table.Td>
-            <Badge size="xs" variant="light">
-              {typeLabel(row.type, row.typeLabel)}
-            </Badge>
+            <Tag>{typeLabel(row.type, row.typeLabel)}</Tag>
           </Table.Td>
           <Table.Td>
             <Text size="sm" fw={selected ? 700 : 400}>
@@ -344,9 +342,9 @@ function FixtureRow({
               <Text size="sm" ff="monospace">
                 {scoreText(row.score)}
               </Text>
-              <Badge size="xs" color={badge.color} variant="light">
+              <Tag tone={badge.tone} shape="chip">
                 {badge.short}
-              </Badge>
+              </Tag>
             </Group>
           </Table.Td>
           <Table.Td>
