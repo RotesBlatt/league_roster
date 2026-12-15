@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { Me } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
@@ -122,6 +122,20 @@ describe('what the page shows', () => {
     expect(await screen.findByText('19:00 Uhr')).toBeDefined()
     expect(await screen.findByText('Bo2')).toBeDefined()
     expect(await screen.findByText('played')).toBeDefined()
+  })
+
+  test('the header is one full-width scoreboard band: big opponent, score and spread facts', async () => {
+    renderPage()
+    await screen.findByText('vs. Anes')
+
+    const header = screen.getByTestId('matchday-header')
+    expect(within(header).getByRole('heading', { level: 2, name: 'vs. Anes' })).toBeDefined()
+    expect(within(header).getByText('2:0')).toBeDefined()
+    expect(within(header).getByText('Sieg')).toBeDefined()
+    expect(within(header).getByText('Datum')).toBeDefined()
+    expect(within(header).getByText('19:00 Uhr')).toBeDefined()
+    expect(within(header).getByText('Bo2')).toBeDefined()
+    expect(within(header).getByText('played')).toBeDefined()
   })
 
   test('a stored opponent link replaces the paste box, and "Link ändern" brings it back (§9)', async () => {

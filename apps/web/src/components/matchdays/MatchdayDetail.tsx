@@ -1,5 +1,16 @@
 import { buildMultisearchUrl, canDeleteMatchday } from '@lol/shared'
-import { Badge, Button, Grid, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import {
+  Badge,
+  Button,
+  Grid,
+  Group,
+  Loader,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -65,85 +76,102 @@ export function MatchdayDetail({ slug, matchId }: { slug: string; matchId: strin
 
   return (
     <Stack gap="lg">
-      <Stack gap={4}>
-        <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-          <Group gap="xs" align="center" wrap="wrap">
-            <Badge variant="light">{typeLabel(matchday.type, matchday.typeLabel)}</Badge>
-            <Title order={3}>vs. {matchday.opponentName ?? 'Gegner unbekannt'}</Title>
-            <Text ff="monospace" fw={700} size="lg">
-              {scoreText(matchday.score)}
-            </Text>
-            <Badge color={badge.color} variant="light">
-              {badge.label}
-            </Badge>
-          </Group>
-          {mayDelete ? (
-            <Group gap={6} wrap="nowrap">
-              <Button
-                size="compact-xs"
-                variant="light"
-                onClick={() => update.mutate({ status: archive.next })}
-              >
-                {archive.label}
-              </Button>
-              {confirmDelete ? (
-                <>
+      {/*
+       * The page's identity as one full-width scoreboard band (§19 #2): the opponent is the
+       * headline, the derived score is the dominant figure on the right beside the day's actions,
+       * and the four facts spread across the full width instead of huddling on the left.
+       */}
+      <Paper withBorder p="md" data-testid="matchday-header">
+        <Stack gap="sm">
+          <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
+            <Stack gap={4}>
+              <Group gap="xs" align="center" wrap="wrap">
+                <Badge variant="light">{typeLabel(matchday.type, matchday.typeLabel)}</Badge>
+                <Badge color={badge.color} variant="light">
+                  {badge.label}
+                </Badge>
+              </Group>
+              <Title order={2}>vs. {matchday.opponentName ?? 'Gegner unbekannt'}</Title>
+            </Stack>
+
+            <Group gap="md" align="center" wrap="nowrap">
+              <Text ff="monospace" fw={800} fz={40} lh={1}>
+                {scoreText(matchday.score)}
+              </Text>
+              {mayDelete ? (
+                <Group gap={6} wrap="nowrap">
                   <Button
                     size="compact-xs"
-                    color="red"
-                    loading={remove.isPending}
-                    onClick={() =>
-                      remove.mutate(matchId, {
-                        onSuccess: () => navigate(`/t/${slug}/matches`),
-                      })
-                    }
+                    variant="light"
+                    onClick={() => update.mutate({ status: archive.next })}
                   >
-                    Wirklich löschen
+                    {archive.label}
                   </Button>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    onClick={() => setConfirmDelete(false)}
-                  >
-                    Abbrechen
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="compact-xs"
-                  variant="subtle"
-                  color="red"
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  Löschen
-                </Button>
-              )}
+                  {confirmDelete ? (
+                    <>
+                      <Button
+                        size="compact-xs"
+                        color="red"
+                        loading={remove.isPending}
+                        onClick={() =>
+                          remove.mutate(matchId, {
+                            onSuccess: () => navigate(`/t/${slug}/matches`),
+                          })
+                        }
+                      >
+                        Wirklich löschen
+                      </Button>
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Abbrechen
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="compact-xs"
+                      variant="subtle"
+                      color="red"
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      Löschen
+                    </Button>
+                  )}
+                </Group>
+              ) : null}
             </Group>
+          </Group>
+
+          {/*
+           * When, how long, and what state — four labelled facts spread evenly across the band,
+           * because the day and the time are the two things a member looks for first.
+           */}
+          <SimpleGrid
+            cols={{ base: 2, sm: 4 }}
+            spacing="md"
+            pt="sm"
+            style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+          >
+            <Fact label="Datum" value={formatDayLabel(matchday.playDate)} />
+            <Fact label="Uhrzeit" value={`${formatMinute(matchday.startMinute)} Uhr`} />
+            <Fact label="Serie" value={`Bo${matchday.bestOf}`} />
+            <Fact
+              label="Status"
+              value={matchday.status === 'archived' ? 'archiviert' : matchday.status}
+            />
+          </SimpleGrid>
+
+          {/* the opponent's and our own multisearch links live in the scouting panel (§5.1) */}
+
+          {remove.isError ? (
+            <Text size="xs" c="red">
+              {messageOf(remove.error)}
+            </Text>
           ) : null}
-        </Group>
-
-        {/*
-         * When, how long, and what state — four labelled facts rather than one grey line, because
-         * the day and the time are the two things a member looks for first.
-         */}
-        <Group gap="xl" mt={4} wrap="wrap">
-          <Fact label="Datum" value={formatDayLabel(matchday.playDate)} />
-          <Fact label="Uhrzeit" value={`${formatMinute(matchday.startMinute)} Uhr`} />
-          <Fact label="Serie" value={`Bo${matchday.bestOf}`} />
-          <Fact
-            label="Status"
-            value={matchday.status === 'archived' ? 'archiviert' : matchday.status}
-          />
-        </Group>
-
-        {/* the opponent's and our own multisearch links live in the scouting panel, not here (§5.1) */}
-
-        {remove.isError ? (
-          <Text size="xs" c="red">
-            {messageOf(remove.error)}
-          </Text>
-        ) : null}
-      </Stack>
+        </Stack>
+      </Paper>
 
       <Grid>
         {/* left: the enemy — import, roles, hide (§5, §6) */}
