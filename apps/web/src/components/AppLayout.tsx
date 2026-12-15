@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Outlet, NavLink as RouterNavLink, useLocation, useNavigate } from 'react-router'
 import { signOut } from '../api/auth.ts'
 import { teamSlugFromPath } from '../lib/team/route.ts'
+import { pageWidthFor } from '../lib/ui/page-container.ts'
 import styles from './AppLayout.module.css'
 import { PageContainer } from './layout/PageContainer.tsx'
 import { StatusTag } from './Tags.tsx'
@@ -36,8 +37,10 @@ function NavTab({ to, label, icon }: { to: string; label: string; icon: React.Re
 export function AppLayout({ me }: { me: Me }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  // the URL names the team; `me.teamSlug` is only the fallback outside /t/:slug (e.g. /new-team)
-  const slug = teamSlugFromPath(useLocation().pathname) ?? me.teamSlug
+  const pathname = useLocation().pathname
+  // the URL names both the team and the page column; `me.teamSlug` is only the fallback outside /t/:slug
+  const slug = teamSlugFromPath(pathname) ?? me.teamSlug
+  const width = pageWidthFor(pathname)
   const base = slug ? `/t/${slug}` : ''
 
   const logout = async () => {
@@ -49,7 +52,7 @@ export function AppLayout({ me }: { me: Me }) {
   return (
     <AppShell header={{ height: HEADER_HEIGHT }} padding={0}>
       <AppShell.Header>
-        <PageContainer>
+        <PageContainer width={width}>
           <Group h={HEADER_HEIGHT} justify="space-between" wrap="nowrap" gap="sm">
             <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
               <TeamSwitcher me={me} />
@@ -112,7 +115,7 @@ export function AppLayout({ me }: { me: Me }) {
       </AppShell.Header>
       <AppShell.Main>
         <Box py="md">
-          <PageContainer>
+          <PageContainer width={width}>
             <Outlet />
           </PageContainer>
         </Box>

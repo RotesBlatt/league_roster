@@ -439,6 +439,25 @@ describe('the captain’s window', () => {
   })
 })
 
+describe('the page column and controls', () => {
+  test('the planner sits in the wide 88rem column and its controls share one row', async () => {
+    const { container } = renderPage()
+
+    const tab = await screen.findByRole('tab', { name: /This week · / })
+    const wide = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
+      (el) => el.style.maxWidth === '88rem',
+    )
+    expect(wide).toBeDefined()
+    expect(wide?.contains(tab)).toBe(true)
+
+    // the view switch and the week controls used to be three stacked rows; they now sit in one
+    const controls = screen.getByTestId('planner-controls')
+    expect(controls.contains(tab)).toBe(true)
+    expect(controls.contains(screen.getByRole('radio', { name: 'My availability' }))).toBe(true)
+    expect(controls.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(true)
+  })
+})
+
 describe('the view switch', () => {
   test('sits above the week tabs, regular times first, and opens on my availability', async () => {
     renderPage()

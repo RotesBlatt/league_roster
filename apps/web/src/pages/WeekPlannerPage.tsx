@@ -45,6 +45,7 @@ import {
   weekStartsSince,
 } from '../lib/planner/planner.ts'
 import { usePaintGrid } from '../lib/planner/use-paint-grid.ts'
+import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -90,7 +91,7 @@ export function WeekPlannerPage() {
   }))
 
   return (
-    <Stack gap="lg" maw={980} mx="auto" w="100%">
+    <Stack gap="lg" maw={PAGE_WIDTHS.wide} mx="auto" w="100%">
       <Group justify="space-between" align="flex-end">
         <Title order={2}>Week planner</Title>
         <Text size="sm" c="dimmed">
@@ -111,93 +112,99 @@ export function WeekPlannerPage() {
         ))}
 
       {/*
-        What the week is shown as, before which week it is: the switch reads above the tabs, since
-        it governs the whole area below. Regular times comes first because it is the one that is not
-        about a week, but the page still opens on my availability — the thing you came here to paint.
+        One row of "what am I looking at": the view switch, the week tabs (or the past-week /
+        regular-times substitute) and the archive picker sit together instead of stacking.
       */}
-      {!pastWeek && (
-        <SegmentedControl
-          size="xs"
-          w="fit-content"
-          value={view}
-          onChange={(value) => {
-            const next = value as 'paint' | 'playable' | 'regular'
-            setView(next)
-            // The team's side is a derived read: my own save (or anybody's answer) may have
-            // landed while I was painting, and a cached summary would show the old week until a
-            // reload. Asking again is cheap and makes the view switch the refresh.
-            if (next === 'playable') void planner.refetch()
-          }}
-          data={[
-            { label: 'My regular times', value: 'regular' },
-            { label: 'My availability', value: 'paint' },
-            { label: 'Playable times', value: 'playable' },
-          ]}
-        />
-      )}
-
-      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
-        {pastWeek ? (
-          <Group gap="xs" align="center">
-            <Tag tone="muted" shape="chip">
-              past week
-            </Tag>
-            <Text fw={500}>{weekHeading(pastWeek, data.windowStart)}</Text>
-            {/* the way out of history is the point of being in it: filled, not a third ghost */}
-            <Button
+      <Group
+        data-testid="planner-controls"
+        justify="space-between"
+        align="flex-end"
+        wrap="wrap"
+        gap="sm"
+      >
+        <Group gap="sm" align="center" wrap="wrap">
+          {!pastWeek && (
+            <SegmentedControl
               size="xs"
-              variant="filled"
-              leftSection={<IconArrowBackUp size={14} />}
-              onClick={() => setPastWeek(null)}
-            >
-              Back to the live week
-            </Button>
-          </Group>
-        ) : view === 'regular' ? (
-          /*
+              w="fit-content"
+              value={view}
+              onChange={(value) => {
+                const next = value as 'paint' | 'playable' | 'regular'
+                setView(next)
+                // The team's side is a derived read: my own save (or anybody's answer) may have
+                // landed while I was painting, and a cached summary would show the old week until a
+                // reload. Asking again is cheap and makes the view switch the refresh.
+                if (next === 'playable') void planner.refetch()
+              }}
+              data={[
+                { label: 'My regular times', value: 'regular' },
+                { label: 'My availability', value: 'paint' },
+                { label: 'Playable times', value: 'playable' },
+              ]}
+            />
+          )}
+          {pastWeek ? (
+            <Group gap="xs" align="center">
+              <Tag tone="muted" shape="chip">
+                past week
+              </Tag>
+              <Text fw={500}>{weekHeading(pastWeek, data.windowStart)}</Text>
+              {/* the way out of history is the point of being in it: filled, not a third ghost */}
+              <Button
+                size="xs"
+                variant="filled"
+                leftSection={<IconArrowBackUp size={14} />}
+                onClick={() => setPastWeek(null)}
+              >
+                Back to the live week
+              </Button>
+            </Group>
+          ) : view === 'regular' ? (
+            /*
             A standing schedule is not about a week, so "which week" stops being a question — the
             tabs would be two buttons that change nothing on screen.
           */
-          <Group gap="xs" align="center">
-            <Tag tone="muted" shape="chip">
-              every week
-            </Tag>
-            <Text size="sm" c="dimmed">
-              Applies to any week you have not answered yet
-            </Text>
-          </Group>
-        ) : (
-          <Tabs value={selected} onChange={(value) => setSelected(value ?? '0')}>
-            <Tabs.List>
-              {data.weeks.map((entry, index) => (
-                <Tabs.Tab key={entry.startsOn} value={String(index)}>
-                  <Group gap={6} wrap="nowrap">
-                    {weekHeading(entry.startsOn, data.windowStart)}
-                    {entry.startsOn === currentWeek && (
-                      <Tag tone="gold" shape="chip">
-                        now
-                      </Tag>
-                    )}
-                  </Group>
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs>
-        )}
+            <Group gap="xs" align="center">
+              <Tag tone="muted" shape="chip">
+                every week
+              </Tag>
+              <Text size="sm" c="dimmed">
+                Applies to any week you have not answered yet
+              </Text>
+            </Group>
+          ) : (
+            <Tabs value={selected} onChange={(value) => setSelected(value ?? '0')}>
+              <Tabs.List>
+                {data.weeks.map((entry, index) => (
+                  <Tabs.Tab key={entry.startsOn} value={String(index)}>
+                    <Group gap={6} wrap="nowrap">
+                      {weekHeading(entry.startsOn, data.windowStart)}
+                      {entry.startsOn === currentWeek && (
+                        <Tag tone="gold" shape="chip">
+                          now
+                        </Tag>
+                      )}
+                    </Group>
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs>
+          )}
 
-        <Group gap="xs" align="flex-end" wrap="wrap" style={{ flexShrink: 0 }}>
-          {/*
+          <Group gap="xs" align="flex-end" wrap="wrap" style={{ flexShrink: 0 }}>
+            {/*
             The archive: weeks that have slid out of the two-week window. Derived from the window
             (§5), loaded only when picked, and read-only unless a captain opens one for writing.
           */}
-          <NativeSelect
-            size="xs"
-            w={210}
-            label="Past week"
-            data={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
-            value={pastWeek ?? ''}
-            onChange={(event) => setPastWeek(event.currentTarget.value || null)}
-          />
+            <NativeSelect
+              size="xs"
+              w={210}
+              label="Past week"
+              data={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
+              value={pastWeek ?? ''}
+              onChange={(event) => setPastWeek(event.currentTarget.value || null)}
+            />
+          </Group>
         </Group>
       </Group>
 

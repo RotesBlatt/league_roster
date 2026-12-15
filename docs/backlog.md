@@ -31,6 +31,8 @@ touched), `bun run typecheck` and `bun run check`; update the idea doc status wh
   stays a quiet `subtle` control instead of flipping to a second filled button on the selected row.
 - **5d — Admin**: member actions (Re-enable / Make captain / Demote / Disable) and invite actions
   (Copy link / Revoke) moved into per-row `⋯` overflow `Menu`s.
+- **5e — Planner**: wears the `wide` 88rem column (route-derived in the shell so the header aligns
+  with the matrix); the view switch, week tabs and past-week picker share one controls row.
 
 ## Next
 
@@ -40,8 +42,6 @@ Rule for every page: **one header row** = title left, **exactly one filled prima
 everything secondary (Refresh, Tournament codes, row-level destructive actions on touch) in a
 consistent `⋯` overflow `Menu` or muted style. No two buttons competing for the same weight.
 
-- **5e — Planner**: opt into `wide` (88rem, comment why — it is a matrix) and reduce the stacked
-  "what am I looking at" controls (view switch + week switch) where safe.
 - **5f — Auth / Welcome / New team**: `narrow` (40rem) container, centred, single primary action.
 
 ### 6 — Mobile (last, largest; split per surface)

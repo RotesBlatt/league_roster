@@ -10,3 +10,11 @@ export const PAGE_WIDTHS = {
 } as const
 
 export type PageWidth = keyof typeof PAGE_WIDTHS
+
+/**
+ * Which column a route lives in. The planner is the one justified `wide` page — its seven-day grid
+ * is a matrix — and the shell reads this so the header stays aligned with that page.
+ */
+export function pageWidthFor(pathname: string): PageWidth {
+  return /^\/t\/[^/]+\/planner\/?$/.test(pathname) ? 'wide' : 'default'
+}
