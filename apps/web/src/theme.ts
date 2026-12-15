@@ -1,33 +1,91 @@
 import { createTheme, type MantineColorsTuple } from '@mantine/core'
 
-/** LoL-ish teal/green accent. Swap the ramp to restyle the whole app. */
+/**
+ * "Arcane dark" — the single palette for the whole app (docs/ideas/frontend/ui-rework.md §3).
+ * Violet→pink leads identity, gold is the one highlight per screen, hextech cyan carries
+ * reference facts, red stays danger. Dark only; swap a ramp here to restyle the whole app.
+ */
+
+/** Violet at the fill steps, magenta/pink at the light end — one family, not two. */
 const brand: MantineColorsTuple = [
-  '#e6fcf5',
-  '#c3fae8',
-  '#96f2d7',
-  '#63e6be',
-  '#38d9a9',
-  '#20c997',
-  '#12b886',
-  '#0ca678',
-  '#099268',
-  '#087f5b',
+  '#ffe8f7',
+  '#ffc4ea',
+  '#f79bd6',
+  '#e07fe8',
+  '#c167f2',
+  '#a94cf0',
+  '#8a34e6',
+  '#7425c8',
+  '#5c1ba1',
+  '#3d1269',
+]
+
+/** The one highlight: primary CTA edge, "main" marker, captain crown. Never a fill for actions. */
+const gold: MantineColorsTuple = [
+  '#fdf6e3',
+  '#f7e7c0',
+  '#eed49b',
+  '#dfbf7f',
+  '#d3b477',
+  '#c8aa6e',
+  '#b08f4f',
+  '#8d6f3a',
+  '#664e27',
+  '#402f15',
+]
+
+/** Hextech cyan: reference and informational facts only — deliberately never interactive. */
+const info: MantineColorsTuple = [
+  '#e3fffb',
+  '#b8faf3',
+  '#86f0e6',
+  '#4ee0d4',
+  '#20cdbf',
+  '#0ac8b9',
+  '#06a396',
+  '#057d73',
+  '#045a53',
+  '#023935',
+]
+
+/**
+ * Violet-tinted neutrals, not flat grey — a neutral grey-black under a violet accent reads as a
+ * default theme. dark-7 is the body, dark-6 the raised surface, dark-4 the hairline, dark-2 the
+ * dimmed text.
+ */
+const dark: MantineColorsTuple = [
+  '#d6d0ec',
+  '#b8b0d4',
+  '#8f87ad',
+  '#6b6485',
+  '#322c4a',
+  '#241f36',
+  '#151222',
+  '#0b0a12',
+  '#08070d',
+  '#050408',
 ]
 
 export const theme = createTheme({
   primaryColor: 'brand',
+  // in dark Mantine fills from `primaryShade`; step 6 is the violet tuned to carry white text
+  primaryShade: 6,
   defaultRadius: 'md',
   cursorType: 'pointer',
   fontFamily:
     'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
   headings: { fontWeight: '700' },
-  colors: { brand },
+  colors: { brand, gold, info, dark },
   components: {
-    Table: {
-      defaultProps: { verticalSpacing: 'xs', highlightOnHover: true },
+    // raised surface by default, so every card/paper sits above the violet-black body
+    Paper: {
+      defaultProps: { bg: 'dark.6' },
     },
     Card: {
-      defaultProps: { withBorder: true },
+      defaultProps: { withBorder: true, bg: 'dark.6' },
+    },
+    Table: {
+      defaultProps: { verticalSpacing: 'xs', highlightOnHover: true },
     },
     // B6: Mantine's default puts the selected option's check icon *before* its label, which
     // pushes that row's text right — the chosen row reads as "tabbed in". On the right, every
