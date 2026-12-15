@@ -1,0 +1,24 @@
+/**
+ * The ranked-emblem PNG is a 1280x720 banner whose crest sits in a ~340px square in the centre
+ * (alpha bbox across all ten tiers: x 480..801, y 216..465). Rendering the whole banner at 20px
+ * leaves the crest ~3px tall, so the wrapper crops to that centre square:
+ * image width = 1280 / 340 = 376.5%, centred horizontally and just above vertical centre.
+ */
+.emblem {
+  position: relative;
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  flex: none;
+}
+
+.crest {
+  position: absolute;
+  width: 376.5%;
+  max-width: none;
+  height: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -47.9%);
+}

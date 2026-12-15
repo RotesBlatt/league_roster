@@ -1,15 +1,13 @@
 import type { Me } from '@lol/api/schema-types'
-import type { Role, Tier } from '@lol/shared'
+import type { Role } from '@lol/shared'
 import { ROLE_LABELS } from '@lol/shared'
-import { Box, Image } from '@mantine/core'
-import { useState } from 'react'
 import { reResolvedLabel, UNREADABLE_NOTICE } from '../lib/profile/account-state.ts'
 import type { RankPair } from '../lib/profile/rank.ts'
-import { rankQueueLabel, ranksToShow, TIER_COLORS } from '../lib/profile/rank.ts'
+import { rankQueueLabel, ranksToShow } from '../lib/profile/rank.ts'
 import { iconFor } from '../lib/ui/icons.ts'
-import { rankEmblemSrc } from '../lib/ui/rank-emblem.ts'
 import { roleIcon } from '../lib/ui/role-icons.ts'
 import { AssetIcon } from './ui/AssetIcon.tsx'
+import { RankEmblem } from './ui/RankEmblem.tsx'
 import { Tag } from './ui/Tag.tsx'
 
 /**
@@ -21,7 +19,7 @@ import { Tag } from './ui/Tag.tsx'
 export function RoleTag({ role }: { role: Role }) {
   const art = roleIcon(role)
   return (
-    <Tag icon={art ? <AssetIcon src={art.src} size={14} /> : undefined}>
+    <Tag icon={art ? <AssetIcon src={art.src} size={18} /> : undefined}>
       {ROLE_LABELS[role] ?? role}
     </Tag>
   )
@@ -102,31 +100,6 @@ export function StatusTag({ me }: { me: Me }) {
     )
   }
   return null
-}
-
-/**
- * The tier emblem. A missing image becomes a small tier-coloured marker, so a broken asset still
- * reads as "Gold" — and Master and above are tier-only, never a division (ui-rework.md §6.2).
- */
-function RankEmblem({ tier }: { tier: Tier }) {
-  const src = rankEmblemSrc(tier)
-  const [failed, setFailed] = useState(false)
-  if (!src) return null
-  if (failed) {
-    return (
-      <Box
-        component="span"
-        aria-hidden
-        data-emblem-fallback={tier}
-        w={10}
-        h={10}
-        bg={`${TIER_COLORS[tier]}.4`}
-        style={{ display: 'inline-block', borderRadius: '50%' }}
-      />
-    )
-  }
-
-  return <Image src={src} alt="" w={16} h={16} fit="contain" onError={() => setFailed(true)} />
 }
 
 /**
