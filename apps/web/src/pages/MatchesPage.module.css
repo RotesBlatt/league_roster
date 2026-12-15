@@ -1,0 +1,12 @@
+/**
+ * The matchday list page: the selected fixture row and the Bilanz strip's typography.
+ *
+ * The selected state lives in CSS rather than an inline style because it is state styling on a
+ * Mantine table row — the same reason the pool drag targets use a module — and it can grow hover
+ * and focus rules without turning the JSX into style objects.
+ */
+
+.row[data-selected="true"] {
+  background: var(--mantine-color-brand-light);
+  box-shadow: inset 3px 0 0 var(--mantine-color-brand-filled);
+}

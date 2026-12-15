@@ -218,6 +218,22 @@ describe('the one-page layout (§13)', () => {
     expect(await screen.findByText('Games 3 : 3 · 50 % · 1 offen')).toBeDefined()
   })
 
+  test('the selected fixture row is visibly marked, and "Ansehen" moves the mark (§14)', async () => {
+    renderPage()
+    await screen.findByText('Alpha Five vs. Radiance')
+
+    const rowOf = (opponent: string) =>
+      screen.getByText(opponent).closest('tr') as HTMLTableRowElement
+
+    await waitFor(() => expect(rowOf('Radiance').getAttribute('data-selected')).toBe('true'))
+    expect(rowOf('Erster').getAttribute('data-selected')).toBeNull()
+
+    fireEvent.click(within(rowOf('Erster')).getByRole('button', { name: 'Ansehen' }))
+
+    await waitFor(() => expect(rowOf('Erster').getAttribute('data-selected')).toBe('true'))
+    expect(rowOf('Radiance').getAttribute('data-selected')).toBeNull()
+  })
+
   test('"Ansehen" switches the detail without leaving the page (§14)', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Radiance')

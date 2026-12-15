@@ -37,6 +37,7 @@ import {
 } from '../lib/matchdays/archive.ts'
 import { archiveAction } from '../lib/matchdays/metadata.ts'
 import { formatMinute } from '../lib/planner/availability-grid.ts'
+import styles from './MatchesPage.module.css'
 
 /**
  * The matchday record, one page (matchdays.md §1, §10, §13, §14): **the selected matchday on top,
@@ -314,7 +315,9 @@ function FixtureRow({
     <Menu shadow="md" width={180}>
       <Menu.ContextMenu>
         <Table.Tr
-          style={selected ? { background: 'var(--mantine-color-default-hover)' } : undefined}
+          className={styles.row}
+          data-selected={selected ? 'true' : undefined}
+          aria-current={selected ? 'true' : undefined}
         >
           <Table.Td>
             <Text size="sm">
