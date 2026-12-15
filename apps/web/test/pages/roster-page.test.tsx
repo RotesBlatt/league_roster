@@ -142,6 +142,15 @@ describe('RosterPage', () => {
     )
   })
 
+  test('the table breathes in the page column instead of forcing a horizontal scroll', async () => {
+    const { container } = renderPage()
+
+    expect(await screen.findByText('Jules')).toBeDefined()
+    expect(screen.getByRole('table')).toBeDefined()
+    // the old minWidth={820} ScrollContainer made the table scroll sideways before the page did
+    expect(container.querySelector('[style*="--table-min-width"]')).toBeNull()
+  })
+
   test('a plain member sees the roster but no write controls', async () => {
     apiState.me = { data: me('member'), error: null, status: 200 }
     renderPage()

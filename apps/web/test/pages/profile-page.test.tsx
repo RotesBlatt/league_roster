@@ -75,6 +75,18 @@ describe('the profile form', () => {
     expect(screen.getByDisplayValue('2001-07-14')).toBeDefined()
   })
 
+  test('the page sits in the narrow 40rem column, not an ad-hoc 640px', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    const { container } = renderPage()
+
+    await screen.findByDisplayValue('Jules')
+    const narrow = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
+      (el) => el.style.maxWidth === '40rem',
+    )
+    expect(narrow).toBeDefined()
+    expect(narrow?.textContent).toContain('My profile')
+  })
+
   test('a failed load says so, instead of showing an empty form', async () => {
     apiState.profile = {
       data: null,

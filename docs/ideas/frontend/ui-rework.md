@@ -1,6 +1,6 @@
 # Idea — a UI rework (LoL palette, real icons, fewer pills, one centred column)
 
-**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph); slices 5–6 open (page-by-page placement, mobile).
+**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph) and slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column); slices 5b–5f and 6 open (page-by-page placement, mobile).
 **Depends on:** nothing technical. It is a **foundation row**, not a dependency: it changes no
 behaviour and no endpoint, but anything built afterwards (`team-home.md`'s cards, the matchday page)
 should be built on the tokens this lands, otherwise it gets restyled twice.

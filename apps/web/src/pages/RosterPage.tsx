@@ -155,98 +155,96 @@ export function RosterPage() {
           Nobody on the roster yet. Members join the team with an invite link; then add them here.
         </Text>
       ) : (
-        <Table.ScrollContainer minWidth={820}>
-          <Table verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Player</Table.Th>
-                <Table.Th>Role</Table.Th>
-                <Table.Th>Account</Table.Th>
-                <Table.Th>Note</Table.Th>
-                <Table.Th>Active</Table.Th>
-                {isCaptain && <Table.Th />}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((entry) => (
-                <Table.Tr key={entry.id}>
-                  <Table.Td>
-                    <Text fw={500}>{entry.displayName}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {entry.role ? (
-                      <RoleTag role={entry.role} />
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        unassigned
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    {entry.account ? (
-                      <Group gap="xs">
-                        <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
-                        {entry.account.isMain ? <MainTag /> : null}
-                        <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
-                        <UnreadableTag unreadable={entry.account.unreadable} />
-                        {/* "if possible": the snapshot of *this* team's account, queue included */}
-                        <RankTags ranks={entry.account.ranks} />
-                      </Group>
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        no account
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
-                      {entry.note ?? '—'}
+        <Table verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Player</Table.Th>
+              <Table.Th>Role</Table.Th>
+              <Table.Th>Account</Table.Th>
+              <Table.Th>Note</Table.Th>
+              <Table.Th>Active</Table.Th>
+              {isCaptain && <Table.Th w={88} />}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((entry) => (
+              <Table.Tr key={entry.id}>
+                <Table.Td>
+                  <Text fw={500}>{entry.displayName}</Text>
+                </Table.Td>
+                <Table.Td>
+                  {entry.role ? (
+                    <RoleTag role={entry.role} />
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      unassigned
                     </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {isCaptain ? (
-                      <Switch
-                        checked={entry.isActive}
-                        onChange={(event) =>
-                          update.mutate(
-                            { id: entry.id, isActive: event.currentTarget.checked },
-                            { onError },
-                          )
-                        }
-                        aria-label={`${entry.displayName} active`}
-                      />
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        {entry.isActive ? 'yes' : 'no'}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  {isCaptain && (
-                    <Table.Td align="right">
-                      <Group gap={4} justify="flex-end" wrap="nowrap">
-                        <ActionIcon
-                          variant="subtle"
-                          aria-label={`Edit ${entry.displayName}`}
-                          onClick={() => openEdit(entry)}
-                        >
-                          <IconPencil size={16} />
-                        </ActionIcon>
-                        <ActionIcon
-                          color="red"
-                          variant="subtle"
-                          aria-label={`Remove ${entry.displayName}`}
-                          onClick={() => setConfirming(entry)}
-                        >
-                          <IconTrash size={16} />
-                        </ActionIcon>
-                      </Group>
-                    </Table.Td>
                   )}
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+                </Table.Td>
+                <Table.Td>
+                  {entry.account ? (
+                    <Group gap="xs">
+                      <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
+                      {entry.account.isMain ? <MainTag /> : null}
+                      <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
+                      <UnreadableTag unreadable={entry.account.unreadable} />
+                      {/* "if possible": the snapshot of *this* team's account, queue included */}
+                      <RankTags ranks={entry.account.ranks} />
+                    </Group>
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      no account
+                    </Text>
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
+                    {entry.note ?? '—'}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  {isCaptain ? (
+                    <Switch
+                      checked={entry.isActive}
+                      onChange={(event) =>
+                        update.mutate(
+                          { id: entry.id, isActive: event.currentTarget.checked },
+                          { onError },
+                        )
+                      }
+                      aria-label={`${entry.displayName} active`}
+                    />
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      {entry.isActive ? 'yes' : 'no'}
+                    </Text>
+                  )}
+                </Table.Td>
+                {isCaptain && (
+                  <Table.Td align="right">
+                    <Group gap={4} justify="flex-end" wrap="nowrap">
+                      <ActionIcon
+                        variant="subtle"
+                        aria-label={`Edit ${entry.displayName}`}
+                        onClick={() => openEdit(entry)}
+                      >
+                        <IconPencil size={16} />
+                      </ActionIcon>
+                      <ActionIcon
+                        color="red"
+                        variant="subtle"
+                        aria-label={`Remove ${entry.displayName}`}
+                        onClick={() => setConfirming(entry)}
+                      >
+                        <IconTrash size={16} />
+                      </ActionIcon>
+                    </Group>
+                  </Table.Td>
+                )}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
       )}
 
       <Modal opened={adding} onClose={() => setAdding(false)} title="Add a team member">
