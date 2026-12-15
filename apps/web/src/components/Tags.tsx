@@ -1,25 +1,37 @@
 import type { Me } from '@lol/api/schema-types'
-import type { Role } from '@lol/shared'
+import type { Role, Tier } from '@lol/shared'
 import { ROLE_LABELS } from '@lol/shared'
+import { Box, Image } from '@mantine/core'
+import { useState } from 'react'
 import { reResolvedLabel, UNREADABLE_NOTICE } from '../lib/profile/account-state.ts'
 import type { RankPair } from '../lib/profile/rank.ts'
-import { rankQueueLabel, ranksToShow } from '../lib/profile/rank.ts'
+import { rankQueueLabel, ranksToShow, TIER_COLORS } from '../lib/profile/rank.ts'
+import { iconFor } from '../lib/ui/icons.ts'
+import { rankEmblemSrc } from '../lib/ui/rank-emblem.ts'
+import { roleIcon } from '../lib/ui/role-icons.ts'
+import { AssetIcon } from './ui/AssetIcon.tsx'
 import { Tag } from './ui/Tag.tsx'
 
 /**
- * The account/roster facts as tags (ui-rework.md §4): role and rank are plain text facts,
- * "main" is the one gold marker, and true states are chips. No fixed widths — a tag sized to its
- * text is the only kind that survives a label change or a translation.
+ * The account/roster facts as tags (ui-rework.md §4): role and rank are plain text facts with
+ * League art beside them, "main" is the one gold marker, and true states are chips. No fixed
+ * widths — a tag sized to its text is the only kind that survives a label change or a translation.
  */
 
 export function RoleTag({ role }: { role: Role }) {
-  return <Tag>{ROLE_LABELS[role]}</Tag>
+  const art = roleIcon(role)
+  return (
+    <Tag icon={art ? <AssetIcon src={art.src} size={14} /> : undefined}>
+      {ROLE_LABELS[role] ?? role}
+    </Tag>
+  )
 }
 
 /** Marks the one account used for the real Prime League games. */
 export function MainTag() {
+  const Icon = iconFor('main')
   return (
-    <Tag tone="gold" shape="marker">
+    <Tag icon={<Icon size={12} />} tone="gold" shape="marker">
       main
     </Tag>
   )
@@ -32,8 +44,9 @@ export function MainTag() {
  */
 export function UnverifiedTag({ verifiedAt }: { verifiedAt: number | null }) {
   if (verifiedAt !== null) return null
+  const Icon = iconFor('unverified')
   return (
-    <Tag tone="muted" shape="chip">
+    <Tag icon={<Icon size={12} />} tone="muted" shape="chip">
       unverified
     </Tag>
   )
@@ -80,13 +93,40 @@ export function StatusTag({ me }: { me: Me }) {
         no team
       </Tag>
     )
-  if (me.status === 'disabled')
+  if (me.status === 'disabled') {
+    const Icon = iconFor('disabled')
     return (
-      <Tag tone="danger" shape="chip">
+      <Tag icon={<Icon size={12} />} tone="danger" shape="chip">
         disabled
       </Tag>
     )
+  }
   return null
+}
+
+/**
+ * The tier emblem. A missing image becomes a small tier-coloured marker, so a broken asset still
+ * reads as "Gold" — and Master and above are tier-only, never a division (ui-rework.md §6.2).
+ */
+function RankEmblem({ tier }: { tier: Tier }) {
+  const src = rankEmblemSrc(tier)
+  const [failed, setFailed] = useState(false)
+  if (!src) return null
+  if (failed) {
+    return (
+      <Box
+        component="span"
+        aria-hidden
+        data-emblem-fallback={tier}
+        w={10}
+        h={10}
+        bg={`${TIER_COLORS[tier]}.4`}
+        style={{ display: 'inline-block', borderRadius: '50%' }}
+      />
+    )
+  }
+
+  return <Image src={src} alt="" w={16} h={16} fit="contain" onError={() => setFailed(true)} />
 }
 
 /**
@@ -97,7 +137,9 @@ export function RankTags({ ranks }: { ranks: RankPair | null | undefined }) {
   return (
     <>
       {ranksToShow(ranks).map(({ queue, rank }) => (
-        <Tag key={queue}>{rankQueueLabel(queue, rank)}</Tag>
+        <Tag key={queue} icon={<RankEmblem tier={rank.tier} />}>
+          {rankQueueLabel(queue, rank)}
+        </Tag>
       ))}
     </>
   )

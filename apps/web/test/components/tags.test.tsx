@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Role } from '@lol/shared'
 import { ROLE_LABELS, ROLES } from '@lol/shared'
 import { MantineProvider } from '@mantine/core'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import {
   MainTag,
   RankTags,
@@ -41,6 +41,35 @@ describe('RoleTag', () => {
     expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
     expect(tag.style.width).toBe('')
   })
+
+  test('shows the position glyph beside the role word, hidden from screen readers', () => {
+    const top: Role = 'TOP'
+    const { container } = ui(<RoleTag role={top} />)
+
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toContain('position-top.svg')
+    expect(img?.getAttribute('alt')).toBe('')
+    expect(img?.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  test('a missing position glyph leaves the role word alone, never a broken image', () => {
+    const top: Role = 'TOP'
+    const { container } = ui(<RoleTag role={top} />)
+    const img = container.querySelector('img')
+    expect(img).not.toBeNull()
+    if (img) fireEvent.error(img)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText(ROLE_LABELS[top])).toBeDefined()
+  })
+
+  test('an unknown role has no glyph and still reads as its raw code', () => {
+    const unknown = 'COACH' as Role
+    const { container } = ui(<RoleTag role={unknown} />)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('COACH')).toBeDefined()
+  })
 })
 
 describe('MainTag', () => {
@@ -50,6 +79,7 @@ describe('MainTag', () => {
     const tag = screen.getByText('main')
     expect(tag.getAttribute('data-shape')).toBe('marker')
     expect(tag.getAttribute('data-tone')).toBe('gold')
+    expect(tag.querySelector('[aria-hidden="true"] svg')).not.toBeNull()
   })
 })
 
@@ -57,7 +87,9 @@ describe('UnverifiedTag', () => {
   test('an account never checked against Riot is shown as unverified, not as broken', () => {
     ui(<UnverifiedTag verifiedAt={null} />)
 
-    expect(screen.getByText('unverified').getAttribute('data-shape')).toBe('chip')
+    const tag = screen.getByText('unverified')
+    expect(tag.getAttribute('data-shape')).toBe('chip')
+    expect(tag.querySelector('[aria-hidden="true"] svg')).not.toBeNull()
   })
 
   test('a checked account carries no tag at all', () => {
@@ -125,6 +157,7 @@ describe('StatusTag', () => {
     const tag = screen.getByText('disabled')
     expect(tag.getAttribute('data-shape')).toBe('chip')
     expect(tag.getAttribute('data-tone')).toBe('danger')
+    expect(tag.querySelector('[aria-hidden="true"] svg')).not.toBeNull()
   })
 
   test('an active membership needs no tag at all', () => {
@@ -156,6 +189,29 @@ describe('RankTags', () => {
 
     expect(screen.getByText('Solo Gold II')).toBeDefined()
     expect(screen.getByText('Flex Silver IV')).toBeDefined()
+  })
+
+  test('carries the tier emblem, with the division left in the text', () => {
+    const { container } = ui(
+      <RankTags ranks={{ solo: { tier: 'GOLD', division: 'II' } as never, flex: null }} />,
+    )
+
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toContain('emblem-gold.png')
+    expect(screen.getByText('Solo Gold II')).toBeDefined()
+  })
+
+  test('a broken emblem falls back to a tier marker instead of a broken image', () => {
+    const { container } = ui(
+      <RankTags ranks={{ solo: { tier: 'GOLD', division: 'II' } as never, flex: null }} />,
+    )
+    const img = container.querySelector('img')
+    expect(img).not.toBeNull()
+    if (img) fireEvent.error(img)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-emblem-fallback="GOLD"]')).not.toBeNull()
+    expect(screen.getByText('Solo Gold II')).toBeDefined()
   })
 
   test('unranked is a normal state, so nothing renders instead of a grey pill', () => {
