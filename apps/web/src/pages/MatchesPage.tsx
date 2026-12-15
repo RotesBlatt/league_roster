@@ -152,7 +152,7 @@ export function MatchesPage() {
                 { value: 'all', label: 'Alle' },
               ]}
             />
-            <Button size="xs" variant="light" onClick={() => setCreating(true)}>
+            <Button size="xs" variant="filled" onClick={() => setCreating(true)}>
               + Match
             </Button>
           </Group>
@@ -353,11 +353,7 @@ function FixtureRow({
             </Text>
           </Table.Td>
           <Table.Td>
-            <Button
-              size="compact-xs"
-              variant={selected ? 'filled' : 'subtle'}
-              onClick={() => onSelect(row.id)}
-            >
+            <Button size="compact-xs" variant="subtle" onClick={() => onSelect(row.id)}>
               Ansehen
             </Button>
           </Table.Td>

@@ -27,6 +27,8 @@ touched), `bun run typecheck` and `bun run check`; update the idea doc status wh
   `narrow` (40rem).
 - **5b — Stats**: both secondary actions (refresh with its stand line, tournament codes) folded
   into one overflow `Menu` in the header; no competing buttons beside the title.
+- **5c — Matches**: `+ Match` is the header's single filled primary action; the row's `Ansehen`
+  stays a quiet `subtle` control instead of flipping to a second filled button on the selected row.
 
 ## Next
 
@@ -36,8 +38,6 @@ Rule for every page: **one header row** = title left, **exactly one filled prima
 everything secondary (Refresh, Tournament codes, row-level destructive actions on touch) in a
 consistent `⋯` overflow `Menu` or muted style. No two buttons competing for the same weight.
 
-- **5c — Matches**: tidy the page header band — one primary create action, per-row actions in the
-  existing `Menu`, no stray small light buttons.
 - **5d — Admin**: compact member actions (Re-enable / Demote / Disable) into the row overflow menu
   where they do not need to be one-click; invites row actions follow the same pattern.
 - **5e — Planner**: opt into `wide` (88rem, comment why — it is a matrix) and reduce the stacked

@@ -205,6 +205,21 @@ describe('the one-page layout (§13)', () => {
     expect(within(header).getByRole('button', { name: '+ Match' })).toBeDefined()
   })
 
+  test('the header has one primary action and the rows keep their quiet action', async () => {
+    renderPage()
+    await screen.findByText('Alpha Five vs. Radiance')
+
+    const header = screen.getByTestId('matches-header')
+    const create = within(header).getByRole('button', { name: '+ Match' })
+    expect(create.getAttribute('data-variant')).toBe('filled')
+
+    // the row's "Ansehen" is a quiet affordance; the row's selection already carries the emphasis,
+    // so it must not be a second filled (or light) button competing with the header CTA
+    for (const button of screen.getAllByRole('button', { name: 'Ansehen' })) {
+      expect(button.getAttribute('data-variant')).toBe('subtle')
+    }
+  })
+
   test('the Bilanz sits inside the Matches header, right of the title, above the detail', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Radiance')
