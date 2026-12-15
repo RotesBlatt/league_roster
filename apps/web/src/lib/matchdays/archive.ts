@@ -89,6 +89,8 @@ export interface BilanzRow {
   matchesText: string
   gamesText: string
   winrateText: string
+  /** the raw game winrate, for the UI's bar; `null` when nothing was played (§10.3) */
+  winrate: number | null
   /** `3 offen` — visible as a footnote, never folded into the losses (§10.2) */
   unplayedText: string | null
 }
@@ -112,6 +114,7 @@ export function bilanzRows(summary: Record<string, TypeSummary>): BilanzRow[] {
       matchesText: `${row.matches.win} S · ${row.matches.draw} U · ${row.matches.loss} N`,
       gamesText: `${row.games.win} : ${row.games.loss}`,
       winrateText: winrateText(row.gameWinrate),
+      winrate: row.gameWinrate,
       unplayedText: row.matches.unplayed > 0 ? `${row.matches.unplayed} offen` : null,
     }
   })

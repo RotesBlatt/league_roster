@@ -1,12 +1,14 @@
 import { canDeleteMatchday, type MatchdayStatus } from '@lol/shared'
 import {
   Badge,
+  Box,
   Button,
   Group,
   Loader,
   Menu,
   Modal,
   Paper,
+  Progress,
   SegmentedControl,
   SimpleGrid,
   Stack,
@@ -84,18 +86,27 @@ export function MatchesPage() {
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="center" wrap="wrap">
-        <Title order={2}>Matches</Title>
-        <SegmentedControl
-          size="xs"
-          value={showAll ? 'all' : 'window'}
-          onChange={(value) => setShowAll(value === 'all')}
-          data={[
-            { value: 'window', label: `Letzte ${DEFAULT_WINDOW_DAYS} Tage` },
-            { value: 'all', label: 'Alle' },
-          ]}
-        />
-      </Group>
+      {/* the page's identity, spread across one full-width band (§19 #2): title left,
+          the window toggle and the create action right */}
+      <Paper withBorder p="sm" data-testid="matches-header">
+        <Group justify="space-between" align="center" wrap="wrap">
+          <Title order={2}>Matches</Title>
+          <Group gap="xs" wrap="wrap">
+            <SegmentedControl
+              size="xs"
+              value={showAll ? 'all' : 'window'}
+              onChange={(value) => setShowAll(value === 'all')}
+              data={[
+                { value: 'window', label: `Letzte ${DEFAULT_WINDOW_DAYS} Tage` },
+                { value: 'all', label: 'Alle' },
+              ]}
+            />
+            <Button size="xs" variant="light" onClick={() => setCreating(true)}>
+              + Match
+            </Button>
+          </Group>
+        </Group>
+      </Paper>
 
       {/* the selected matchday, or a sentence instead of an empty card */}
       {selectedId !== null ? (
@@ -110,26 +121,47 @@ export function MatchesPage() {
 
       {/*
        * Per type, never combined (§10.2): a scrim win is not a league win. Matches and games stay
-       * different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3). The row grows, so
-       * a lone card fills its width instead of floating at a third (§19 #1).
+       * different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3). A compact strip of
+       * content-sized cells — not equal-width cards that stretch a lone type across the row.
        */}
       {bilanz.length > 0 ? (
-        <Group grow gap="sm">
-          {bilanz.map((row) => (
-            <Paper key={row.type} withBorder p="md">
-              <Stack gap={2}>
-                <Text size="xs" c="dimmed" tt="uppercase">
-                  {row.label}
-                </Text>
-                <Text fw={700}>{row.matchesText}</Text>
-                <Text size="sm" c="dimmed">
-                  Games {row.gamesText} · {row.winrateText}
-                  {row.unplayedText ? ` · ${row.unplayedText}` : ''}
-                </Text>
-              </Stack>
-            </Paper>
-          ))}
-        </Group>
+        <Paper withBorder p="sm" w="fit-content" maw="100%" data-testid="bilanz-strip">
+          <Group gap={0} align="stretch" wrap="wrap">
+            {bilanz.map((row, index) => (
+              <Box
+                key={row.type}
+                data-testid={`bilanz-${row.type}`}
+                px="md"
+                py={4}
+                miw={180}
+                style={{
+                  borderLeft:
+                    index > 0 ? '1px solid var(--mantine-color-default-border)' : undefined,
+                }}
+              >
+                <Stack gap={4}>
+                  <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+                    {row.label}
+                  </Text>
+                  <Text fw={700} size="lg" lh={1.1}>
+                    {row.matchesText}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    Games {row.gamesText} · {row.winrateText}
+                    {row.unplayedText ? ` · ${row.unplayedText}` : ''}
+                  </Text>
+                  <Progress
+                    value={(row.winrate ?? 0) * 100}
+                    size={4}
+                    radius="xl"
+                    color="brand"
+                    aria-label={`${row.label} Game-Winrate`}
+                  />
+                </Stack>
+              </Box>
+            ))}
+          </Group>
+        </Paper>
       ) : null}
 
       {/*
@@ -145,11 +177,6 @@ export function MatchesPage() {
           slug={slug}
           onDeleted={onDeleted}
           empty="Nichts geplant."
-          action={
-            <Button size="xs" variant="light" onClick={() => setCreating(true)}>
-              + Match
-            </Button>
-          }
         />
 
         <FixtureList
@@ -196,7 +223,6 @@ function FixtureList({
   slug,
   onDeleted,
   empty,
-  action,
 }: {
   title: string
   rows: FixtureRowData[]
@@ -205,7 +231,6 @@ function FixtureList({
   slug: string
   onDeleted: (id: string) => void
   empty: string
-  action?: React.ReactNode
 }) {
   return (
     <Paper withBorder p="md">
@@ -214,7 +239,6 @@ function FixtureList({
           <Text fw={600} tt="uppercase" size="sm">
             {title}
           </Text>
-          {action}
         </Group>
 
         {rows.length === 0 ? (

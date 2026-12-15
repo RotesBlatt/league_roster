@@ -179,14 +179,27 @@ describe('the one-page layout (§13)', () => {
     expect(screen.queryByText('1 S · 1 U · 1 N')).toBeNull()
   })
 
-  test('a lone Bilanz card fills the row instead of floating at a third (§19 #1)', async () => {
+  test('the page header is one full-width band with the window toggle and create action', async () => {
     renderPage()
     await screen.findByText('vs. Radiance')
 
-    // one type in the window → one card. The row is a growing group, so the card
-    // stretches across the full width instead of occupying a third of it.
-    const card = await screen.findByText('1 S · 1 U · 0 N')
-    expect(card.closest('[data-grow]')).not.toBeNull()
+    const header = screen.getByTestId('matches-header')
+    expect(within(header).getByText('Matches')).toBeDefined()
+    expect(within(header).getByText('Letzte 90 Tage')).toBeDefined()
+    expect(within(header).getByRole('button', { name: '+ Match' })).toBeDefined()
+  })
+
+  test('a lone Bilanz is a compact strip, not a stretched empty box', async () => {
+    renderPage()
+    await screen.findByText('vs. Radiance')
+
+    // one type in the window → one compact cell with a winrate bar; the strip does not grow
+    // to fill the row the way the old equal-width cards did
+    const strip = screen.getByTestId('bilanz-strip')
+    expect(strip.closest('[data-grow]')).toBeNull()
+    const cell = within(strip).getByTestId('bilanz-scrim')
+    expect(cell.contains(screen.getByText('1 S · 1 U · 0 N'))).toBe(true)
+    expect(within(cell).getByRole('progressbar')).toBeDefined()
   })
 
   test('"Alle" widens the cards and the lists (§10.4)', async () => {

@@ -91,6 +91,8 @@ describe('the Bilanz rows (§10.2)', () => {
     expect(row?.matchesText).toBe('1 S · 1 U · 2 N')
     expect(row?.gamesText).toBe('4 : 5')
     expect(row?.winrateText).toBe('44 %')
+    // the numeric ratio feeds the UI's winrate bar; null when nothing was played (§10.3)
+    expect(row?.winrate).toBeCloseTo(4 / 9)
     // unplayed matchdays are visible as a footnote, not counted as losses (§10.2)
     expect(row?.unplayedText).toBe('3 offen')
   })
