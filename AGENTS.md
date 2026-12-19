@@ -142,3 +142,17 @@ reused.
 | `bun run check`                      | Biome lint + format (write)                              |
 | `bun run db:generate` / `db:migrate` | Drizzle migrations                                       |
 | `bun run db:wipe:matches --yes`      | deletes all stored games; keeps teams/accounts           |
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as local markdown in `docs/ideas/` — the existing ideas register, no online tracker. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles, recorded as a `Triage:` line in each ideas doc. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root (created lazily). See `docs/agents/domain.md`.
