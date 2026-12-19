@@ -87,6 +87,16 @@ describe('readEnv', () => {
     const absolute = readEnv({ ...base, WEB_DIST: custom }, { warn: false })
     expect(absolute.webDist).toBe(custom)
   })
+
+  test('migrationsDir resolves against the repo root; an absolute path wins', () => {
+    const relative = readEnv(base, { warn: false })
+    expect(relative.migrationsDir).toBe(resolve(REPO_ROOT, 'apps', 'api', 'drizzle'))
+    expect(isAbsolute(relative.migrationsDir)).toBe(true)
+
+    const custom = join(tmpdir(), 'migrations')
+    const absolute = readEnv({ ...base, MIGRATIONS_DIR: custom }, { warn: false })
+    expect(absolute.migrationsDir).toBe(custom)
+  })
 })
 
 describe('readEnv log config', () => {

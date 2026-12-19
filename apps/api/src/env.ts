@@ -73,6 +73,9 @@ export function readEnv(source: EnvSource = process.env, options: { warn?: boole
     secret,
     databaseUrl,
     webDist: resolve(REPO_ROOT, source.WEB_DIST ?? 'apps/web/dist'),
+    // compiled binaries can't derive this from import.meta.dir (it points into the embedded FS),
+    // so a deploy sets MIGRATIONS_DIR to the on-disk folder; the default keeps source runs working
+    migrationsDir: resolve(REPO_ROOT, source.MIGRATIONS_DIR ?? 'apps/api/drizzle'),
     discord,
     riot,
     matchSync,

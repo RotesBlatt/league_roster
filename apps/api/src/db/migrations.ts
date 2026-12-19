@@ -1,9 +1,12 @@
-import { join } from 'node:path'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
+import { env } from '../env.ts'
 import type { createDb, Db } from './index.ts'
 
-/** apps/api/src/db -> apps/api/drizzle */
-export const migrationsFolder = join(import.meta.dir, '../../drizzle')
+/**
+ * Defaults to apps/api/drizzle next to the source. A compiled binary sets MIGRATIONS_DIR, because
+ * import.meta.dir points into the embedded FS and drizzle reads the .sql files from disk.
+ */
+export const migrationsFolder = env.migrationsDir
 
 /** One key for every replica of this app: migrations are a single-writer step. */
 export const MIGRATION_LOCK_KEY = 727_001
