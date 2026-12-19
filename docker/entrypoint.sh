@@ -2,7 +2,7 @@
 set -eu
 
 echo "[entrypoint] applying migrations"
-bun apps/api/src/db/migrate.ts
+/app/bin/migrate
 
 echo "[entrypoint] starting api"
-exec bun apps/api/src/index.ts
+exec /app/bin/api

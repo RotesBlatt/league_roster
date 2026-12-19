@@ -10,39 +10,29 @@ COPY packages/shared/package.json ./packages/shared/
 COPY scripts/install-hooks.ts ./scripts/
 RUN bun install --frozen-lockfile
 
-# ---- 2. build the SPA -------------------------------------------------------
+# ---- 2. build the SPA + compile the API ------------------------------------
 FROM deps AS build
 COPY . .
 RUN bun run build
+# ahead-of-time compile: the runtime ships these executables, not node_modules + src
+RUN bun compile apps/api/src/index.ts --outfile /out/api
+RUN bun compile apps/api/src/db/migrate.ts --outfile /out/migrate
 
-# ---- 3. production-only dependencies ---------------------------------------
-FROM oven/bun:1.5.0-alpine AS prod-deps
-WORKDIR /app
-COPY package.json bun.lock ./
-COPY apps/api/package.json ./apps/api/
-COPY apps/web/package.json ./apps/web/
-COPY packages/shared/package.json ./packages/shared/
-COPY scripts/install-hooks.ts ./scripts/
-RUN bun install --frozen-lockfile --production
-
-# ---- 4. runtime -------------------------------------------------------------
+# ---- 3. runtime -------------------------------------------------------------
 FROM oven/bun:1.5.0-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3001
 
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
-COPY package.json bun.lock ./
-COPY packages ./packages
-COPY apps/api/package.json ./apps/api/package.json
-COPY apps/api/src ./apps/api/src
-COPY apps/api/drizzle ./apps/api/drizzle
-COPY apps/web/package.json ./apps/web/package.json
-COPY --from=build /app/apps/web/dist ./apps/web/dist
+# compiled API + migrator; self-contained, so no node_modules or src at runtime
+COPY --from=build /out/api /app/bin/api
+COPY --from=build /out/migrate /app/bin/migrate
+# the SPA and the migration .sql files are read from disk at runtime
+COPY --from=build /app/apps/web/dist /app/apps/web/dist
+COPY apps/api/drizzle /app/apps/api/drizzle
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /app/bin/api /app/bin/migrate
 
 # api logs live on a compose volume; the app runs as `bun`, so it must own the directory
 RUN mkdir -p /app/logs && chown bun:bun /app/logs
