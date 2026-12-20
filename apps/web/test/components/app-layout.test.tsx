@@ -38,8 +38,12 @@ const me: Me = {
 function renderAt(pathname: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
+  // env="test": happy-dom gives every element a zero rect, so floating-ui marks the menu's
+  // reference hidden and Mantine hides the dropdown — the menuitem query then only passes by
+  // racing the floating update. env="test" renders transitions immediately and keeps the
+  // dropdown visible, so the query is deterministic.
   return render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[pathname]}>
           <Routes>
