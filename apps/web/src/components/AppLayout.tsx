@@ -79,6 +79,7 @@ export function AppLayout({ me }: { me: Me }) {
   const items = navItems(base, me.role === 'captain')
 
   // navigating by any means (back button, a link inside the drawer) must not leave it open
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger, not a read
   useEffect(() => {
     setDrawerOpened(false)
   }, [pathname])
