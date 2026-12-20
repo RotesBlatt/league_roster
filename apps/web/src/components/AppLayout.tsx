@@ -1,6 +1,5 @@
 import type { Me } from '@lol/api/schema-types'
 import { ActionIcon, AppShell, Avatar, Box, Button, Drawer, Group, Menu, Text } from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
 import {
   IconCalendarEvent,
   IconCalendarWeek,
@@ -17,9 +16,9 @@ import { useEffect, useState } from 'react'
 import { Outlet, NavLink as RouterNavLink, useLocation, useNavigate } from 'react-router'
 import { signOut } from '../api/auth.ts'
 import { teamSlugFromPath } from '../lib/team/route.ts'
+import { useIsMobile } from '../lib/ui/mobile.ts'
 import { navItems } from '../lib/ui/nav.ts'
 import { pageWidthFor } from '../lib/ui/page-container.ts'
-import { theme } from '../theme.ts'
 import styles from './AppLayout.module.css'
 import { PageContainer } from './layout/PageContainer.tsx'
 import { StatusTag } from './Tags.tsx'
@@ -75,8 +74,7 @@ export function AppLayout({ me }: { me: Me }) {
   const slug = teamSlugFromPath(pathname) ?? me.teamSlug
   const width = pageWidthFor(pathname)
   const base = slug ? `/t/${slug}` : ''
-  // the shell reads the breakpoint declared once in theme.ts — no page invents a px (§5.1)
-  const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints?.md ?? '62em'})`)
+  const isMobile = useIsMobile()
   const [drawerOpened, setDrawerOpened] = useState(false)
   const items = navItems(base, me.role === 'captain')
 
