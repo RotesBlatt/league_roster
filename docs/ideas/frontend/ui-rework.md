@@ -1,6 +1,6 @@
 # Idea — a UI rework (LoL palette, real icons, fewer pills, one centred column)
 
-**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph), slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column) slice 5b (Stats secondary actions — refresh and tournament codes — behind one overflow menu) slice 5c (Matches: one filled create action in the header, quiet row actions) slice 5d (Admin row actions behind overflow menus) slice 5e (Planner on the wide 88rem column with one controls row) and slice 5f (auth/welcome/new-team on the narrow column with one primary action); slice 6a (mobile nav: breakpoints declared in `theme.ts`, burger → `Drawer` below `md`, nav destinations extracted to `lib/ui/nav.ts` so header and drawer render one list), slice 6b (roster list shape: `RosterList` below `md` — primary line + row Menu, the table is not rendered) and slice 6c (admin list shapes: `InviteList` + `MemberList` below `md`, invite state + tones extracted to `lib/team/invites.ts` so the table and the list cannot drift) landed; slice 6 open (planner day view, tooltips → popovers).
+**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph), slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column) slice 5b (Stats secondary actions — refresh and tournament codes — behind one overflow menu) slice 5c (Matches: one filled create action in the header, quiet row actions) slice 5d (Admin row actions behind overflow menus) slice 5e (Planner on the wide 88rem column with one controls row) and slice 5f (auth/welcome/new-team on the narrow column with one primary action); slice 6a (mobile nav: breakpoints declared in `theme.ts`, burger → `Drawer` below `md`, nav destinations extracted to `lib/ui/nav.ts` so header and drawer render one list), slice 6b (roster list shape: `RosterList` below `md` — primary line + row Menu, the table is not rendered) and slice 6c (admin list shapes: `InviteList` + `MemberList` below `md`, invite state + tones extracted to `lib/team/invites.ts` so the table and the list cannot drift) landed; slice 6 open (planner day view, tooltips → popovers). **Redesign selected 2026-12-19:** the skin-only rule was dropped; the owner chose the Hextech Console direction from the prototype in `apps/web/src/prototype/` (with the quiet-glow rule). §11 records the design spec and the port plan; production port not started.
 **Depends on:** nothing technical. It is a **foundation row**, not a dependency: it changes no
 behaviour and no endpoint, but anything built afterwards (`team-home.md`'s cards, the matchday page)
 should be built on the tokens this lands, otherwise it gets restyled twice.
@@ -375,3 +375,185 @@ per page without hurting anything.
    roster/admin list shapes and the planner's day view are real design work, not a media query. If it
    is only the latter, slice 6 shrinks to the drawer plus a max-width — and the planner stays
    unusable on a phone, which should then be said out loud instead of discovered.
+
+## 11. Redesign — Hextech Console (2026-12-19, supersedes the skin-only constraint)
+
+This section records the direction chosen from the throwaway design lab
+(`apps/web/src/prototype/PrototypeConsole.tsx` + `.module.css`, served at `/prototype/design` by
+`bun run prototype`). The prototype is the visual reference; it is **not** production code and gets
+deleted when the port lands. A and B were removed — C (Hextech Console) is the only direction.
+
+> **Scope change:** the owner explicitly dropped §1's "skin, not a rewrite" rule for this direction.
+> Structure and layout may change freely; **routes, queries, guards, forms and business rules still
+> do not.** Every piece of data keeps coming from the existing hooks, and existing pure `lib/`
+> logic stays pure. The redesign is the visual/system layer of `ui-rework`, not a behaviour change.
+
+### 11.1 The direction
+
+- **Console, not dashboard.** A sticky top command bar (team crest + wordmark, nav tabs, team
+  switcher/avatar) over flat, dense, readable surfaces. Surfaces are quiet; identity comes from
+  violet→magenta accents and one small set of semantic colours.
+- **Flat surfaces, accent gradients.** Gradients are reserved for identity/interactive accents
+  (crest, primary CTA, avatars, active tab underline, selected-row wash, active segment). Cards,
+  panels, tables, inspector, side cards, metric cards and planner cells are **flat tints**.
+- **Glow rule (strict focal set).** A halo exists only on things that are active/current/primary:
+  primary CTA, active tab underline, selected table row, planner playable-window outline, crest,
+  avatar ring, status dots — all restrained (roughly half the earlier strength). No text-shadow, no
+  card/panel hover halo, no ambient animation, no decorative glows. Every other element uses border
+  or fill contrast.
+- **Background** = `#07080f` + faint 48px grid (`rgba(120,140,200,0.032)`) + one static
+  low-opacity violet radial wash top-right. No drifting aura.
+- **Never hue alone** for meaning: danger/success/warn also carry a word/letter; icons beside text
+  are decorative, icon-only controls need `aria-label`.
+
+### 11.2 Tokens (single source of truth)
+
+The prototype's CSS variables/hex values consolidate to these slots in the port (`tokens.css` +
+`theme.ts` mapping; `lib/ui/tone.ts` stays the tone vocabulary):
+
+| Slot | Value | Use |
+| --- | --- | --- |
+| `--surface-0` | `#07080f` | page background |
+| `--surface-1` | `#0b0f1a` | tables, planner card, large containers |
+| `--surface-2` | `#0c111d` | panels, inspector, side cards, match/pool cards |
+| `--surface-3` | `#0f1524` | metric/raised strip |
+| `--border-subtle` | `rgba(120,140,200,0.10)` | table row lines, internal dividers |
+| `--border` | `rgba(120,140,200,0.14)` | card/panel/input outline |
+| `--border-strong` | `rgba(120,140,200,0.22)` | hover/selected outlines |
+| `--text` | `#f4f7fd` | primary text |
+| `--text-soft` | `#c4d0e4` | table values/secondary |
+| `--text-muted` | `#8fa1bd` | labels, crumb, meta |
+| `--text-faint` | `#6f7d94` | table headers, micro labels |
+| `--violet` / `--violet-bright` | `#7c3aed` / `#c167f2` | primary interactive, focus, active bars |
+| `--magenta` / `--pink` | `#e85bd0` / `#e07fe8` | gradient end, avatar/cell accents |
+| `--cyan` | `#4ee0d4` | informational/reference, playable window |
+| `--gold` | `#d3b477` | main account, captain, accent highlight |
+| `--success` | `#69db9a` | win/complete |
+| `--danger` | `#ff9b9b` | delete/loss text; `--danger-soft #ffb3b3` for warnings |
+| `--side-blue` / `--side-red` | `#8fb8ff` / `#ff9b9b` | Blue/Red side labels |
+
+**Typography** (self-hosted, no runtime Google Fonts dependency in production):
+
+- UI/body: **Space Grotesk** (400/500/600/700) — replaces Inter.
+- Numerals, timestamps, codes, counts: **IBM Plex Mono** (400/500).
+- Crest monogram only: **Chakra Petch** 700 (optional; drop if crest becomes an SVG/team mark).
+- Scale: page title 32/1.1 600 (mobile 26); section/detail title 24/1.2 600; metric value 24/1.15 600;
+  panel value 17/1.3 600; body 13/1.5; soft body 12/1.55; small 11/1.4; micro label 10 uppercase
+  tracking .14em; tags 10 uppercase tracking .08em; mono 10–12.
+- Line heights: headings 1.1–1.2, body 1.5–1.6.
+
+**Shape and spacing**: radii 6 (tags/small buttons), 8 (glyphs, pills), 9–10 (buttons, chips, inputs),
+12–14 (cards/panels), 16 (planner/pool card), 999 (pills/help trigger). Spacing steps 2/4/6/8/10/12/14/
+16/18/24/28/32. Desktop page padding `28px 32px 130px`, mobile `18px 14px 120px`; gaps 14 between
+cards, 18 between grid columns. One content column: `max-width: 1240px` (~77.5rem) for all team pages
+(header and main share it); auth/profile keep the narrow `40rem` column. Breakpoints stay the
+existing `theme.ts` values (`xs 36em`, `sm 48em`, `md 62em`, `lg 75em`, `xl 88em`); `md` is the
+mobile/desktop split.
+
+**Motion**: transitions 120–180ms ease on color/border/transform; hover may lift 1–2px but adds no
+halo; status-dot pulse is the only loop and is disabled under `prefers-reduced-motion`.
+
+### 11.3 Component vocabulary (what the port builds)
+
+- **Command bar (`Topbar`)**: sticky 60px, blurred near-black, crest + wordmark, center-left nav tabs
+  with violet→magenta underline (the active tab's only halo), right side team switcher/avatar menu. No search or notification chrome until those
+  features exist. Mobile: menu trigger + drawer
+  holding the same `navItems()` destinations, team switcher/avatar in the bar.
+- **Page header**: crumb (`Team / Page`), 32px title, right-side status pill + one primary CTA; overflow
+  menus for secondary page actions.
+- **Metric strip**: 2×2 on tablet, 4-up desktop, flat `surface-3`, accent icon tile, 10px uppercase
+  label, 24px value, dim meta; no halo/hairline.
+- **Data table**: flat `surface-1`, uppercase micro headers on `surface-2`, 13px rows, hover tint,
+  selected row = violet wash + 3px left bar + restrained inner glow; numbers/ranks in mono; shared
+  `matchGames`/`enemyTable` modifiers.
+- **Inspector / side card**: `surface-2` panel, muted uppercase labels, avatar rings only on the
+  selected-person/stat avatar, divider-separated blocks, ghost/danger actions at the bottom.
+- **Pools board**: one column per person in role order (header: role glyph + role label + player
+  name + count), three bands (Main / Situational / Blind-pickable), 56px square champion chips with
+  images, dashed empty slot, `?` help button with hover/focus popover legend (no always-open
+  selected-champion panel). Drag/reorder behaviour and data come from existing pool modules.
+- **Planner**: desktop week grid 09:00 → 00:00 in 30-minute rows (mono time labels on the hour plus
+  00:00 end tick), painted cells flat `--violet`, playable windows drawn as **one connected
+  outline** (continuous cyan side borders + tint + rounded start/end, bridging the 3px row gap),
+  side cards for windows/missing/autosave, legend. Mobile keeps the existing day-view geometry
+  (`visibleDays` + `columnsFor`); row height ≥ 28px there.
+- **Matches**: Bilanz metric strip, left matchday list (upcoming + past with outcome tags), right
+  detail card: type/Bo tags + draft link pill, `vs. Opponent` title with H2H tag, games table with
+  result letter/side/note/VOD anchor (`Watch from HH:MM ↗` when the note has a timestamp), enemy
+  roster table (role glyph + label, `Name#TAG`, op.gg + DeepLoL links built by the existing shared
+  helper; op.gg multisearch link at header; coach/no-account rows show `—`), match note, actions.
+  No champion on the enemy row — enemy picks are per game only.
+- **Stats**: metric strip + 2-column player stat cards (avatar, role, winrate + bar, games/wins/
+  losses, champion pills).
+- **Buttons & links**: one filled gradient primary per view; ghost/secondary bordered; danger ghost
+  red text/border; text links (profile/draft/VOD/multisearch) use violet-soft text with hover
+  underline or tinted pill for draft.
+- **Overlays/forms**: keep Mantine's accessible `Menu`, `Modal`, `Drawer`, `Select`, `Notifications`
+  and inputs, restyled via the same tokens (no custom re-implementation of focus trapping/portals).
+
+### 11.4 Accessibility and interaction rules
+
+- `:focus-visible` ring `2px solid var(--violet-bright)` with `2px` offset on every control; never
+  remove outlines without replacement.
+- Touch targets ≥ 44px on mobile; dense `size="xs"` controls become row menus on mobile (existing
+  pattern preserved).
+- No hover-only facts: every tooltip becomes visible text or a focus-within/tappable popover
+  (the prototype's Pools `?` panel is the pattern: `:hover` + `:focus-within`).
+- Contrast target: body ≥ 4.5:1, large ≥ 3:1. Current prototype pairs measured on `#07080f` /
+  `#0b0f1a`: text `#f4f7fd` ≈ 17:1, muted `#8fa1bd` ≈ 7.5:1, violet `#c167f2` ≈ 6:1, cyan `#4ee0d4`
+  ≈ 12:1, gold `#d3b477` ≈ 10:1, danger `#ff9b9b` ≈ 8.5:1, success `#69db9a` ≈ 11:1. `--text-faint`
+  `#6f7d94` is only for micro/uppercase labels; verify each new pair with the pure contrast helper.
+- `aria-hidden` on decorative icons; `aria-label` on icon-only controls; `title` never the only
+  carrier of a fact. Danger actions keep a word/icon, never hue alone.
+
+### 11.5 Port architecture
+
+- **Tokens first**: a pure `lib/ui/palette.ts` (hex constants + contrast helper) feeds both
+  `styles/tokens.css` (custom properties) and Mantine's `theme.ts` (`colors`/`brand`, `fontFamily`,
+  `defaultRadius`, `Paper`/`Card`/`Table` defaults). `lib/ui/tone.ts` maps tones to the new tokens.
+  Unit test: contrast of every documented text/surface pair; palette/tone snapshot-free assertions.
+- **Custom layout/surface components in CSS Modules** for the console shell, cards, tables,
+  inspector, metrics, pools/planner/matches compositions; Mantine stays for overlays, forms,
+  menus, drawers and notifications (themed by tokens). Icons stay `@tabler/icons-react` + existing
+  `lib/ui/icons.ts`, role icons/emblems stay as they landed in `ui-rework` slices 4a/4b.
+- **No logic moves into components**: planner window geometry (`windowSpan`/connected-window flags,
+  09:00–00:00 boundaries, day view columns) and pool/match presentation mappings go into pure
+  `lib/` modules with unit tests; pages keep existing hooks/mutations/queries untouched.
+- **Fonts**: self-host via `@fontsource-variable/space-grotesk` + `@fontsource/ibm-plex-mono`
+  (and optional `@fontsource/chakra-petch`) imported in `main.tsx`, or vendored woff2 under
+  `apps/web/public/fonts` — see open question 1.
+- **Delete the lab** (`apps/web/src/prototype/`, dev route, `prototype` script) only when the port
+  is complete; keep it while pieces are still being compared.
+
+### 11.6 Port slices (one patch, one review, in order)
+
+Each slice is independently green (`bun run test`, `bun run typecheck`, `bun run check`; `test:db`
+not needed unless the API is touched — it must not be), reviewed before the next starts. Update
+this doc's status and `docs/backlog.md` when a slice lands. Screenshots at 1920/1366 + 390 for each
+visual slice.
+
+| # | Slice | Files / scope | Tests first (seams) |
+| --- | --- | --- | --- |
+| 1 | **Tokens + fonts** | `lib/ui/palette.ts`, `styles/tokens.css`, `theme.ts` mapping, `main.tsx` font import (or `index.html` link) | `test/lib/ui/palette.test.ts`: contrast pairs + tone→token map |
+| 2 | **Shell** | `AppLayout` → command bar, crest/wordmark, tabs, team switcher/avatar, mobile drawer; `PageContainer` 1240px/narrow; remove old header CSS | `app-layout.test.tsx`, `app-layout-drawer.test.tsx` updated: tabs active, drawer destinations, 44px nav, no API change |
+| 3 | **Primitives** | `components/ui`: `Button`, `Panel/Surface`, `MetricCard`, `Tag` restyle, `HelpPopover` (focus-within), table wrapper, inspector shell | `tag.test.tsx`, `help-popover.test.tsx` (hover/focus reveals legend, aria), pure tone tests |
+| 4 | **Roster** | Roster page on new table + inspector/row menu; mobile list unchanged in behaviour | `roster-page.test.tsx`, `roster-mobile.test.tsx` (mobile list still renders, no table) |
+| 5 | **Planner** | 09:00–00:00 30-min grid, connected playable windows, flat painted cells, week/day views, controls row | pure `lib/planner/window-spans.ts` tests (start/end/mid flags, midnight edge, single-cell), `week-planner-page` + `week-planner-mobile` + `week-grid-frame` updates |
+| 6 | **Pools** | Per-player columns (role + name header), bands, 56px chips, `?` legend popover, drag/context actions preserved | `pools-page.test.tsx` updates (column order, empty column, legend popover), `pool-columns` tests unchanged |
+| 7 | **Matches** | Metric strip, matchday list + detail, games table, VOD anchors, enemy roster table with profile links/multisearch, draft link, H2H beside opponent, no bottom panels | `matches-page.test.tsx`, `matchday-page.test.tsx` updates (detail renders selected matchday, links target blank, no duplicate panels) |
+| 8 | **Stats** | Metric strip + player cards, player stats page | `stats-page.test.tsx`, `stats-view` pure tests unchanged |
+| 9 | **Admin + profile/auth/welcome/new-team** | Apply tokens/surfaces to remaining pages; fix dark-only meta/theme colors in `index.html` | existing page tests; auth-pages test |
+| 10 | **Mobile + a11y sweep, cleanup** | every page at 360/390/740×360; focus-visible audit; remove prototype folder/route/script; update status to done | existing mobile tests; punch list in patch report |
+
+### 11.7 Decisions confirmed (2026-12-19)
+
+1. **Fonts** — install `@fontsource-variable/space-grotesk` and `@fontsource/ibm-plex-mono` (and
+   `@fontsource/chakra-petch` only if the crest stays text); no runtime Google Fonts request.
+2. **Widths** — 1240px default column for all team pages, narrow 40rem for auth/profile; the old
+   `wide` 88rem exception is dropped once the new pools board fits at 1240px.
+3. **Prototype-only chrome** — remove the non-functional search pill and notification bell; they
+   were decorative mockup elements, the app has no search/notification feature yet. Tabs + team
+   switcher + avatar only.
+4. **Crest** — generated team-name monogram (first letter) now; a real logo only if the team
+   decides it wants one later.
+5. **Mobile** — each page slice includes its own mobile shape; slice 10 is the cross-page audit only.

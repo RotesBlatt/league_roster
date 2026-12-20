@@ -1,60 +1,46 @@
-# UI rework backlog — remaining slices
+# UI rework backlog — Hextech Console port
 
-Companion to [`ideas/frontend/ui-rework.md`](ideas/frontend/ui-rework.md). One slice = one patch = one
-commit, in this order. Verify every slice with `bun run test`, `bun run test:db` (when the API is
-touched), `bun run typecheck` and `bun run check`; update the idea doc status when a slice lands.
+Companion to [`ideas/frontend/ui-rework.md`](ideas/frontend/ui-rework.md) §11. The prototype in
+`apps/web/src/prototype/` (dev-only `/prototype/design`, run with `bun run prototype`) is the visual
+reference and stays throwaway. One slice = one patch = one commit, in this order. Verify every slice
+with `bun run test`, `bun run typecheck` and `bun run check` (`bun run test:db` only if the API is
+touched — the port never touches it); update the idea doc status when a slice lands.
 
 ## Done (committed)
 
-- **1 — Tokens**: arcane dark palette in `theme.ts` (`brand` violet→pink, `gold`, `info` cyan,
-  violet-tinted `dark` surfaces), `lib/ui/tone.ts` tone vocabulary + tests.
-- **2 — Shell + `PageContainer`**: 72rem centred column shared by header and pages; nav as underline
-  tabs; 40rem narrow / 88rem wide map; icon-only tabs below 48em as a stopgap.
-- **3 — `Tag` vocabulary**: `Tag` primitive (`inline` / `chip` / `marker` + tone, tinted borders,
-  dot optical nudge), `Tags.tsx` replacing `Badges.tsx`, and every remaining `<Badge>` swept
-  (admin, switcher, planner, matches, matchdays, pools, scouting, `PatchStatus`). `success` tone
-  added for "complete".
-- **4a — Pure icon mappings**: `lib/ui/role-icons.ts`, `lib/ui/rank-emblem.ts`, `lib/ui/icons.ts`
-  (CommunityDragon paths verified live; role key is `JGL`, coach icon is `IconSchool`).
-- **4b — Icons wired**: `RoleTag` position glyph, `RankTags` tier emblem with tier-colour fallback,
-  `AssetIcon` error self-removal, `IconStarFilled`/`IconAlertTriangle`/`IconBan` on main/unverified/
-  disabled. Emblem banner cropped to its crest (`RankEmblem.module.css`, 20px box), position glyph
-  at 18px.
-- **4c — `PatchStatus` leaves the header**: chip moved from the app header to the Stats page header
-  beside the title; clock vs refresh glyph via `iconFor`; empty cache stays muted, failed request
-  still renders nothing.
-- **5a — Roster + profile containers**: roster table breathes in the 72rem column, profile stays
-  `narrow` (40rem).
-- **5b — Stats**: both secondary actions (refresh with its stand line, tournament codes) folded
-  into one overflow `Menu` in the header; no competing buttons beside the title.
-- **5c — Matches**: `+ Match` is the header's single filled primary action; the row's `Ansehen`
-  stays a quiet `subtle` control instead of flipping to a second filled button on the selected row.
-- **5d — Admin**: member actions (Re-enable / Make captain / Demote / Disable) and invite actions
-  (Copy link / Revoke) moved into per-row `⋯` overflow `Menu`s.
-- **5e — Planner**: wears the `wide` 88rem column (route-derived in the shell so the header aligns
-  with the matrix); the view switch, week tabs and past-week picker share one controls row.
-- **5f — Auth / Welcome / New team**: login, join, welcome, new-team and `CreateTeamCard` sit in
-  the narrow 40rem column, each with one filled primary action.
+- **1–5** — `ui-rework` foundation: arcane tokens in `theme.ts`, 72rem centred `PageContainer`, nav
+  tabs, `Tag` vocabulary replacing `Badges.tsx`, role/rank art and icon vocabulary, per-page
+  containers and overflow menus, auth/welcome/new-team narrow columns.
+- **6a–6c** — mobile shell drawer + `nav.ts` data, roster list shape, admin list shapes.
+- **Prototype (uncommitted design lab)** — Hextech Console direction iterated to five surfaces:
+  Roster, Planner (09:00–00:00 grid, connected playable windows), Pools (per-player columns, `?`
+  legend), Matches (enemy roster + op.gg/DeepLoL links, draft/VOD links, H2H beside opponent), Stats.
+  Quiet-glow rule recorded in `ui-rework.md` §11.1.
 
-### 6 — Mobile (last, largest; split per surface)
+## Remaining — port slices (one patch each, stop for review)
 
-- **6a — Breakpoints + shell drawer**: declare breakpoints once in `theme.ts`
-  (`xs 36em`, `sm 48em`, `md 62em`, `lg 75em`, `xl 88em`); replace the icon-only tab stopgap with a
-  burger → `Drawer` holding all destinations + team switcher; avatar stays in the bar.
-- **6b — Tables become lists**: roster and admin members/invites render as list rows on mobile
-  (role icon, name, rank emblem, actions in a `Menu`); no inner horizontal scroll as mobile story;
-  tap targets ≥ 44px.
-- **6c — Planner day view**: `WeekGridFrame` takes `visibleDays: number[]`, `columnsFor(days)` stays
-  pure in `lib/planner` and unit-tested; one day at a time, 30-minute rows ≥ 28px, day pager; the
-  seven-column week remains the desktop view.
-- **6d — Hover-only info + touch audit**: every tooltip's fact must also be visible/tappable;
-  icon-only controls need `aria-label` + tooltip. Verify 360px and 390px portrait, 740×360 landscape.
-- Visual proof for every visual slice: screenshots (desktop 1366/1920 + phone 390).
+| # | Slice | Scope | Tests first |
+| --- | --- | --- | --- |
+| 1 | **Tokens + fonts** | `lib/ui/palette.ts`, `styles/tokens.css`, `theme.ts` mapping, font loading | `palette.test.ts`: contrast pairs + tone map |
+| 2 | **Shell** | command bar (crest/wordmark, tabs, team switcher/avatar), mobile drawer, 1240px container | `app-layout` + `app-layout-drawer` tests |
+| 3 | **Primitives** | `Button`, `Panel/Surface`, `MetricCard`, `Tag` restyle, `HelpPopover`, table/inspector shells | `tag`, `help-popover` tests |
+| 4 | **Roster** | new table + inspector/row menu, mobile list behaviour preserved | `roster-page`, `roster-mobile` |
+| 5 | **Planner** | 09:00–00:00 grid, connected playable windows, flat painted cells, controls row | pure `lib/planner/window-spans.ts` tests + planner page/frame tests |
+| 6 | **Pools** | per-player columns (role + name), bands, 56px chips, `?` legend popover | `pools-page` updates |
+| 7 | **Matches** | metric strip, list + detail, games/VOD links, enemy roster + profile links, draft link, H2H in title | `matches-page`, `matchday-page` updates |
+| 8 | **Stats** | metric strip + player stat cards, player stats page | `stats-page` updates |
+| 9 | **Admin + profile/auth/welcome/new-team** | apply tokens/surfaces; fix `index.html` dark meta colours/title | existing page tests |
+| 10 | **Mobile + a11y sweep, cleanup** | 360/390/740×360 audit, focus-visible, remove prototype folder/route/script, mark done | existing mobile tests |
 
-## Open decisions (from `ui-rework.md` §10)
+## Decisions confirmed (2026-12-19)
 
-- **Logo / wordmark**: does the team get one? Not blocking any slice.
-- **Remote vs vendored League art**: currently `raw.communitydragon.org/latest/...` with
-  graceful fallbacks; vendor the 5 position SVGs + 10 emblems later only if paths prove unstable.
-- **Sub / coach icons**: `iconFor('sub')`/`iconFor('coach')` exist but nothing wires them yet —
-  wire when roster notes get a dedicated rendering.
+- **Fonts**: `@fontsource-variable/space-grotesk` + `@fontsource/ibm-plex-mono`.
+- **Widths**: 1240px default for team pages, narrow 40rem for auth/profile, drop `wide`.
+- **Chrome**: search + bell omitted — removed from the prototype; no dead controls.
+- **Crest**: generated team-name monogram now.
+- **Mobile**: each page slice includes its own mobile shape; slice 10 audits.
+
+## Old open decisions (still parked)
+
+- **Remote vs vendored League art**: currently `raw.communitydragon.org/latest/...` with fallbacks.
+- **Sub / coach icons**: `iconFor('sub')`/`iconFor('coach')` exist but nothing wires them yet.

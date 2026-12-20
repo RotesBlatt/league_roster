@@ -15,6 +15,7 @@ import { RosterPage } from './pages/RosterPage.tsx'
 import { StatsPage } from './pages/StatsPage.tsx'
 import { WeekPlannerPage } from './pages/WeekPlannerPage.tsx'
 import { WelcomePage } from './pages/WelcomePage.tsx'
+import { ConsoleVariant } from './prototype/PrototypeConsole.tsx'
 
 /**
  * The tenant lives in the URL: /t/<slug>/roster. `/` only decides where to send you,
@@ -31,6 +32,8 @@ function HomeRedirect() {
 export function App() {
   return (
     <Routes>
+      {/* PROTOTYPE — throwaway design lab, dev only; remove with src/prototype/ */}
+      {import.meta.env.DEV ? <Route path="/prototype/design" element={<ConsoleVariant />} /> : null}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/join/:code" element={<JoinPage />} />
       {/* outside the gate on purpose: it is where the gate sends you, and it must not need a team */}

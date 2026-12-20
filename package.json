@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "bun run scripts/dev.ts",
+    "prototype": "cd apps/web && bun x vite --open /prototype/design",
     "hooks:install": "bun run scripts/install-hooks.ts",
     "prepare": "bun run scripts/install-hooks.ts",
     "build": "cd apps/web && bun run build",
