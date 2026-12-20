@@ -33,3 +33,13 @@ export function visibleDays(mode: WeekViewMode, selectedDay: number): number[] {
 export function columnsFor(days: readonly number[]): string {
   return `${GUTTER}px repeat(${days.length}, 1fr)`
 }
+
+/**
+ * The weekday a `YYYY-MM-DD` date falls on, as the grid indexes days: 0 = Monday … 6 = Sunday. The
+ * day view opens on the team's `today`, so this is its starting point — derived from the date the
+ * API sent, never the browser's clock, so everybody lands on the same day. Same conversion
+ * `currentWeekStart` uses to find the Monday of a week.
+ */
+export function weekdayOf(today: string): number {
+  return (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
+}

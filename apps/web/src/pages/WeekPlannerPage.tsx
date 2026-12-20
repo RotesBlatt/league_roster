@@ -45,6 +45,8 @@ import {
   weekStartsSince,
 } from '../lib/planner/planner.ts'
 import { usePaintGrid } from '../lib/planner/use-paint-grid.ts'
+import { weekdayOf } from '../lib/planner/week-view.ts'
+import { useIsMobile } from '../lib/ui/mobile.ts'
 import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -71,6 +73,11 @@ export function WeekPlannerPage() {
   const [view, setView] = useState<'paint' | 'playable' | 'regular'>('paint')
   /** Set while reading the archive: a past week replaces the live one, it does not stack under it. */
   const [pastWeek, setPastWeek] = useState<string | null>(null)
+  /** The day the day view sits on; null until picked, so it opens on the team's today. A session
+   * preference: it survives week switches and archive trips, so you keep your place. */
+  const [selectedDay, setSelectedDay] = useState<number | null>(null)
+  /** Below the `md` breakpoint the planner is a day view (ui-rework.md §9.1). */
+  const isMobile = useIsMobile()
 
   const data = planner.data
   const weeks = data?.weeks ?? []
@@ -84,6 +91,8 @@ export function WeekPlannerPage() {
   // the team's idea of "today", from the API — never the browser's, so the mark is the same for
   // everybody in the team even if they are in another timezone
   const currentWeek = currentWeekStart(data.today)
+  // the day the day view is on: the picked one, or the team's today until one is picked
+  const day = selectedDay ?? weekdayOf(data.today)
   // as deep as the team's record goes, and no deeper: `historyStart` is the first week with data
   const pastWeeks = weekStartsSince(data.historyStart, data.windowStart).map((startsOn) => ({
     value: startsOn,
@@ -222,6 +231,53 @@ export function WeekPlannerPage() {
         )}
 
       {/*
+        Below `md` the week is too wide to paint with a thumb, so it becomes a day view: one day at
+        a time, the day tabs to jump and prev/next to step. The geometry is `visibleDays`'s — the
+        same frame, a different set of columns (ui-rework.md §5.1).
+      */}
+      {isMobile && !pastWeek && view !== 'regular' && (
+        <Group gap="xs" align="center" wrap="nowrap">
+          <Button
+            variant="subtle"
+            size="xs"
+            px={6}
+            onClick={() => setSelectedDay(Math.max(0, day - 1))}
+            disabled={day === 0}
+            aria-label="Previous day"
+          >
+            <IconChevronLeft size={16} />
+          </Button>
+          <Tabs
+            value={String(day)}
+            onChange={(value) => {
+              // ignore a deselect (null): tapping the day already on screen keeps it, rather than
+              // falling through to Monday
+              if (value !== null) setSelectedDay(Number(value))
+            }}
+            style={{ flex: 1, minWidth: 0 }}
+          >
+            <Tabs.List>
+              {DAY_LABELS.map((label, dayIndex) => (
+                <Tabs.Tab key={label} value={String(dayIndex)}>
+                  {label}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs>
+          <Button
+            variant="subtle"
+            size="xs"
+            px={6}
+            onClick={() => setSelectedDay(Math.min(DAY_LABELS.length - 1, day + 1))}
+            disabled={day === DAY_LABELS.length - 1}
+            aria-label="Next day"
+          >
+            <IconChevronRight size={16} />
+          </Button>
+        </Group>
+      )}
+
+      {/*
         Remounted per week and per answer set, so the grid is always the server's version of what
         I said — never a merge of it with what I happened to have painted before a save landed.
       */}
@@ -249,6 +305,7 @@ export function WeekPlannerPage() {
               week={week}
               template={template.data}
               meId={me.data?.id ?? ''}
+              days={isMobile ? [day] : undefined}
             />
           )}
           {view === 'playable' && (
@@ -257,6 +314,7 @@ export function WeekPlannerPage() {
               week={week}
               names={names}
               captain={me.data?.role === 'captain'}
+              days={isMobile ? [day] : undefined}
             />
           )}
           {/*
@@ -458,11 +516,14 @@ function PlannerBoard({
   week,
   template,
   meId,
+  days,
 }: {
   slug: string
   week: PlannerWeekDto
   template: PlannerTemplateDto
   meId: string
+  /** The day columns to draw; the day view passes one, the week view none. */
+  days?: number[]
 }) {
   const save = useSaveWeek(slug)
   const paint = usePaintGrid(gridFromDays(initialDays(week, template, meId)))
@@ -488,6 +549,7 @@ function PlannerBoard({
     <GridEditor
       label="Your availability"
       startsOn={week.startsOn}
+      days={days}
       description={
         answered
           ? 'Your week as saved — repaint and save again to change it.'
@@ -521,11 +583,14 @@ function PlayableView({
   week,
   names,
   captain,
+  days,
 }: {
   slug: string
   week: PlannerWeekDto
   names: Record<string, string>
   captain: boolean
+  /** The day columns to draw; the day view passes one, the week view none. */
+  days?: number[]
 }) {
   const ranked = flattenWindows(week)
   // keyed by id: two members may share a display name, and chips are React children
@@ -581,7 +646,7 @@ function PlayableView({
         </Group>
       </Group>
 
-      <PlayableGrid week={week} label="Everyone’s availability" />
+      <PlayableGrid week={week} label="Everyone’s availability" days={days} />
 
       {ranked.length === 0 ? (
         <Text size="sm" c="dimmed">
