@@ -43,3 +43,13 @@ export function columnsFor(days: readonly number[]): string {
 export function weekdayOf(today: string): number {
   return (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
 }
+
+/**
+ * How tall a 30-minute row is. Desktop keeps the dense 16 px — a mouse is precise. Below `md` the
+ * cells are painted with a thumb, so they grow to the 28 px tap-target floor (ui-rework.md §5.4;
+ * WCAG 2.2 SC 2.5.8's minimum is 24 px). The frame reads this so the paint grid and the read-only
+ * grid can never drift apart on row height.
+ */
+export function rowHeightFor(isMobile: boolean): number {
+  return isMobile ? 28 : 16
+}

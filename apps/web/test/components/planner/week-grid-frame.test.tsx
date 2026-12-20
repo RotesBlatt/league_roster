@@ -41,3 +41,61 @@ describe('WeekGridFrame day columns', () => {
     expect(screen.queryByText('Mon')).toBeNull()
   })
 })
+
+/**
+ * The row height is geometry too (ui-rework.md §5.4): below `md` the cells are painted with a thumb,
+ * so the frame must hand every cell a row of at least 28 px instead of the dense desktop 16. The
+ * value itself is `rowHeightFor` in `lib/planner/week-view.ts`; this proves the frame applies it.
+ */
+describe('WeekGridFrame row height', () => {
+  const realMatchMedia = window.matchMedia
+
+  afterEach(() => {
+    window.matchMedia = realMatchMedia
+  })
+
+  // `useMediaQuery` starts desktop and flips to mobile in an effect, so the component renders twice.
+  // Reading the committed DOM (not a push-during-render array) captures the settled state. Scoped to
+  // the render container so a stale tree from another test can never leak in.
+  const renderFrameWithHeights = () =>
+    render(
+      <MantineProvider>
+        <WeekGridFrame
+          label="Availability"
+          renderCell={({ dayOfWeek, minute, rowHeight }) => (
+            <div key={`${dayOfWeek}-${minute}`} data-row-height={rowHeight} />
+          )}
+        />
+      </MantineProvider>,
+    )
+
+  const cellHeights = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('[data-row-height]')).map((el) =>
+      Number(el.getAttribute('data-row-height')),
+    )
+
+  test('below md every cell is given a row of at least 28 px', () => {
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+
+    const { container } = renderFrameWithHeights()
+    const heights = cellHeights(container)
+    expect(heights.length).toBeGreaterThan(0)
+    expect(heights.every((height) => height >= 28)).toBe(true)
+  })
+
+  test('the desktop week keeps its dense 16 px rows', () => {
+    const { container } = renderFrameWithHeights()
+    const heights = cellHeights(container)
+    expect(heights.length).toBeGreaterThan(0)
+    expect(heights.every((height) => height === 16)).toBe(true)
+  })
+})

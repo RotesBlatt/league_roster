@@ -7,7 +7,8 @@ import {
   SLOT_MINUTES,
 } from '../../lib/planner/availability-grid.ts'
 import { dateOfWeekDay } from '../../lib/planner/planner.ts'
-import { columnsFor, visibleDays } from '../../lib/planner/week-view.ts'
+import { columnsFor, rowHeightFor, visibleDays } from '../../lib/planner/week-view.ts'
+import { useIsMobile } from '../../lib/ui/mobile.ts'
 
 /**
  * The week grid's chrome — the axis, the day heads, the row rules — shared by the grid you paint and
@@ -21,8 +22,6 @@ import { columnsFor, visibleDays } from '../../lib/planner/week-view.ts'
 
 export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
-
-export const ROW_HEIGHT = 16
 
 /**
  * A line on every hour, a darker one every six, so 06:00 / 12:00 / 18:00 are findable without
@@ -50,9 +49,16 @@ export function WeekGridFrame({
   startsOn?: string
   /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
   days?: number[]
-  renderCell: (cell: { dayOfWeek: number; index: number; minute: number }) => ReactNode
+  renderCell: (cell: {
+    dayOfWeek: number
+    index: number
+    minute: number
+    rowHeight: number
+  }) => ReactNode
 }) {
   const hours = new Map(hourTicks(1).map((tick) => [tick.cell, tick.hour]))
+  const isMobile = useIsMobile()
+  const rowHeight = rowHeightFor(isMobile)
 
   return (
     <Stack gap={0} role="group" aria-label={label}>
@@ -81,10 +87,10 @@ export function WeekGridFrame({
             key={minute}
             style={{ display: 'grid', gridTemplateColumns: columnsFor(days), columnGap: 2 }}
           >
-            <Text size="10px" c="dimmed" ta="right" pr={4} lh={`${ROW_HEIGHT}px`}>
+            <Text size="10px" c="dimmed" ta="right" pr={4} lh={`${rowHeight}px`}>
               {hour === undefined ? '' : formatMinute(hour * 60)}
             </Text>
-            {days.map((dayOfWeek) => renderCell({ dayOfWeek, index, minute }))}
+            {days.map((dayOfWeek) => renderCell({ dayOfWeek, index, minute, rowHeight }))}
           </div>
         )
       })}

@@ -3,7 +3,7 @@ import { MIN_PLAYABLE } from '@lol/shared'
 import { Group, Stack, Text } from '@mantine/core'
 import { formatMinute, SLOT_MINUTES } from '../../lib/planner/availability-grid.ts'
 import { coverageFromWeek, playableFromWeek } from '../../lib/planner/playable-grid.ts'
-import { cellName, ROW_HEIGHT, rowRule, WeekGridFrame } from './WeekGridFrame.tsx'
+import { cellName, rowRule, WeekGridFrame } from './WeekGridFrame.tsx'
 
 /** Three shades, because four would be a palette nobody learns. `MIN_PLAYABLE` sets the top one. */
 type Band = 'none' | 'few' | 'many'
@@ -49,7 +49,7 @@ export function PlayableGrid({
         label={label}
         startsOn={week.startsOn}
         days={days}
-        renderCell={({ dayOfWeek, index, minute }) => {
+        renderCell={({ dayOfWeek, index, minute, rowHeight }) => {
           const count = coverage[dayOfWeek]?.[index] ?? 0
           const band = bandOf(count)
           const isWindow = playable[dayOfWeek]?.[index] === true
@@ -70,7 +70,7 @@ export function PlayableGrid({
                 isWindow ? ' · playable' : ''
               }`}
               style={{
-                height: ROW_HEIGHT,
+                height: rowHeight,
                 border: 'none',
                 borderTop: rowRule(index),
                 outline: isWindow ? '2px solid var(--mantine-color-brand-9)' : 'none',

@@ -4,7 +4,7 @@ import {
   type Grid,
   SLOT_MINUTES,
 } from '../../lib/planner/availability-grid.ts'
-import { cellName, ROW_HEIGHT, rowRule, WeekGridFrame } from './WeekGridFrame.tsx'
+import { cellName, rowRule, WeekGridFrame } from './WeekGridFrame.tsx'
 
 /**
  * The painted week: a time axis down the left, one column per day.
@@ -40,7 +40,7 @@ export function AvailabilityGrid({
       label={label}
       startsOn={startsOn}
       days={days}
-      renderCell={({ dayOfWeek, index, minute }) => {
+      renderCell={({ dayOfWeek, index, minute, rowHeight }) => {
         const free = grid[dayOfWeek]?.[index] ?? false
         const name = cellName(dayOfWeek, minute)
 
@@ -55,7 +55,7 @@ export function AvailabilityGrid({
             onPointerEnter={() => onDrag({ dayOfWeek, cell: index })}
             onPointerUp={onEnd}
             style={{
-              height: ROW_HEIGHT,
+              height: rowHeight,
               padding: 0,
               border: 'none',
               borderRadius: 0,

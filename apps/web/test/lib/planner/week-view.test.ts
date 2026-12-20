@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { columnsFor, visibleDays, weekdayOf } from '../../../src/lib/planner/week-view.ts'
+import {
+  columnsFor,
+  rowHeightFor,
+  visibleDays,
+  weekdayOf,
+} from '../../../src/lib/planner/week-view.ts'
 
 /**
  * The day view's geometry, without React: which day columns the grid renders and how many CSS
@@ -47,5 +52,16 @@ describe('weekdayOf', () => {
     expect(weekdayOf('2026-11-25')).toBe(2) // Wednesday
     expect(weekdayOf('2026-11-28')).toBe(5) // Saturday
     expect(weekdayOf('2026-11-29')).toBe(6) // Sunday
+  })
+})
+
+describe('rowHeightFor', () => {
+  test('below md the 30-minute rows clear the 28 px tap-target floor', () => {
+    // ui-rework.md §5.4: a half-hour cell you paint with a thumb must not sit under the floor
+    expect(rowHeightFor(true)).toBeGreaterThanOrEqual(28)
+  })
+
+  test('the desktop week keeps its dense 16 px rows', () => {
+    expect(rowHeightFor(false)).toBe(16)
   })
 })
