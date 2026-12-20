@@ -2,12 +2,12 @@ import { Stack, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 import {
   CELLS_PER_DAY,
-  DAYS_PER_WEEK,
   formatMinute,
   hourTicks,
   SLOT_MINUTES,
 } from '../../lib/planner/availability-grid.ts'
 import { dateOfWeekDay } from '../../lib/planner/planner.ts'
+import { columnsFor, visibleDays } from '../../lib/planner/week-view.ts'
 
 /**
  * The week grid's chrome — the axis, the day heads, the row rules — shared by the grid you paint and
@@ -22,10 +22,6 @@ import { dateOfWeekDay } from '../../lib/planner/planner.ts'
 export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
-/** The time gutter. Wide enough for "23:00" at the label size, declared once for every row. */
-const GUTTER = 46
-/** Days across the top, times down the side: the way a week is read, and the way a calendar is. */
-export const COLUMNS = `${GUTTER}px repeat(${DAYS_PER_WEEK}, 1fr)`
 export const ROW_HEIGHT = 16
 
 /**
@@ -46,23 +42,26 @@ export function cellName(dayOfWeek: number, minute: number): string {
 export function WeekGridFrame({
   label,
   startsOn,
+  days = visibleDays('week', 0),
   renderCell,
 }: {
   label: string
   /** The week's Monday, so each column can be dated (`Mon 23`). Omitted for a standing schedule. */
   startsOn?: string
+  /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
+  days?: number[]
   renderCell: (cell: { dayOfWeek: number; index: number; minute: number }) => ReactNode
 }) {
   const hours = new Map(hourTicks(1).map((tick) => [tick.cell, tick.hour]))
 
   return (
     <Stack gap={0} role="group" aria-label={label}>
-      <div style={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 2 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: columnsFor(days), columnGap: 2 }}>
         <div />
-        {DAY_LABELS.map((day, dayOfWeek) => (
+        {days.map((dayOfWeek) => (
           <Stack key={DAY_KEYS[dayOfWeek]} gap={0} align="center">
             <Text size="xs" fw={600} lh={1.4}>
-              {day}
+              {DAY_LABELS[dayOfWeek]}
             </Text>
             {startsOn && (
               <Text size="10px" c="dimmed" lh={1.2}>
@@ -78,13 +77,14 @@ export function WeekGridFrame({
         const hour = hours.get(index)
 
         return (
-          <div key={minute} style={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 2 }}>
+          <div
+            key={minute}
+            style={{ display: 'grid', gridTemplateColumns: columnsFor(days), columnGap: 2 }}
+          >
             <Text size="10px" c="dimmed" ta="right" pr={4} lh={`${ROW_HEIGHT}px`}>
               {hour === undefined ? '' : formatMinute(hour * 60)}
             </Text>
-            {Array.from({ length: DAYS_PER_WEEK }, (_, dayOfWeek) =>
-              renderCell({ dayOfWeek, index, minute }),
-            )}
+            {days.map((dayOfWeek) => renderCell({ dayOfWeek, index, minute }))}
           </div>
         )
       })}
