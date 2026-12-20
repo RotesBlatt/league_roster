@@ -21,8 +21,13 @@ RUN bun compile apps/api/src/db/migrate.ts --outfile /out/migrate
 # ---- 3. runtime -------------------------------------------------------------
 FROM oven/bun:1.5.0-alpine AS runtime
 WORKDIR /app
+# compiled binaries can't derive paths from import.meta.dir (it points into the
+# embedded FS), so the image ships its own defaults; compose may override them
 ENV NODE_ENV=production \
-    PORT=3001
+    PORT=3001 \
+    LOG_DIR=/app/logs \
+    MIGRATIONS_DIR=/app/apps/api/drizzle \
+    WEB_DIST=/app/apps/web/dist
 
 # compiled API + migrator; self-contained, so no node_modules or src at runtime
 COPY --from=build /out/api /app/bin/api
