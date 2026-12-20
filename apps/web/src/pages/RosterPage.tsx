@@ -27,11 +27,13 @@ import {
   useUpdateRosterEntry,
 } from '../api/hooks.ts'
 import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../components/Tags.tsx'
+import { RosterList } from '../components/team/RosterList.tsx'
 import {
   defaultAccountId,
   accountOptions as optionsFor,
   pickableMembers,
 } from '../lib/team/roster-form.ts'
+import { useIsMobile } from '../lib/ui/mobile.ts'
 
 const roleData = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
@@ -64,6 +66,8 @@ export function RosterPage() {
   const [isActive, setIsActive] = useState(true)
 
   const rows = roster.data ?? []
+  // below the declared `md` breakpoint the table is not rendered, a list replaces it (§5.1)
+  const isMobile = useIsMobile()
   const memberList = members.data ?? []
   const memberOf = (id: string) => memberList.find((member) => member.id === id)
 
@@ -154,6 +158,16 @@ export function RosterPage() {
         <Text c="dimmed">
           Nobody on the roster yet. Members join the team with an invite link; then add them here.
         </Text>
+      ) : isMobile ? (
+        <RosterList
+          rows={rows}
+          isCaptain={isCaptain}
+          onEdit={openEdit}
+          onRemove={setConfirming}
+          onToggleActive={(entry, active) =>
+            update.mutate({ id: entry.id, isActive: active }, { onError })
+          }
+        />
       ) : (
         <Table verticalSpacing="sm">
           <Table.Thead>
