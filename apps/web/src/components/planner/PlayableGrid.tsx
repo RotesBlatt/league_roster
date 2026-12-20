@@ -30,7 +30,16 @@ const BAND_BACKGROUND: Record<Band, string> = {
  * counts a person when they are free for the whole half hour, which is why the outline, not the
  * shade, is what marks a window: dark means "many free", outlined means "this is a session".
  */
-export function PlayableGrid({ week, label }: { week: PlannerWeekDto; label: string }) {
+export function PlayableGrid({
+  week,
+  label,
+  days,
+}: {
+  week: PlannerWeekDto
+  label: string
+  /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
+  days?: number[]
+}) {
   const coverage = coverageFromWeek(week)
   const playable = playableFromWeek(week)
 
@@ -39,6 +48,7 @@ export function PlayableGrid({ week, label }: { week: PlannerWeekDto; label: str
       <WeekGridFrame
         label={label}
         startsOn={week.startsOn}
+        days={days}
         renderCell={({ dayOfWeek, index, minute }) => {
           const count = coverage[dayOfWeek]?.[index] ?? 0
           const band = bandOf(count)

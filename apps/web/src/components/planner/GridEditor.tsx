@@ -23,6 +23,7 @@ export function GridEditor({
   label,
   startsOn,
   description,
+  days,
   grid,
   onBegin,
   onDrag,
@@ -41,6 +42,8 @@ export function GridEditor({
   startsOn?: string
   /** What this grid means, on the left of the toolbar. */
   description: string
+  /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
+  days?: number[]
   grid: Grid
   onBegin: (cell: Cell) => void
   onDrag: (cell: Cell) => void
@@ -98,6 +101,7 @@ export function GridEditor({
         grid={grid}
         label={label}
         startsOn={startsOn}
+        days={days}
         onBegin={onBegin}
         onDrag={onDrag}
         onEnd={onEnd}

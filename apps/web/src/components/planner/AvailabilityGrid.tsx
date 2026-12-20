@@ -20,6 +20,7 @@ export function AvailabilityGrid({
   grid,
   label,
   startsOn,
+  days,
   onBegin,
   onDrag,
   onEnd,
@@ -28,6 +29,8 @@ export function AvailabilityGrid({
   label: string
   /** The week's Monday, so each column can be dated (`Mon 23`). Omitted for a standing schedule. */
   startsOn?: string
+  /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
+  days?: number[]
   onBegin: (cell: Cell) => void
   onDrag: (cell: Cell) => void
   onEnd: () => void
@@ -36,6 +39,7 @@ export function AvailabilityGrid({
     <WeekGridFrame
       label={label}
       startsOn={startsOn}
+      days={days}
       renderCell={({ dayOfWeek, index, minute }) => {
         const free = grid[dayOfWeek]?.[index] ?? false
         const name = cellName(dayOfWeek, minute)

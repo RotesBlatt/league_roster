@@ -129,4 +129,12 @@ describe('GridEditor', () => {
     renderEditor({ label: 'Regular times grid' })
     expect(screen.queryByText('23.11')).toBeNull()
   })
+
+  test('a subset of days renders only those days, the rest of the week is not drawn', () => {
+    renderEditor({ days: [3] })
+
+    expect(screen.getByText('Thu')).toBeTruthy()
+    expect(screen.queryByText('Mon')).toBeNull()
+    expect(screen.queryByText('Sun')).toBeNull()
+  })
 })
