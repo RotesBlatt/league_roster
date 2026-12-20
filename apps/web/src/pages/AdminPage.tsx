@@ -19,17 +19,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
 import { useInvites, useMe, useMembers, useMyTeams } from '../api/hooks.ts'
+import { InviteList } from '../components/team/InviteList.tsx'
+import { MemberList, type MemberPatch } from '../components/team/MemberList.tsx'
 import { TeamSettingsCard } from '../components/team/TeamSettingsCard.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
+import { INVITE_TONES, inviteState } from '../lib/team/invites.ts'
 import { teamRole } from '../lib/team/route.ts'
-
-/** Invite state is a chip: active is the only one that needs attention, the rest are settled. */
-const INVITE_TONES = { active: 'primary', expired: 'muted', revoked: 'danger' } as const
-
-type MemberPatch = {
-  role?: 'captain' | 'member'
-  status?: 'active' | 'disabled'
-}
+import { useIsMobile } from '../lib/ui/mobile.ts'
 
 export function AdminPage() {
   const { slug = '' } = useParams()
@@ -43,6 +39,7 @@ export function AdminPage() {
   const members = useMembers(slug, isCaptain)
   const team = teams.data?.find((row) => row.slug === slug)
   const queryClient = useQueryClient()
+  const isMobile = useIsMobile()
 
   const form = useForm({
     initialValues: { note: '', maxUses: 1, expiresInDays: 7 },
@@ -148,48 +145,156 @@ export function AdminPage() {
             </Group>
           </form>
 
-          <Table.ScrollContainer minWidth={620}>
-            <Table>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Link</Table.Th>
-                  <Table.Th>Note</Table.Th>
-                  <Table.Th w={90}>Uses</Table.Th>
-                  <Table.Th w={160}>Expires</Table.Th>
-                  <Table.Th w={110}>State</Table.Th>
-                  <Table.Th w={140} />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {(invites.data ?? []).map((invite) => {
-                  const expired = invite.expiresAt !== null && invite.expiresAt < Date.now()
-                  const state = invite.revokedAt ? 'revoked' : expired ? 'expired' : 'active'
-                  return (
-                    <Table.Tr key={invite.id}>
-                      <Table.Td>
-                        <Text size="sm" ff="monospace">
-                          {invite.path}
+          {isMobile ? (
+            <InviteList invites={invites.data ?? []} onRevoke={(id) => revoke.mutate(id)} />
+          ) : (
+            <Table.ScrollContainer minWidth={620}>
+              <Table>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Link</Table.Th>
+                    <Table.Th>Note</Table.Th>
+                    <Table.Th w={90}>Uses</Table.Th>
+                    <Table.Th w={160}>Expires</Table.Th>
+                    <Table.Th w={110}>State</Table.Th>
+                    <Table.Th w={140} />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {(invites.data ?? []).map((invite) => {
+                    const state = inviteState(invite)
+                    return (
+                      <Table.Tr key={invite.id}>
+                        <Table.Td>
+                          <Text size="sm" ff="monospace">
+                            {invite.path}
+                          </Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="sm" c="dimmed">
+                            {invite.note ?? '—'}
+                          </Text>
+                        </Table.Td>
+                        <Table.Td>
+                          {invite.uses}/{invite.maxUses}
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="sm" c="dimmed">
+                            {invite.expiresAt
+                              ? new Date(invite.expiresAt).toLocaleDateString()
+                              : 'never'}
+                          </Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Tag tone={INVITE_TONES[state]} shape="chip">
+                            {state}
+                          </Tag>
+                        </Table.Td>
+                        <Table.Td align="right">
+                          <Menu position="bottom-end" width={180} withinPortal>
+                            <Menu.Target>
+                              <ActionIcon
+                                variant="subtle"
+                                size="lg"
+                                aria-label={`Actions for ${invite.path}`}
+                              >
+                                <IconDotsVertical size={16} />
+                              </ActionIcon>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                              <CopyButton value={`${window.location.origin}${invite.path}`}>
+                                {({ copied, copy }) => (
+                                  <Menu.Item
+                                    leftSection={
+                                      copied ? <IconCheck size={14} /> : <IconCopy size={14} />
+                                    }
+                                    onClick={copy}
+                                  >
+                                    {copied ? 'Copied' : 'Copy link'}
+                                  </Menu.Item>
+                                )}
+                              </CopyButton>
+                              {state === 'active' && (
+                                <Menu.Item color="red" onClick={() => revoke.mutate(invite.id)}>
+                                  Revoke
+                                </Menu.Item>
+                              )}
+                            </Menu.Dropdown>
+                          </Menu>
+                        </Table.Td>
+                      </Table.Tr>
+                    )
+                  })}
+                  {(invites.data ?? []).length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={6}>
+                        <Text c="dimmed" ta="center" py="md">
+                          No invites yet.
                         </Text>
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          )}
+        </Stack>
+      </Card>
+
+      <Card>
+        <Stack>
+          <Title order={4}>Members</Title>
+          {isMobile ? (
+            <MemberList
+              members={members.data ?? []}
+              meId={me.data?.id}
+              onUpdate={(id, patch) => updateMember.mutate({ id, ...patch })}
+            />
+          ) : (
+            <Table.ScrollContainer minWidth={640}>
+              <Table>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Name</Table.Th>
+                    <Table.Th>Role</Table.Th>
+                    <Table.Th>Status</Table.Th>
+                    <Table.Th>Joined</Table.Th>
+                    <Table.Th w={230} />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {(members.data ?? []).map((member) => (
+                    <Table.Tr key={member.id}>
+                      <Table.Td>
+                        <Text size="sm" fw={member.role === 'captain' ? 700 : 400}>
+                          {member.name}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {member.email}
+                        </Text>
+                      </Table.Td>
+                      <Table.Td>
+                        {member.role === 'captain' ? (
+                          <Tag tone="gold" shape="marker">
+                            {member.role}
+                          </Tag>
+                        ) : (
+                          <Tag>{member.role}</Tag>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        {member.status === 'disabled' ? (
+                          <Tag tone="danger" shape="chip">
+                            {member.status}
+                          </Tag>
+                        ) : (
+                          <Tag>{member.status}</Tag>
+                        )}
                       </Table.Td>
                       <Table.Td>
                         <Text size="sm" c="dimmed">
-                          {invite.note ?? '—'}
+                          {new Date(member.createdAt).toLocaleDateString()}
                         </Text>
-                      </Table.Td>
-                      <Table.Td>
-                        {invite.uses}/{invite.maxUses}
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="sm" c="dimmed">
-                          {invite.expiresAt
-                            ? new Date(invite.expiresAt).toLocaleDateString()
-                            : 'never'}
-                        </Text>
-                      </Table.Td>
-                      <Table.Td>
-                        <Tag tone={INVITE_TONES[state]} shape="chip">
-                          {state}
-                        </Tag>
                       </Table.Td>
                       <Table.Td align="right">
                         <Menu position="bottom-end" width={180} withinPortal>
@@ -197,147 +302,50 @@ export function AdminPage() {
                             <ActionIcon
                               variant="subtle"
                               size="lg"
-                              aria-label={`Actions for ${invite.path}`}
+                              aria-label={`Actions for ${member.name}`}
                             >
                               <IconDotsVertical size={16} />
                             </ActionIcon>
                           </Menu.Target>
                           <Menu.Dropdown>
-                            <CopyButton value={`${window.location.origin}${invite.path}`}>
-                              {({ copied, copy }) => (
-                                <Menu.Item
-                                  leftSection={
-                                    copied ? <IconCheck size={14} /> : <IconCopy size={14} />
-                                  }
-                                  onClick={copy}
-                                >
-                                  {copied ? 'Copied' : 'Copy link'}
-                                </Menu.Item>
-                              )}
-                            </CopyButton>
-                            {state === 'active' && (
-                              <Menu.Item color="red" onClick={() => revoke.mutate(invite.id)}>
-                                Revoke
+                            {member.status === 'disabled' && (
+                              <Menu.Item
+                                onClick={() =>
+                                  updateMember.mutate({ id: member.id, status: 'active' })
+                                }
+                              >
+                                Re-enable
+                              </Menu.Item>
+                            )}
+                            <Menu.Item
+                              onClick={() =>
+                                updateMember.mutate({
+                                  id: member.id,
+                                  role: member.role === 'captain' ? 'member' : 'captain',
+                                })
+                              }
+                            >
+                              {member.role === 'captain' ? 'Demote' : 'Make captain'}
+                            </Menu.Item>
+                            {member.status === 'active' && member.id !== me.data?.id && (
+                              <Menu.Item
+                                color="red"
+                                onClick={() =>
+                                  updateMember.mutate({ id: member.id, status: 'disabled' })
+                                }
+                              >
+                                Disable
                               </Menu.Item>
                             )}
                           </Menu.Dropdown>
                         </Menu>
                       </Table.Td>
                     </Table.Tr>
-                  )
-                })}
-                {(invites.data ?? []).length === 0 && (
-                  <Table.Tr>
-                    <Table.Td colSpan={6}>
-                      <Text c="dimmed" ta="center" py="md">
-                        No invites yet.
-                      </Text>
-                    </Table.Td>
-                  </Table.Tr>
-                )}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        </Stack>
-      </Card>
-
-      <Card>
-        <Stack>
-          <Title order={4}>Members</Title>
-          <Table.ScrollContainer minWidth={640}>
-            <Table>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Name</Table.Th>
-                  <Table.Th>Role</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th>Joined</Table.Th>
-                  <Table.Th w={230} />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {(members.data ?? []).map((member) => (
-                  <Table.Tr key={member.id}>
-                    <Table.Td>
-                      <Text size="sm" fw={member.role === 'captain' ? 700 : 400}>
-                        {member.name}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {member.email}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      {member.role === 'captain' ? (
-                        <Tag tone="gold" shape="marker">
-                          {member.role}
-                        </Tag>
-                      ) : (
-                        <Tag>{member.role}</Tag>
-                      )}
-                    </Table.Td>
-                    <Table.Td>
-                      {member.status === 'disabled' ? (
-                        <Tag tone="danger" shape="chip">
-                          {member.status}
-                        </Tag>
-                      ) : (
-                        <Tag>{member.status}</Tag>
-                      )}
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm" c="dimmed">
-                        {new Date(member.createdAt).toLocaleDateString()}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td align="right">
-                      <Menu position="bottom-end" width={180} withinPortal>
-                        <Menu.Target>
-                          <ActionIcon
-                            variant="subtle"
-                            size="lg"
-                            aria-label={`Actions for ${member.name}`}
-                          >
-                            <IconDotsVertical size={16} />
-                          </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          {member.status === 'disabled' && (
-                            <Menu.Item
-                              onClick={() =>
-                                updateMember.mutate({ id: member.id, status: 'active' })
-                              }
-                            >
-                              Re-enable
-                            </Menu.Item>
-                          )}
-                          <Menu.Item
-                            onClick={() =>
-                              updateMember.mutate({
-                                id: member.id,
-                                role: member.role === 'captain' ? 'member' : 'captain',
-                              })
-                            }
-                          >
-                            {member.role === 'captain' ? 'Demote' : 'Make captain'}
-                          </Menu.Item>
-                          {member.status === 'active' && member.id !== me.data?.id && (
-                            <Menu.Item
-                              color="red"
-                              onClick={() =>
-                                updateMember.mutate({ id: member.id, status: 'disabled' })
-                              }
-                            >
-                              Disable
-                            </Menu.Item>
-                          )}
-                        </Menu.Dropdown>
-                      </Menu>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          )}
         </Stack>
       </Card>
     </Stack>

@@ -1,6 +1,6 @@
 # Idea — a UI rework (LoL palette, real icons, fewer pills, one centred column)
 
-**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph), slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column) slice 5b (Stats secondary actions — refresh and tournament codes — behind one overflow menu) slice 5c (Matches: one filled create action in the header, quiet row actions) slice 5d (Admin row actions behind overflow menus) slice 5e (Planner on the wide 88rem column with one controls row) and slice 5f (auth/welcome/new-team on the narrow column with one primary action); slice 6a (mobile nav: breakpoints declared in `theme.ts`, burger → `Drawer` below `md`, nav destinations extracted to `lib/ui/nav.ts` so header and drawer render one list) landed; slice 6 open (roster/admin list shapes, planner day view, tooltips → popovers).
+**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph), slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column) slice 5b (Stats secondary actions — refresh and tournament codes — behind one overflow menu) slice 5c (Matches: one filled create action in the header, quiet row actions) slice 5d (Admin row actions behind overflow menus) slice 5e (Planner on the wide 88rem column with one controls row) and slice 5f (auth/welcome/new-team on the narrow column with one primary action); slice 6a (mobile nav: breakpoints declared in `theme.ts`, burger → `Drawer` below `md`, nav destinations extracted to `lib/ui/nav.ts` so header and drawer render one list), slice 6b (roster list shape: `RosterList` below `md` — primary line + row Menu, the table is not rendered) and slice 6c (admin list shapes: `InviteList` + `MemberList` below `md`, invite state + tones extracted to `lib/team/invites.ts` so the table and the list cannot drift) landed; slice 6 open (planner day view, tooltips → popovers).
 **Depends on:** nothing technical. It is a **foundation row**, not a dependency: it changes no
 behaviour and no endpoint, but anything built afterwards (`team-home.md`'s cards, the matchday page)
 should be built on the tokens this lands, otherwise it gets restyled twice.
@@ -347,7 +347,9 @@ per page without hurting anything.
 - **Nav destinations are data**: `lib/ui/nav.ts` (`navItems(base, isAdmin)`) feeds both the header
   tabs and the drawer, so they cannot drift; unit-tested.
 - **Roster/admin below `md`**: the table is not rendered — a list replaces it (primary line +
-  row Menu; secondary facts live in the Menu).
+  row Menu; secondary facts live in the Menu). The invite's derived state (`inviteState` +
+  `INVITE_TONES`) lives in `lib/team/invites.ts`, read by both the table and the list, so the two
+  shapes cannot disagree about a state.
 - **Planner below `md`**: day view is the default, day tabs + prev/next, tap toggles a cell;
   geometry stays pure (`visibleDays` + `columnsFor(days)`).
 - **Tooltips below `md`** become tappable popovers — no hover-only information.
