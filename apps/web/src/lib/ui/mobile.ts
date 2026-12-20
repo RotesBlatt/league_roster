@@ -9,5 +9,9 @@ import { theme } from '../../theme.ts'
 export const MOBILE_MEDIA_QUERY = `(max-width: ${theme.breakpoints?.md ?? '62em'})`
 
 export function useIsMobile(): boolean {
-  return useMediaQuery(MOBILE_MEDIA_QUERY)
+  // `getInitialValueInEffect: false` reads `matchMedia` synchronously on the first render instead of
+  // waiting for Mantine's effect. Without it the very first paint is always the desktop branch, so a
+  // phone flashes dense-then-tall (and the planner paints the wrong grid for one frame) before the
+  // effect corrects it. There is no SSR here, so reading `window` during render is safe.
+  return useMediaQuery(MOBILE_MEDIA_QUERY, undefined, { getInitialValueInEffect: false })
 }
