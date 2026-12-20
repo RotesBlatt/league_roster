@@ -1,13 +1,8 @@
 import type { MemberDto } from '@lol/api/schema-types'
 import { ActionIcon, Box, Group, Menu, Paper, Stack, Text } from '@mantine/core'
 import { IconDotsVertical } from '@tabler/icons-react'
+import type { MemberPatch } from '../../lib/team/members.ts'
 import { Tag } from '../ui/Tag.tsx'
-
-/** The subset of a member the admin page can change — mirrors `PATCH /api/members/:id`. */
-export type MemberPatch = {
-  role?: 'captain' | 'member'
-  status?: 'active' | 'disabled'
-}
 
 /**
  * The members below the `md` breakpoint (ui-rework.md §5.1/§9.1): the table gets a mobile shape,
