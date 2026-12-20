@@ -39,16 +39,37 @@
   border-bottom-color: var(--mantine-primary-color-filled);
 }
 
-/* Before the mobile drawer (slice 6) lands, labels collapse to icons so the header still fits.
-   48em is the declared `sm` breakpoint in theme.ts. */
-@media (max-width: 48em) {
-  .tabLabel {
-    display: none;
-  }
+/* The mobile drawer (§5.1): vertical tabs with a left marker — the same "place, not action"
+   language as the header underline. 44px rows keep the tap-target floor. */
 
-  .tab {
-    justify-content: center;
-    min-width: 44px;
-    padding: 0 10px;
-  }
+.drawerNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawerTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-left: 2px solid transparent;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.drawerTab:hover {
+  color: var(--mantine-color-text);
+}
+
+.drawerTabActive {
+  color: var(--mantine-color-text);
+  border-left-color: var(--mantine-primary-color-filled);
 }

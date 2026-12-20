@@ -33,6 +33,16 @@ function ramp(name: string): readonly string[] {
  * meets the contrast floor. [PERSON_NAME]'s own palette is not contrast-checked — ours is.
  */
 describe('theme tokens', () => {
+  test('breakpoints are declared once, in em, for the shell to read (ui-rework.md §5.1)', () => {
+    expect(theme.breakpoints).toEqual({
+      xs: '36em',
+      sm: '48em',
+      md: '62em',
+      lg: '75em',
+      xl: '88em',
+    })
+  })
+
   test('brand leads and the dark fill is step 6', () => {
     expect(theme.primaryColor).toBe('brand')
     expect(theme.primaryShade).toBe(6)

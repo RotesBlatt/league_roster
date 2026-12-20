@@ -68,6 +68,8 @@ const dark: MantineColorsTuple = [
 
 export const theme = createTheme({
   primaryColor: 'brand',
+  // declared once (ui-rework.md §5.1): the shell and container read these; no page invents a px
+  breakpoints: { xs: '36em', sm: '48em', md: '62em', lg: '75em', xl: '88em' },
   // in dark Mantine fills from `primaryShade`; step 6 is the violet tuned to carry white text
   primaryShade: 6,
   defaultRadius: 'md',
