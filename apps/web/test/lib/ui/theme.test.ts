@@ -59,8 +59,8 @@ describe('theme tokens', () => {
 
   test('surfaces are the violet-black pair, not flat grey', () => {
     const dark = ramp('dark')
-    expect(dark[7]).toBe('#0b0a12') // body
-    expect(dark[6]).toBe('#151222') // raised cards/header
+    expect(dark[7]).toBe('#07080f') // body — surface-0 (§11.2)
+    expect(dark[6]).toBe('#0c111d') // raised cards/panels — surface-2 (§11.2)
     expect(dark[6]).not.toBe(dark[7])
   })
 

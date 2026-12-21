@@ -1,5 +1,10 @@
 import '@mantine/core/styles.css'
 import '@mantine/notifications/styles.css'
+// §11.7.1: self-hosted fonts, no runtime Google Fonts request
+import '@fontsource-variable/space-grotesk'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
+import './styles/tokens.css'
 import { MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { QueryClientProvider } from '@tanstack/react-query'

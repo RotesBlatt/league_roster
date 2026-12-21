@@ -1,0 +1,30 @@
+/**
+ * Hextech Console custom properties (ui-rework.md §11.2). Mirrors `src/lib/ui/palette.ts` —
+ * `test/lib/ui/palette.test.ts` fails if the two drift. CSS Modules read these; Mantine reads
+ * `theme.ts`, which anchors on the same constants.
+ */
+
+:root {
+  --surface-0: #07080f;
+  --surface-1: #0b0f1a;
+  --surface-2: #0c111d;
+  --surface-3: #0f1524;
+  --border-subtle: rgba(120, 140, 200, 0.1);
+  --border: rgba(120, 140, 200, 0.14);
+  --border-strong: rgba(120, 140, 200, 0.22);
+  --text: #f4f7fd;
+  --text-soft: #c4d0e4;
+  --text-muted: #8fa1bd;
+  --text-faint: #6f7d94;
+  --violet: #7c3aed;
+  --violet-bright: #c167f2;
+  --magenta: #e85bd0;
+  --pink: #e07fe8;
+  --cyan: #4ee0d4;
+  --gold: #d3b477;
+  --success: #69db9a;
+  --danger: #ff9b9b;
+  --danger-soft: #ffb3b3;
+  --side-blue: #8fb8ff;
+  --side-red: #ff9b9b;
+}
