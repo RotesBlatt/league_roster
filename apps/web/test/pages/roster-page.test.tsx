@@ -195,16 +195,58 @@ describe('RosterPage', () => {
     const inspector = await screen.findByRole('region', { name: 'Selected player' })
     const table = await screen.findByRole('table')
 
-    // the first row starts selected: Jules, his note, and his unranked queues said plainly
+    // the first row starts selected: Jules, his note, and one plain fallback for both empty queues
     expect(within(inspector).getByText('Jules')).toBeDefined()
     expect(within(inspector).getByText('shotcaller')).toBeDefined()
-    expect(within(inspector).getAllByText('Unranked')).toHaveLength(2)
+    expect(within(inspector).getAllByText('Unranked')).toHaveLength(1)
 
     fireEvent.click(within(table).getByText('No Profile'))
     expect(within(inspector).getByText('No Profile')).toBeDefined()
     // the meta line reads as one string: role · account
     expect(within(inspector).getByText('Unassigned · no account')).toBeDefined()
     expect(within(inspector).getByText('no account on this team')).toBeDefined()
+    // no account: the ranks fallback is "—", alongside the note's own "—"
+    expect(within(inspector).getAllByText('—')).toHaveLength(2)
+  })
+
+  test('the inspector rank lines pair the queue label with the tier only, never twice', async () => {
+    const ranked: RosterEntryDto = {
+      ...rows[0]!,
+      account: {
+        ...rows[0]!.account!,
+        ranks: {
+          solo: { tier: 'PLATINUM', division: 'III' },
+          flex: { tier: 'DIAMOND', division: 'IV' },
+        },
+      },
+    }
+    apiState.rosterList = { data: [ranked], error: null, status: 200 }
+    renderPage()
+
+    const inspector = await screen.findByRole('region', { name: 'Selected player' })
+    // two columns, one per queue: the column says the queue, the mono value says the tier
+    expect(within(inspector).getByText('Solo')).toBeDefined()
+    expect(within(inspector).getByText('Flex')).toBeDefined()
+    expect(within(inspector).getByText('Platinum III')).toBeDefined()
+    expect(within(inspector).getByText('Diamond IV')).toBeDefined()
+    expect(within(inspector).queryByText('Solo Platinum III')).toBeNull()
+    expect(within(inspector).queryByText('Flex Diamond IV')).toBeNull()
+  })
+
+  test('one ranked queue leaves the other column saying it has no rank', async () => {
+    const halfRanked: RosterEntryDto = {
+      ...rows[0]!,
+      account: {
+        ...rows[0]!.account!,
+        ranks: { solo: { tier: 'PLATINUM', division: 'III' }, flex: null },
+      },
+    }
+    apiState.rosterList = { data: [halfRanked], error: null, status: 200 }
+    renderPage()
+
+    const inspector = await screen.findByRole('region', { name: 'Selected player' })
+    expect(within(inspector).getByText('Platinum III')).toBeDefined()
+    expect(within(inspector).getByText('no rank in this queue')).toBeDefined()
   })
 
   test('a plain member sees the roster but no write controls', async () => {
