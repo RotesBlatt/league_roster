@@ -27,4 +27,6 @@
   --danger-soft: #ffb3b3;
   --side-blue: #8fb8ff;
   --side-red: #ff9b9b;
+  /* mirrors theme.ts fontFamilyMonospace so CSS modules and Mantine agree on mono */
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

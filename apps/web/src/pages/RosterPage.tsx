@@ -31,12 +31,15 @@ import {
 import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../components/Tags.tsx'
 import { RosterList } from '../components/team/RosterList.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
+import { Inspector, InspectorBlock, InspectorLabel } from '../components/ui/Inspector.tsx'
+import { rankQueueLabel } from '../lib/profile/rank.ts'
 import {
   defaultAccountId,
   accountOptions as optionsFor,
   pickableMembers,
 } from '../lib/team/roster-form.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
+import styles from './RosterPage.module.css'
 
 const roleData = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
@@ -72,6 +75,14 @@ export function RosterPage() {
 
   const rows = roster.data ?? []
   const selected = rows.find((entry) => entry.id === selectedId) ?? rows[0] ?? null
+
+  /** The inspector's mono rank lines: no account is "—", an account without ranks is "Unranked". */
+  const rankText = (queue: 'solo' | 'flex') => {
+    if (!selected?.account) return '—'
+    const rank = selected.account.ranks?.[queue]
+    if (!rank) return 'Unranked'
+    return rankQueueLabel(queue === 'solo' ? 'RANKED_SOLO_5x5' : 'RANKED_FLEX_SR', rank)
+  }
 
   /** Row click selects; clicks on a control inside the row (switch, menu) do not. */
   const selectRow = (event: MouseEvent<HTMLTableRowElement>) => {
@@ -182,111 +193,165 @@ export function RosterPage() {
           }
         />
       ) : (
-        <DataTable>
-          <Table verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Player</Table.Th>
-                <Table.Th>Role</Table.Th>
-                <Table.Th>Account</Table.Th>
-                <Table.Th>Note</Table.Th>
-                <Table.Th>Active</Table.Th>
-                {isCaptain && <Table.Th w={88} />}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((entry) => (
-                <Table.Tr
-                  key={entry.id}
-                  data-row-id={entry.id}
-                  data-selected={entry.id === selected?.id ? 'true' : undefined}
-                  onClick={selectRow}
-                >
-                  <Table.Td>
-                    <Text fw={500}>{entry.displayName}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {entry.role ? (
-                      <RoleTag role={entry.role} />
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        unassigned
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    {entry.account ? (
-                      <Group gap="xs">
-                        <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
-                        {entry.account.isMain ? <MainTag /> : null}
-                        <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
-                        <UnreadableTag unreadable={entry.account.unreadable} />
-                        {/* "if possible": the snapshot of *this* team's account, queue included */}
-                        <RankTags ranks={entry.account.ranks} />
-                      </Group>
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        no account
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
-                      {entry.note ?? '—'}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {isCaptain ? (
-                      <Switch
-                        checked={entry.isActive}
-                        onChange={(event) =>
-                          update.mutate(
-                            { id: entry.id, isActive: event.currentTarget.checked },
-                            { onError },
-                          )
-                        }
-                        aria-label={`${entry.displayName} active`}
-                      />
-                    ) : (
-                      <Text size="sm" c="dimmed">
-                        {entry.isActive ? 'yes' : 'no'}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  {isCaptain && (
-                    <Table.Td align="right">
-                      <Menu position="bottom-end" withinPortal>
-                        <Menu.Target>
-                          <ActionIcon
-                            variant="subtle"
-                            aria-label={`Row actions for ${entry.displayName}`}
-                          >
-                            <IconDots size={16} />
-                          </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          <Menu.Item
-                            leftSection={<IconPencil size={14} />}
-                            onClick={() => openEdit(entry)}
-                          >
-                            Edit
-                          </Menu.Item>
-                          <Menu.Item
-                            color="red"
-                            leftSection={<IconTrash size={14} />}
-                            onClick={() => setConfirming(entry)}
-                          >
-                            Remove
-                          </Menu.Item>
-                        </Menu.Dropdown>
-                      </Menu>
-                    </Table.Td>
-                  )}
+        <div className={styles.grid}>
+          <DataTable>
+            <Table verticalSpacing="sm">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Player</Table.Th>
+                  <Table.Th>Role</Table.Th>
+                  <Table.Th>Account</Table.Th>
+                  <Table.Th>Note</Table.Th>
+                  <Table.Th>Active</Table.Th>
+                  {isCaptain && <Table.Th w={88} />}
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </DataTable>
+              </Table.Thead>
+              <Table.Tbody>
+                {rows.map((entry) => (
+                  <Table.Tr
+                    key={entry.id}
+                    data-row-id={entry.id}
+                    data-selected={entry.id === selected?.id ? 'true' : undefined}
+                    onClick={selectRow}
+                  >
+                    <Table.Td>
+                      <Text fw={500}>{entry.displayName}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      {entry.role ? (
+                        <RoleTag role={entry.role} />
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          unassigned
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      {entry.account ? (
+                        <Group gap="xs">
+                          <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
+                          {entry.account.isMain ? <MainTag /> : null}
+                          <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
+                          <UnreadableTag unreadable={entry.account.unreadable} />
+                          {/* "if possible": the snapshot of *this* team's account, queue included */}
+                          <RankTags ranks={entry.account.ranks} />
+                        </Group>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          no account
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
+                        {entry.note ?? '—'}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      {isCaptain ? (
+                        <Switch
+                          checked={entry.isActive}
+                          onChange={(event) =>
+                            update.mutate(
+                              { id: entry.id, isActive: event.currentTarget.checked },
+                              { onError },
+                            )
+                          }
+                          aria-label={`${entry.displayName} active`}
+                        />
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          {entry.isActive ? 'yes' : 'no'}
+                        </Text>
+                      )}
+                    </Table.Td>
+                    {isCaptain && (
+                      <Table.Td align="right">
+                        <Menu position="bottom-end" withinPortal>
+                          <Menu.Target>
+                            <ActionIcon
+                              variant="subtle"
+                              aria-label={`Row actions for ${entry.displayName}`}
+                            >
+                              <IconDots size={16} />
+                            </ActionIcon>
+                          </Menu.Target>
+                          <Menu.Dropdown>
+                            <Menu.Item
+                              leftSection={<IconPencil size={14} />}
+                              onClick={() => openEdit(entry)}
+                            >
+                              Edit
+                            </Menu.Item>
+                            <Menu.Item
+                              color="red"
+                              leftSection={<IconTrash size={14} />}
+                              onClick={() => setConfirming(entry)}
+                            >
+                              Remove
+                            </Menu.Item>
+                          </Menu.Dropdown>
+                        </Menu>
+                      </Table.Td>
+                    )}
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </DataTable>
+
+          {selected && (
+            <Inspector role="region" aria-label="Selected player">
+              <InspectorLabel>Selected player</InspectorLabel>
+              <div className={styles.inspectHead}>
+                <span className={styles.avatar} aria-hidden="true">
+                  {selected.displayName.charAt(0)}
+                </span>
+                <div>
+                  <div className={styles.inspectName}>{selected.displayName}</div>
+                  <div className={styles.inspectMeta}>
+                    {selected.role ? ROLE_LABELS[selected.role] : 'Unassigned'} ·{' '}
+                    {selected.account
+                      ? `${selected.account.gameName}#${selected.account.tagLine}`
+                      : 'no account'}
+                  </div>
+                </div>
+              </div>
+
+              <InspectorBlock>
+                <InspectorLabel>Ranks</InspectorLabel>
+                <div className={styles.line}>
+                  <span>Solo Q</span>
+                  <span className={styles.mono}>{rankText('solo')}</span>
+                </div>
+                <div className={styles.line}>
+                  <span>Flex</span>
+                  <span className={styles.mono}>{rankText('flex')}</span>
+                </div>
+              </InspectorBlock>
+
+              <InspectorBlock>
+                <InspectorLabel>Team note</InspectorLabel>
+                <p className={styles.note}>{selected.note ?? '—'}</p>
+              </InspectorBlock>
+
+              <InspectorBlock>
+                <InspectorLabel>Marks</InspectorLabel>
+                {selected.account ? (
+                  <Group gap={4} wrap="wrap">
+                    {selected.account.isMain ? <MainTag /> : null}
+                    <UnverifiedTag verifiedAt={selected.account.verifiedAt} />
+                    <UnreadableTag unreadable={selected.account.unreadable} />
+                  </Group>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    no account on this team
+                  </Text>
+                )}
+              </InspectorBlock>
+            </Inspector>
+          )}
+        </div>
       )}
 
       <Modal opened={adding} onClose={() => setAdding(false)} title="Add a team member">

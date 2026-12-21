@@ -1,0 +1,58 @@
+/* The roster grid (ui-rework.md §11.3): table beside the inspector at desktop widths; below `md`
+   the page renders the list alone, so this grid never sees a narrow viewport. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.inspectHead {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* the ring marks the selected person's avatar — the one place §11.3 allows it */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 2px var(--violet);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.inspectName {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.inspectMeta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}

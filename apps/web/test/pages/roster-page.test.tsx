@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { Me, RosterEntryDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
@@ -94,13 +94,15 @@ describe('RosterPage', () => {
   test('renders what the player owns and what the captain owns, in one row', async () => {
     renderPage()
 
-    expect(await screen.findByText('Jules')).toBeDefined()
+    // the inspector repeats the selected row's facts, so table facts are scoped to the table
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Jules')).toBeDefined()
     // the main account, with its honest state: typed in, never checked against Riot
-    expect(screen.getByText('Hide on bush#EUW')).toBeDefined()
-    expect(screen.getByText('unverified')).toBeDefined()
+    expect(within(table).getByText('Hide on bush#EUW')).toBeDefined()
+    expect(within(table).getByText('unverified')).toBeDefined()
     // the captain's note, and a member with no stated position
-    expect(screen.getByText('shotcaller')).toBeDefined()
-    expect(screen.getByText('unassigned')).toBeDefined()
+    expect(within(table).getByText('shotcaller')).toBeDefined()
+    expect(within(table).getByText('unassigned')).toBeDefined()
   })
 
   test('a captain gets the member picker, not a free-text form', async () => {
@@ -147,29 +149,28 @@ describe('RosterPage', () => {
   test('the table breathes in the page column instead of forcing a horizontal scroll', async () => {
     const { container } = renderPage()
 
-    expect(await screen.findByText('Jules')).toBeDefined()
-    expect(screen.getByRole('table')).toBeDefined()
+    expect(await screen.findByRole('table')).toBeDefined()
     // the old minWidth={820} ScrollContainer made the table scroll sideways before the page did
     expect(container.querySelector('[style*="--table-min-width"]')).toBeNull()
   })
 
   test('a row click selects the row, and the first row starts selected', async () => {
     const { container } = renderPage()
-    await screen.findByText('Jules')
+    const table = await screen.findByRole('table')
     const selectedRows = () => container.querySelectorAll("tr[data-selected='true']")
 
     expect(selectedRows()).toHaveLength(1)
     expect(selectedRows()[0]?.textContent).toContain('Jules')
 
-    fireEvent.click(screen.getByText('No Profile'))
+    fireEvent.click(within(table).getByText('No Profile'))
     expect(selectedRows()).toHaveLength(1)
     expect(selectedRows()[0]?.textContent).toContain('No Profile')
   })
 
   test('toggling the active switch does not change the selection', async () => {
     const { container } = renderPage()
-    await screen.findByText('Jules')
-    fireEvent.click(screen.getByText('No Profile'))
+    const table = await screen.findByRole('table')
+    fireEvent.click(within(table).getByText('No Profile'))
 
     fireEvent.click(screen.getByLabelText('Jules active'))
 
@@ -189,11 +190,28 @@ describe('RosterPage', () => {
     expect(items.map((item) => item.textContent)).toEqual(['Edit', 'Remove'])
   })
 
+  test('the inspector shows the selected player and follows the row click', async () => {
+    renderPage()
+    const inspector = await screen.findByRole('region', { name: 'Selected player' })
+    const table = await screen.findByRole('table')
+
+    // the first row starts selected: Jules, his note, and his unranked queues said plainly
+    expect(within(inspector).getByText('Jules')).toBeDefined()
+    expect(within(inspector).getByText('shotcaller')).toBeDefined()
+    expect(within(inspector).getAllByText('Unranked')).toHaveLength(2)
+
+    fireEvent.click(within(table).getByText('No Profile'))
+    expect(within(inspector).getByText('No Profile')).toBeDefined()
+    // the meta line reads as one string: role · account
+    expect(within(inspector).getByText('Unassigned · no account')).toBeDefined()
+    expect(within(inspector).getByText('no account on this team')).toBeDefined()
+  })
+
   test('a plain member sees the roster but no write controls', async () => {
     apiState.me = { data: me('member'), error: null, status: 200 }
     renderPage()
 
-    expect(await screen.findByText('Jules')).toBeDefined()
+    expect(await screen.findByRole('table')).toBeDefined()
     expect(screen.queryByRole('button', { name: /Add from team/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Row actions/ })).toBeNull()
   })
@@ -225,8 +243,9 @@ describe('ranks on the roster', () => {
     apiState.rosterList = { data: [ranked], error: null, status: 200 }
     renderPage()
 
-    expect(await screen.findByText('Solo Gold II')).toBeTruthy()
-    expect(screen.getByText('Flex Silver IV')).toBeTruthy()
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Solo Gold II')).toBeTruthy()
+    expect(within(table).getByText('Flex Silver IV')).toBeTruthy()
   })
 
   test('an account without ranks shows none — the badge row stays empty', async () => {
@@ -234,6 +253,8 @@ describe('ranks on the roster', () => {
 
     // rows[0] is unverified and unranked: the label is there, no rank badge is invented
     expect(await screen.findByText('Hide on bush#EUW')).toBeTruthy()
-    expect(screen.queryByText(/Solo |Flex /)).toBeNull()
+    // scoped to the table: the inspector's "Solo Q"/"Flex" row labels are static furniture
+    const table = await screen.findByRole('table')
+    expect(within(table).queryByText(/Solo |Flex /)).toBeNull()
   })
 })

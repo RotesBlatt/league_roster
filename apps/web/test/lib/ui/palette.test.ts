@@ -113,7 +113,10 @@ describe('tokens.css mirrors palette.ts', () => {
   })
 
   test('no extra custom properties drift in unannounced', () => {
-    expect(declared.size).toBe(KEY_TO_CSS.length)
+    // font tokens mirror theme.ts, not PALETTE — announced here so the guard stays honest
+    const FONT_TOKENS = ['font-mono']
+    for (const name of FONT_TOKENS) expect(declared.has(name)).toBe(true)
+    expect(declared.size - FONT_TOKENS.length).toBe(KEY_TO_CSS.length)
   })
 })
 

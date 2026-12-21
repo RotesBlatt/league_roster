@@ -117,6 +117,13 @@ describe('RosterPage on mobile', () => {
     expect(screen.getAllByText('inactive').length).toBeGreaterThan(0)
   })
 
+  test('the inspector is desktop-only — the list replaces the whole grid', async () => {
+    renderPage()
+
+    expect(await screen.findByText('Jules')).toBeDefined()
+    expect(screen.queryByRole('region', { name: 'Selected player' })).toBeNull()
+  })
+
   test('the row menu carries the secondary facts and the captain actions', async () => {
     renderPage()
 
