@@ -115,13 +115,28 @@ describe('AppLayout navigation', () => {
     renderAt('/t/bravo/roster')
 
     const columns = [...document.querySelectorAll<HTMLElement>('*')].filter(
-      (el) => el.style.maxWidth === '72rem',
+      (el) => el.style.maxWidth === '1240px',
     )
     // one for the header, one for the page body
     expect(columns.length).toBeGreaterThanOrEqual(2)
     expect(columns.some((el) => el.textContent?.includes('roster body'))).toBe(true)
     expect(columns.some((el) => el.querySelector('nav, a') !== null)).toBe(true)
   })
+  test('the command bar carries the crest and the team wordmark, linked to the team home', async () => {
+    // the mock's team list is empty by default; the wordmark names the team from it
+    apiState.teamList = {
+      data: [{ id: 'id-bravo', slug: 'bravo', name: 'Bravo', shortName: null, role: 'member' }],
+      error: null,
+      status: 200,
+    }
+    renderAt('/t/bravo/roster')
+
+    // the crest monogram is decorative (aria-hidden), so the wordmark text is the accessible name
+    const wordmark = await screen.findByRole('link', { name: 'Bravo' })
+    expect(wordmark.getAttribute('href')).toBe('/t/bravo')
+    expect(wordmark.querySelector('[aria-hidden]')).not.toBeNull()
+  })
+
   test('the header does not fetch or show the champion patch chip', async () => {
     apiState.champions = {
       data: {

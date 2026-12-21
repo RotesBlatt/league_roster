@@ -1,11 +1,12 @@
 /**
- * The page column widths, in `rem` and centred (ui-rework.md §5). 72rem is the default — ≈60 % of
- * a 1920 px monitor and the full width of a laptop; narrow is prose/forms and wide is the
- * exception that has to be justified per page (the planner grid).
+ * The page column widths, centred (ui-rework.md §11.2/§11.7.2). 1240px is the one column for all
+ * team pages — header and main share it; narrow is prose/forms (auth, profile); wide is the
+ * exception that has to be justified per page (the planner grid) and is dropped once the pools
+ * board fits at 1240px.
  */
 export const PAGE_WIDTHS = {
   narrow: '40rem',
-  default: '72rem',
+  default: '1240px',
   wide: '88rem',
 } as const
 

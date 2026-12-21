@@ -68,6 +68,19 @@ describe('tokens.css mirrors palette.ts', () => {
     [...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]),
   )
 
+  /**
+   * Compare values, not bytes: Biome reformats CSS (rgba spacing, trailing zeros), and that is
+   * formatting, not drift. Numbers compare numerically, hex case-insensitively.
+   */
+  function canonical(value: string): string {
+    const rgba = value.match(/^rgba\((.+)\)$/)
+    if (rgba) {
+      const [r, g, b, a] = rgba[1]!.split(',').map((n) => Number(n.trim()))
+      return `rgba(${r},${g},${b},${a})`
+    }
+    return value.toLowerCase()
+  }
+
   const KEY_TO_CSS: Array<[keyof typeof PALETTE, string]> = [
     ['surface0', 'surface-0'],
     ['surface1', 'surface-1'],
@@ -95,7 +108,7 @@ describe('tokens.css mirrors palette.ts', () => {
 
   test('every palette slot is declared as a custom property with the same value', () => {
     for (const [key, cssName] of KEY_TO_CSS) {
-      expect(declared.get(cssName)).toBe(PALETTE[key])
+      expect(canonical(declared.get(cssName) ?? '')).toBe(canonical(PALETTE[key]))
     }
   })
 

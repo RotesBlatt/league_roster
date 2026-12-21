@@ -4,6 +4,8 @@ import '@mantine/notifications/styles.css'
 import '@fontsource-variable/space-grotesk'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
+// crest monogram only (§11.2/§11.7.1)
+import '@fontsource/chakra-petch/700.css'
 import './styles/tokens.css'
 import { MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
