@@ -12,7 +12,7 @@ export type Tone = (typeof TONES)[number]
 export const TONE_COLORS = {
   primary: 'brand.4',
   gold: 'gold.4',
-  info: 'info.4',
+  info: 'info.3',
   danger: 'red.4',
   success: 'green.4',
   muted: 'dimmed',

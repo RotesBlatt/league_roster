@@ -16,7 +16,7 @@ describe('tone colours', () => {
   test('each tone points at its own family, so meaning hues cannot swap places', () => {
     expect(TONE_COLORS.primary).toBe('brand.4')
     expect(TONE_COLORS.gold).toBe('gold.4')
-    expect(TONE_COLORS.info).toBe('info.4')
+    expect(TONE_COLORS.info).toBe('info.3')
     expect(TONE_COLORS.danger).toBe('red.4')
     expect(TONE_COLORS.muted).toBe('dimmed')
     expect(TONE_COLORS.success).toBe('green.4')

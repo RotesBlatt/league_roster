@@ -1,9 +1,11 @@
 import { createTheme, type MantineColorsTuple } from '@mantine/core'
+import { PALETTE } from './lib/ui/palette.ts'
 
 /**
- * "Arcane dark" — the single palette for the whole app (docs/ideas/frontend/ui-rework.md §3).
- * Violet→pink leads identity, gold is the one highlight per screen, hextech cyan carries
- * reference facts, red stays danger. Dark only; swap a ramp here to restyle the whole app.
+ * Hextech Console (docs/ideas/frontend/ui-rework.md §11) — the ramps anchor on the pure token
+ * table in `lib/ui/palette.ts`, so the Mantine theme, `styles/tokens.css` and the CSS Modules
+ * can never drift. Violet→magenta leads identity, gold is the one highlight per screen, hextech
+ * cyan carries reference facts, red stays danger. Dark only.
  */
 
 /** Violet at the fill steps, magenta/pink at the light end — one family, not two. */
@@ -12,9 +14,9 @@ const brand: MantineColorsTuple = [
   '#ffc4ea',
   '#f79bd6',
   '#e07fe8',
-  '#c167f2',
+  PALETTE.violetBright,
   '#a94cf0',
-  '#8a34e6',
+  PALETTE.violet,
   '#7425c8',
   '#5c1ba1',
   '#3d1269',
@@ -26,7 +28,7 @@ const gold: MantineColorsTuple = [
   '#f7e7c0',
   '#eed49b',
   '#dfbf7f',
-  '#d3b477',
+  PALETTE.gold,
   '#c8aa6e',
   '#b08f4f',
   '#8d6f3a',
@@ -39,7 +41,7 @@ const info: MantineColorsTuple = [
   '#e3fffb',
   '#b8faf3',
   '#86f0e6',
-  '#4ee0d4',
+  PALETTE.cyan,
   '#20cdbf',
   '#0ac8b9',
   '#06a396',
@@ -60,8 +62,8 @@ const dark: MantineColorsTuple = [
   '#6b6485',
   '#322c4a',
   '#241f36',
-  '#151222',
-  '#0b0a12',
+  PALETTE.surface2,
+  PALETTE.surface0,
   '#08070d',
   '#050408',
 ]
@@ -74,8 +76,10 @@ export const theme = createTheme({
   primaryShade: 6,
   defaultRadius: 'md',
   cursorType: 'pointer',
+  // §11.2: Space Grotesk for UI/body, IBM Plex Mono for numerals/timestamps/codes
   fontFamily:
-    'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+    '"Space Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+  fontFamilyMonospace: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   headings: { fontWeight: '700' },
   colors: { brand, gold, info, dark },
   components: {
