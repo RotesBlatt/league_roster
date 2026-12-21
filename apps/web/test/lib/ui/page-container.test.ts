@@ -10,9 +10,9 @@ describe('PAGE_WIDTHS', () => {
     expect(Object.keys(PAGE_WIDTHS).sort()).toEqual(['default', 'narrow', 'wide'])
   })
 
-  test('the default column is 72rem, narrow is prose width and wide is the exception', () => {
+  test('the default column is 1240px, narrow is prose width and wide is the exception', () => {
     expect(PAGE_WIDTHS.narrow).toBe('40rem')
-    expect(PAGE_WIDTHS.default).toBe('72rem')
+    expect(PAGE_WIDTHS.default).toBe('1240px')
     expect(PAGE_WIDTHS.wide).toBe('88rem')
   })
 })

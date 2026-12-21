@@ -15,16 +15,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Outlet, NavLink as RouterNavLink, useLocation, useNavigate } from 'react-router'
 import { signOut } from '../api/auth.ts'
-import { teamSlugFromPath } from '../lib/team/route.ts'
+import { useMyTeams } from '../api/hooks.ts'
+import { currentTeam, teamSlugFromPath } from '../lib/team/route.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
 import { navItems } from '../lib/ui/nav.ts'
 import { pageWidthFor } from '../lib/ui/page-container.ts'
 import styles from './AppLayout.module.css'
+import { Crest } from './layout/Crest.tsx'
 import { PageContainer } from './layout/PageContainer.tsx'
 import { StatusTag } from './Tags.tsx'
 import { TeamSwitcher } from './team/TeamSwitcher.tsx'
 
-const HEADER_HEIGHT = 56
+// §11.3: the command bar is a sticky 60px strip, not the old 56px header
+const HEADER_HEIGHT = 60
 
 /** Icons live with the components that render them; `navItems` stays a pure data module. */
 const NAV_ICONS: Record<string, React.ReactNode> = {
@@ -74,6 +77,8 @@ export function AppLayout({ me }: { me: Me }) {
   const slug = teamSlugFromPath(pathname) ?? me.teamSlug
   const width = pageWidthFor(pathname)
   const base = slug ? `/t/${slug}` : ''
+  // the wordmark and the crest monogram name the team in the URL, same source as the switcher
+  const teamName = currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? 'Team'
   const isMobile = useIsMobile()
   const [drawerOpened, setDrawerOpened] = useState(false)
   const items = navItems(base, me.role === 'captain')
@@ -130,7 +135,7 @@ export function AppLayout({ me }: { me: Me }) {
 
   return (
     <AppShell header={{ height: HEADER_HEIGHT }} padding={0}>
-      <AppShell.Header>
+      <AppShell.Header className={styles.header}>
         <PageContainer width={width}>
           <Group h={HEADER_HEIGHT} justify="space-between" wrap="nowrap" gap="sm">
             {isMobile ? (
@@ -152,7 +157,11 @@ export function AppLayout({ me }: { me: Me }) {
             ) : (
               <>
                 <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-                  <TeamSwitcher me={me} />
+                  {/* crest + wordmark: the identity block, linked to the team home (§11.3) */}
+                  <RouterNavLink to={base || '/'} end className={styles.wordmark}>
+                    <Crest name={teamName} />
+                    <span>{teamName}</span>
+                  </RouterNavLink>
                   <nav className={styles.nav} aria-label="Main">
                     {items.map((item) => (
                       <NavTab
@@ -164,7 +173,11 @@ export function AppLayout({ me }: { me: Me }) {
                     ))}
                   </nav>
                 </Group>
-                {avatarMenu}
+                {/* team switcher + avatar menu: the bar's right-hand elements (§11.3) */}
+                <Group gap="xs" wrap="nowrap">
+                  <TeamSwitcher me={me} />
+                  {avatarMenu}
+                </Group>
               </>
             )}
           </Group>

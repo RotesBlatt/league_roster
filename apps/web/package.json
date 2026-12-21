@@ -15,6 +15,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@elysiajs/eden": "^1.4.9",
     "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/chakra-petch": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@lol/shared": "workspace:*",
     "@mantine/core": "^9.8.3",

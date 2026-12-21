@@ -126,6 +126,22 @@ describe('AppLayout mobile nav', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  test('the drawer marks the current destination and only that one', async () => {
+    renderAt('/t/bravo/pools')
+
+    fireEvent.click(screen.getByRole('button', { name: /open navigation/i }))
+    const drawer = await screen.findByRole('dialog')
+
+    expect(within(drawer).getByRole('link', { name: /Pools/ }).getAttribute('aria-current')).toBe(
+      'page',
+    )
+    expect(
+      within(drawer)
+        .getByRole('link', { name: /Roster/ })
+        .getAttribute('aria-current'),
+    ).toBeNull()
+  })
+
   test('a member does not get Admin in the drawer', async () => {
     renderAt('/t/bravo/roster', { ...me, role: 'member' })
 

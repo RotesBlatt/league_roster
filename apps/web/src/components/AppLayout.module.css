@@ -1,7 +1,34 @@
 /**
- * Navigation is a place, not an action (ui-rework.md §5): tabs with an underline marker instead
- * of filled buttons, sitting on the same centred column as the page below.
+ * The command bar (ui-rework.md §11.3): a sticky 60px strip of blurred near-black over the
+ * violet-black body, one border underneath. AppShell positions the header; this only paints it.
+ * Navigation is a place, not an action: tabs with a violet→magenta underline marker — the active
+ * tab's only halo (§11.1 glow rule).
  */
+
+.header {
+  background: rgba(7, 8, 15, 0.78);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Crest + wordmark: the identity block. The crest's halo is on the strict focal set (§11.1). */
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.wordmark:hover {
+  color: var(--text);
+}
 
 .nav {
   display: flex;
@@ -18,29 +45,45 @@
   align-items: center;
   gap: 6px;
   height: 100%;
-  padding: 0 10px;
-  border-bottom: 2px solid transparent;
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-sm);
+  padding: 0 13px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition:
-    color 120ms ease,
-    border-color 120ms ease;
+    color 160ms ease,
+    background 160ms ease;
 }
 
 .tab:hover {
-  color: var(--mantine-color-text);
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .tabActive {
-  color: var(--mantine-color-text);
-  border-bottom-color: var(--mantine-primary-color-filled);
+  position: relative;
+  color: var(--text);
+  background: linear-gradient(180deg, transparent, rgba(193, 103, 242, 0.07));
 }
 
-/* The mobile drawer (§5.1): vertical tabs with a left marker — the same "place, not action"
-   language as the header underline. 44px rows keep the tap-target floor. */
+/* the active tab's only halo: a restrained violet→magenta underline (§11.1) */
+.tabActive::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--violet-bright), var(--magenta));
+  box-shadow: 0 0 8px rgba(193, 103, 242, 0.35);
+}
+
+/* The mobile drawer (§11.3): vertical tabs with a left marker — the same "place, not action"
+   language as the header underline. 44px rows keep the tap-target floor (§11.4). */
 
 .drawerNav {
   display: flex;
@@ -55,21 +98,21 @@
   min-height: 44px;
   padding: 0 12px;
   border-left: 2px solid transparent;
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-sm);
+  color: var(--text-muted);
+  font-size: 13px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition:
-    color 120ms ease,
-    border-color 120ms ease;
+    color 160ms ease,
+    border-color 160ms ease;
 }
 
 .drawerTab:hover {
-  color: var(--mantine-color-text);
+  color: var(--text);
 }
 
 .drawerTabActive {
-  color: var(--mantine-color-text);
-  border-left-color: var(--mantine-primary-color-filled);
+  color: var(--text);
+  border-left-color: var(--violet-bright);
 }

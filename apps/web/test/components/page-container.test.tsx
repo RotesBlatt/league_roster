@@ -9,14 +9,14 @@ import { pageWidthFor } from '../../src/lib/ui/page-container.ts'
  * from the size map rather than a per-page `maw` (ui-rework.md §5).
  */
 describe('PageContainer', () => {
-  test('renders its children inside a column that defaults to 72rem', () => {
+  test('renders its children inside a column that defaults to 1240px', () => {
     render(
       <MantineProvider>
         <PageContainer>page body</PageContainer>
       </MantineProvider>,
     )
 
-    expect(screen.getByText('page body').style.maxWidth).toBe('72rem')
+    expect(screen.getByText('page body').style.maxWidth).toBe('1240px')
   })
 
   test('a narrow or wide page gets its width from the same map', () => {
