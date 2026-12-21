@@ -8,8 +8,9 @@
   --table-highlight-on-hover-color: rgba(193, 103, 242, 0.06);
 }
 
-/* Selected row: violet wash + 3px left bar. Outspecifics Mantine's (0,2,0) hover rule. */
-.shell :global(tbody tr[data-selected="true"] > td) {
+/* Selected row: violet wash + 3px left bar. The wash hangs on the row so the fade runs once
+   across the full width; on the cells it would restart in every column. */
+.shell :global(tbody tr[data-selected="true"]) {
   background: linear-gradient(90deg, rgba(193, 103, 242, 0.16), rgba(193, 103, 242, 0.03) 70%);
 }
 
