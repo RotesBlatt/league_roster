@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { DEFAULT_THEME } from '@mantine/core'
+import { PALETTE } from '../../../src/lib/ui/palette.ts'
 import { theme } from '../../../src/theme.ts'
 
 /** WCAG relative luminance for a #rrggbb colour. */
@@ -82,6 +83,19 @@ describe('theme tokens', () => {
 
   test('the primary fill carries white button text above 4.5:1', () => {
     expect(contrast('#ffffff', ramp('brand')[6] ?? '')).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('table headers are §11.2 micro type on the raised surface, rows 13px soft body', () => {
+    const styles = theme.components?.Table?.styles as
+      | { th?: Record<string, unknown>; td?: Record<string, unknown> }
+      | undefined
+    expect(styles?.th?.textTransform).toBe('uppercase')
+    expect(styles?.th?.fontSize).toBe(10)
+    expect(styles?.th?.letterSpacing).toBe('0.14em')
+    expect(styles?.th?.color).toBe(PALETTE.textFaint)
+    expect(styles?.th?.background).toBe(PALETTE.surface2)
+    expect(styles?.td?.fontSize).toBe(13)
+    expect(styles?.td?.color).toBe(PALETTE.textSoft)
   })
 
   test('each accent tone is readable as small text on the body surface', () => {
