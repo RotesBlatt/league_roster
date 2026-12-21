@@ -338,9 +338,11 @@ export function RosterPage() {
                       return (
                         <div className={styles.rankCol} key={queue}>
                           <span className={styles.rankQueue}>
-                            {QUEUE_SHORT_LABELS[
-                              queue === 'solo' ? 'RANKED_SOLO_5x5' : 'RANKED_FLEX_SR'
-                            ]}
+                            {
+                              QUEUE_SHORT_LABELS[
+                                queue === 'solo' ? 'RANKED_SOLO_5x5' : 'RANKED_FLEX_SR'
+                              ]
+                            }
                           </span>
                           {rank ? (
                             <span className={styles.rankValue}>
