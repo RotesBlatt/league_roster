@@ -114,7 +114,8 @@ describe('RosterPage', () => {
   test('removing asks first, and sends nothing until you confirm', async () => {
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: /Remove Jules/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Row actions for Jules' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }))
 
     // the dialog names the player and promises the profile stays untouched
     expect(await screen.findByText(/will be removed from this team/)).toBeDefined()
@@ -129,7 +130,8 @@ describe('RosterPage', () => {
     apiState.memberList = { data: [jules], error: null, status: 200 }
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: /Edit Jules/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Row actions for Jules' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
     expect(await screen.findByText('Edit roster entry')).toBeDefined()
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -164,7 +166,7 @@ describe('RosterPage', () => {
     expect(selectedRows()[0]?.textContent).toContain('No Profile')
   })
 
-  test('toggling a rows active switch does not change the selection', async () => {
+  test('toggling the active switch does not change the selection', async () => {
     const { container } = renderPage()
     await screen.findByText('Jules')
     fireEvent.click(screen.getByText('No Profile'))
@@ -176,13 +178,24 @@ describe('RosterPage', () => {
     expect(selected[0]?.textContent).toContain('No Profile')
   })
 
+  test('one overflow menu per row carries the captains row actions', async () => {
+    renderPage()
+
+    const triggers = await screen.findAllByRole('button', { name: /Row actions for/ })
+    expect(triggers).toHaveLength(2)
+
+    fireEvent.click(triggers[0]!)
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map((item) => item.textContent)).toEqual(['Edit', 'Remove'])
+  })
+
   test('a plain member sees the roster but no write controls', async () => {
     apiState.me = { data: me('member'), error: null, status: 200 }
     renderPage()
 
     expect(await screen.findByText('Jules')).toBeDefined()
     expect(screen.queryByRole('button', { name: /Add from team/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Remove/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Row actions/ })).toBeNull()
   })
 })
 
