@@ -10,7 +10,7 @@ import styles from './RankEmblem.module.css'
  * A missing image becomes a small tier-coloured marker, so a broken asset still reads as "Gold";
  * Master and above are tier-only, never a division.
  */
-export function RankEmblem({ tier }: { tier: Tier }) {
+export function RankEmblem({ tier, size = 20 }: { tier: Tier; size?: number }) {
   const src = rankEmblemSrc(tier)
   const [failed, setFailed] = useState(false)
   if (!src) return null
@@ -21,8 +21,8 @@ export function RankEmblem({ tier }: { tier: Tier }) {
         data-emblem-fallback={tier}
         style={{
           display: 'inline-block',
-          width: 10,
-          height: 10,
+          width: size,
+          height: size,
           borderRadius: '50%',
           background: `var(--mantine-color-${TIER_COLORS[tier]}-4)`,
         }}
@@ -31,7 +31,7 @@ export function RankEmblem({ tier }: { tier: Tier }) {
   }
 
   return (
-    <span className={styles.emblem} aria-hidden>
+    <span className={styles.emblem} aria-hidden style={{ width: size, height: size }}>
       <img className={styles.crest} src={src} alt="" onError={() => setFailed(true)} />
     </span>
   )

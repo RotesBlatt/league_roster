@@ -39,12 +39,39 @@
   color: var(--text-soft);
 }
 
-.line {
-  display: flex;
-  justify-content: space-between;
+/* two rank columns, one per queue (§11.3 inspector): queue word on top, emblem + tier below */
+.rankCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+/* the emblem is the thing to see: big crest on top, rank name below it, centred */
+.rankCol {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+
+.rankQueue {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-faint);
+}
+
+.rankValue {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
   font-size: 13px;
   color: var(--text-soft);
+}
+
+.rankEmpty {
+  font-size: 12px;
+  color: var(--text-faint);
 }
 
 .mono {

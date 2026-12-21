@@ -32,7 +32,8 @@ import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../com
 import { RosterList } from '../components/team/RosterList.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { Inspector, InspectorBlock, InspectorLabel } from '../components/ui/Inspector.tsx'
-import { rankQueueLabel } from '../lib/profile/rank.ts'
+import { RankEmblem } from '../components/ui/RankEmblem.tsx'
+import { QUEUE_SHORT_LABELS, rankLabel } from '../lib/profile/rank.ts'
 import {
   defaultAccountId,
   accountOptions as optionsFor,
@@ -76,13 +77,8 @@ export function RosterPage() {
   const rows = roster.data ?? []
   const selected = rows.find((entry) => entry.id === selectedId) ?? rows[0] ?? null
 
-  /** The inspector's mono rank lines: no account is "—", an account without ranks is "Unranked". */
-  const rankText = (queue: 'solo' | 'flex') => {
-    if (!selected?.account) return '—'
-    const rank = selected.account.ranks?.[queue]
-    if (!rank) return 'Unranked'
-    return rankQueueLabel(queue === 'solo' ? 'RANKED_SOLO_5x5' : 'RANKED_FLEX_SR', rank)
-  }
+  /** Two rank columns only when at least one queue has a rank; otherwise one plain fallback. */
+  const hasRank = Boolean(selected?.account?.ranks?.solo || selected?.account?.ranks?.flex)
 
   /** Row click selects; clicks on a control inside the row (switch, menu) do not. */
   const selectRow = (event: MouseEvent<HTMLTableRowElement>) => {
@@ -320,14 +316,32 @@ export function RosterPage() {
 
               <InspectorBlock>
                 <InspectorLabel>Ranks</InspectorLabel>
-                <div className={styles.line}>
-                  <span>Solo Q</span>
-                  <span className={styles.mono}>{rankText('solo')}</span>
-                </div>
-                <div className={styles.line}>
-                  <span>Flex</span>
-                  <span className={styles.mono}>{rankText('flex')}</span>
-                </div>
+                {hasRank ? (
+                  <div className={styles.rankCols}>
+                    {(['solo', 'flex'] as const).map((queue) => {
+                      const rank = selected.account?.ranks?.[queue]
+                      return (
+                        <div className={styles.rankCol} key={queue}>
+                          <span className={styles.rankQueue}>
+                            {QUEUE_SHORT_LABELS[
+                              queue === 'solo' ? 'RANKED_SOLO_5x5' : 'RANKED_FLEX_SR'
+                            ]}
+                          </span>
+                          {rank ? (
+                            <span className={styles.rankValue}>
+                              <RankEmblem tier={rank.tier} size={80} />
+                              <span className={styles.mono}>{rankLabel(rank)}</span>
+                            </span>
+                          ) : (
+                            <span className={styles.rankEmpty}>no rank in this queue</span>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <span className={styles.mono}>{selected.account ? 'Unranked' : '—'}</span>
+                )}
               </InspectorBlock>
 
               <InspectorBlock>
