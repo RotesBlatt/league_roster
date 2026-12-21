@@ -92,6 +92,20 @@ export const theme = createTheme({
     },
     Table: {
       defaultProps: { verticalSpacing: 'xs', highlightOnHover: true },
+      // §11.3: uppercase micro headers on the raised surface, 13px soft-body rows
+      styles: {
+        th: {
+          fontSize: 10,
+          textTransform: 'uppercase',
+          letterSpacing: '0.14em',
+          color: PALETTE.textFaint,
+          background: PALETTE.surface2,
+        },
+        td: {
+          fontSize: 13,
+          color: PALETTE.textSoft,
+        },
+      },
     },
     // B6: Mantine's default puts the selected option's check icon *before* its label, which
     // pushes that row's text right — the chosen row reads as "tabbed in". On the right, every

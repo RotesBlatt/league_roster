@@ -1,0 +1,18 @@
+.shell {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-1);
+  /* §11.3 row hover tint — Mantine's highlightOnHover reads this variable */
+  --table-highlight-on-hover-color: rgba(193, 103, 242, 0.06);
+}
+
+/* Selected row: violet wash + 3px left bar. Outspecifics Mantine's (0,2,0) hover rule. */
+.shell :global(tbody tr[data-selected="true"] > td) {
+  background: linear-gradient(90deg, rgba(193, 103, 242, 0.16), rgba(193, 103, 242, 0.03) 70%);
+}
+
+.shell :global(tbody tr[data-selected="true"] > td:first-child) {
+  box-shadow: inset 3px 0 0 var(--violet-bright);
+}
