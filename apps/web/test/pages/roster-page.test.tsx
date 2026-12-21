@@ -151,6 +151,31 @@ describe('RosterPage', () => {
     expect(container.querySelector('[style*="--table-min-width"]')).toBeNull()
   })
 
+  test('a row click selects the row, and the first row starts selected', async () => {
+    const { container } = renderPage()
+    await screen.findByText('Jules')
+    const selectedRows = () => container.querySelectorAll("tr[data-selected='true']")
+
+    expect(selectedRows()).toHaveLength(1)
+    expect(selectedRows()[0]?.textContent).toContain('Jules')
+
+    fireEvent.click(screen.getByText('No Profile'))
+    expect(selectedRows()).toHaveLength(1)
+    expect(selectedRows()[0]?.textContent).toContain('No Profile')
+  })
+
+  test('toggling a rows active switch does not change the selection', async () => {
+    const { container } = renderPage()
+    await screen.findByText('Jules')
+    fireEvent.click(screen.getByText('No Profile'))
+
+    fireEvent.click(screen.getByLabelText('Jules active'))
+
+    const selected = container.querySelectorAll("tr[data-selected='true']")
+    expect(selected).toHaveLength(1)
+    expect(selected[0]?.textContent).toContain('No Profile')
+  })
+
   test('a plain member sees the roster but no write controls', async () => {
     apiState.me = { data: me('member'), error: null, status: 200 }
     renderPage()
