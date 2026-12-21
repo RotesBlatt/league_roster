@@ -11,6 +11,7 @@ export function HelpPopover({ label, children }: { label: string; children: Reac
   const panelId = useId()
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the wrapper only delegates the child button's hover/focus/Escape events and keeps the panel open while the pointer is inside it; the button is the accessible control
     <span
       className={styles.help}
       onMouseEnter={() => setOpen(true)}
