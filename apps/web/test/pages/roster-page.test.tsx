@@ -249,6 +249,21 @@ describe('RosterPage', () => {
     expect(within(inspector).getByText('no rank in this queue')).toBeDefined()
   })
 
+  test('the header carries the crumb, the status pill and one primary CTA', async () => {
+    apiState.teamList = {
+      data: [{ id: 't1', slug: 'alpha', name: 'Alpha', shortName: null, role: 'captain' }],
+      error: null,
+      status: 200,
+    }
+    renderPage()
+
+    expect(await screen.findByText('Team Alpha / Roster')).toBeDefined()
+    expect(screen.getByText('1 active · 1 inactive')).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: /Add from team/i }).getAttribute('data-variant'),
+    ).toBe('primary')
+  })
+
   test('a plain member sees the roster but no write controls', async () => {
     apiState.me = { data: me('member'), error: null, status: 200 }
     renderPage()

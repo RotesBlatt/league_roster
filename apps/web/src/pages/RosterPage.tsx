@@ -13,7 +13,6 @@ import {
   Table,
   Text,
   TextInput,
-  Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconDots, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
@@ -24,12 +23,14 @@ import {
   useAddRosterEntry,
   useMe,
   useMembers,
+  useMyTeams,
   useRemoveRosterEntry,
   useRoster,
   useUpdateRosterEntry,
 } from '../api/hooks.ts'
 import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../components/Tags.tsx'
 import { RosterList } from '../components/team/RosterList.tsx'
+import { Button as UiButton } from '../components/ui/Button.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { Inspector, InspectorBlock, InspectorLabel } from '../components/ui/Inspector.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
@@ -39,6 +40,8 @@ import {
   accountOptions as optionsFor,
   pickableMembers,
 } from '../lib/team/roster-form.ts'
+import { rosterStatusSummary } from '../lib/team/roster-summary.ts'
+import { currentTeam } from '../lib/team/route.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
 import styles from './RosterPage.module.css'
 
@@ -61,6 +64,7 @@ export function RosterPage() {
   const update = useUpdateRosterEntry(slug)
   const remove = useRemoveRosterEntry(slug)
   const isCaptain = me.data?.role === 'captain'
+  const teamName = currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? 'Team'
 
   // the selected row drives the inspector (slice 4); the first row starts selected
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -165,14 +169,25 @@ export function RosterPage() {
 
   return (
     <Stack gap="md">
-      <Group justify="space-between">
-        <Title order={2}>Roster</Title>
-        {isCaptain && (
-          <Button leftSection={<IconPlus size={16} />} onClick={openAdd}>
-            Add from team
-          </Button>
-        )}
-      </Group>
+      <div className={styles.headerRow}>
+        <div>
+          <div className={styles.crumb}>Team {teamName} / Roster</div>
+          <h1 className={styles.title}>Roster</h1>
+        </div>
+        <div className={styles.headerActions}>
+          {rows.length > 0 && (
+            <span className={styles.statusPill}>
+              <span className={styles.statusDot} />
+              {rosterStatusSummary(rows)}
+            </span>
+          )}
+          {isCaptain && (
+            <UiButton variant="primary" onClick={openAdd}>
+              <IconPlus size={15} /> Add from team
+            </UiButton>
+          )}
+        </div>
+      </div>
 
       {rows.length === 0 ? (
         <Text c="dimmed">
