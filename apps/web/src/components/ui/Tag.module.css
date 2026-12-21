@@ -13,15 +13,19 @@
   gap: 5px;
   white-space: nowrap;
   line-height: 1.4;
+  /* §11.2: tags are micro labels — 10px uppercase, .08em tracking */
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .chip {
   padding: 0 6px;
   border: 1px solid currentColor;
-  border-radius: var(--mantine-radius-sm);
+  /* §11.2 shape: 6px is the tag/small-button radius */
+  border-radius: 6px;
   /* faint tone tint derived from the same currentColor the border uses — no second palette map */
   background: color-mix(in srgb, currentColor 14%, transparent);
-  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 
