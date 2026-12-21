@@ -5,6 +5,7 @@ import {
   ActionIcon,
   Button,
   Group,
+  Menu,
   Modal,
   Select,
   Stack,
@@ -15,7 +16,7 @@ import {
   Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconDots, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import type { MouseEvent } from 'react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -28,8 +29,8 @@ import {
   useUpdateRosterEntry,
 } from '../api/hooks.ts'
 import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../components/Tags.tsx'
-import { DataTable } from '../components/ui/DataTable.tsx'
 import { RosterList } from '../components/team/RosterList.tsx'
+import { DataTable } from '../components/ui/DataTable.tsx'
 import {
   defaultAccountId,
   accountOptions as optionsFor,
@@ -254,23 +255,31 @@ export function RosterPage() {
                   </Table.Td>
                   {isCaptain && (
                     <Table.Td align="right">
-                      <Group gap={4} justify="flex-end" wrap="nowrap">
-                        <ActionIcon
-                          variant="subtle"
-                          aria-label={`Edit ${entry.displayName}`}
-                          onClick={() => openEdit(entry)}
-                        >
-                          <IconPencil size={16} />
-                        </ActionIcon>
-                        <ActionIcon
-                          color="red"
-                          variant="subtle"
-                          aria-label={`Remove ${entry.displayName}`}
-                          onClick={() => setConfirming(entry)}
-                        >
-                          <IconTrash size={16} />
-                        </ActionIcon>
-                      </Group>
+                      <Menu position="bottom-end" withinPortal>
+                        <Menu.Target>
+                          <ActionIcon
+                            variant="subtle"
+                            aria-label={`Row actions for ${entry.displayName}`}
+                          >
+                            <IconDots size={16} />
+                          </ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          <Menu.Item
+                            leftSection={<IconPencil size={14} />}
+                            onClick={() => openEdit(entry)}
+                          >
+                            Edit
+                          </Menu.Item>
+                          <Menu.Item
+                            color="red"
+                            leftSection={<IconTrash size={14} />}
+                            onClick={() => setConfirming(entry)}
+                          >
+                            Remove
+                          </Menu.Item>
+                        </Menu.Dropdown>
+                      </Menu>
                     </Table.Td>
                   )}
                 </Table.Tr>
