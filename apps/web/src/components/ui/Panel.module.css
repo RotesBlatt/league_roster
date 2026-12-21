@@ -1,0 +1,10 @@
+/**
+ * Surface shell (ui-rework.md §11.2/§11.3): flat surface-2 with the card border and radius.
+ * No hover lift and no halo — surfaces are quiet by the glow rule.
+ */
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+}

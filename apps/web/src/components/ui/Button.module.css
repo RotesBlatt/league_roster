@@ -1,0 +1,72 @@
+/**
+ * Button language (ui-rework.md §11.3/§11.4): gradient primary, bordered ghost, red danger ghost.
+ * Hover may lift 1-2px but adds no halo; the focus-visible ring is the §11.4 violet ring.
+ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+
+.primary {
+  padding: 9px 15px;
+  border: none;
+  color: var(--text);
+  background: linear-gradient(
+    135deg,
+    var(--violet) 0%,
+    var(--violet-bright) 55%,
+    var(--magenta) 100%
+  );
+  box-shadow:
+    0 5px 14px rgba(140, 70, 240, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+
+.ghost {
+  padding: 8px 13px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  color: var(--text-soft);
+}
+
+.ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.danger {
+  padding: 8px 13px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  color: var(--danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}

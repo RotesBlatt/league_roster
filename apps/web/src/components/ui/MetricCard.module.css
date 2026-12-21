@@ -1,0 +1,58 @@
+/**
+ * Metric card (ui-rework.md §11.3): flat surface-3 raised strip. The accent tile tints from the
+ * same data-accent the component sets; labels are §11.2 micro type, values 24px.
+ */
+
+.card {
+  --accent: var(--violet-bright);
+  padding: 15px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-3);
+}
+
+.card[data-accent="cyan"] {
+  --accent: var(--cyan);
+}
+
+.card[data-accent="gold"] {
+  --accent: var(--gold);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-faint);
+}
+
+.value {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
