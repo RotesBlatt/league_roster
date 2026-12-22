@@ -55,6 +55,13 @@ export function poolPickCount(lists: Lists): number {
   return lists.main.length + lists.situational.length + lists.blind.length + lists.wip.length
 }
 
+/**
+ * Every chip across every pool on the page — the number the header's status pill carries.
+ */
+export function poolPickTotal(people: readonly Pick<PoolPersonDto, 'lists'>[]): number {
+  return people.reduce((sum, person) => sum + poolPickCount(person.lists), 0)
+}
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

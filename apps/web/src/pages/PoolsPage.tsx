@@ -9,22 +9,26 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { Group, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Loader, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { useMe, usePools } from '../api/hooks.ts'
+import { useMe, useMyTeams, usePools } from '../api/hooks.ts'
 import { EmptyPoolColumn } from '../components/pools/EmptyPoolColumn.tsx'
 import { PoolColumn } from '../components/pools/PoolColumn.tsx'
 import { TrashZone } from '../components/pools/TrashZone.tsx'
+import { HelpPopover } from '../components/ui/HelpPopover.tsx'
+import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { applyDrop, type DragTarget, parseDragId } from '../lib/pools/drag.ts'
 import { poolColumns } from '../lib/pools/pool-columns.ts'
-import { poolCompletion } from '../lib/pools/pool-view.ts'
+import { poolCompletion, poolPickTotal } from '../lib/pools/pool-view.ts'
 import { usePoolEditor } from '../lib/pools/use-pool-editor.ts'
+import { currentTeam } from '../lib/team/route.ts'
 import styles from './PoolsPage.module.css'
 
 /**
  * The team's champion pools (champion-pools.md §7): one **column per person**, five columns
- * left-to-right in role order, each a stack of three bands — Main, Situational, Blind-pickable.
+ * left-to-right in role order, each a stack of four bands — Main, Situational, Blind-pickable and
+ * the divided-off Learning list.
  *
  * **Everyone reads, one column writes.** The page itself only composes: who is on the roster, what
  * the completion line says, and where the bars go. The draft, its save, its refusals and the rule
@@ -46,6 +50,7 @@ export function PoolsPage() {
 
   const mine = people.find((person) => person.userId === me.data?.id) ?? null
   const editor = usePoolEditor(mine, me.data ?? null)
+  const teamName = currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? 'Team'
 
   // One context for the whole page, not one per column: the trash bin sits outside every column,
   // and a droppable can only be reached from the same DndContext the chip belongs to.
@@ -75,22 +80,43 @@ export function PoolsPage() {
     // the shell's 1240px column owns the width (ui-rework.md §11.7.2): five console columns fit
     // with three 56px chips to a row, and the page carries no width of its own
     <Stack gap="md">
-      <Group justify="space-between" align="baseline">
-        <Title order={2}>Champion pools</Title>
-        <Group gap="sm">
-          {/* autosave: the only thing left to say is that a write is in flight */}
-          {editor.saving ? (
-            <Text size="sm" c="dimmed">
-              saving…
-            </Text>
-          ) : null}
-          {completion.text ? (
-            <Text size="sm" c="dimmed">
-              {completion.text}
-            </Text>
-          ) : null}
-        </Group>
-      </Group>
+      <div className={styles.headerRow}>
+        <div>
+          <div className={styles.crumb}>Team {teamName} / Pools</div>
+          <h1 className={styles.title}>Champion pools</h1>
+        </div>
+        <div className={styles.headerActions}>
+          <HelpPopover label="How pool bands work">
+            <div className={styles.legendTitle}>How a pool reads</div>
+            <div className={styles.legendRow}>
+              <span className={styles.legendDot} /> Main — your default answer
+            </div>
+            <div className={styles.legendRow}>
+              <span className={styles.legendDot} /> Situational — into specific matchups
+            </div>
+            <div className={styles.legendRow}>
+              <span className={styles.legendDot} /> Blind-pickable — safe into anything
+            </div>
+            <div className={styles.legendRow}>
+              <span className={styles.legendDot} /> Learning — what they want to learn
+            </div>
+            <p className={styles.legendNote}>
+              Up to 15 champions per list. Every player keeps their own.
+            </p>
+          </HelpPopover>
+          {/* the pill is the autosave state: the team's pick count when quiet, "saving…" while a
+              write is in flight */}
+          <StatusPill tone="info">
+            {editor.saving ? 'saving…' : `${poolPickTotal(people)} picks`}
+          </StatusPill>
+        </div>
+      </div>
+
+      {completion.text ? (
+        <Text size="sm" c="dimmed">
+          {completion.text}
+        </Text>
+      ) : null}
 
       {pools.isPending ? <Loader size="sm" /> : null}
 
