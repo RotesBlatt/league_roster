@@ -9,6 +9,7 @@ import {
   isProvisional,
   missingNames,
   playableWindowCount,
+  playableWindowLabel,
   provisionalText,
   weekHeading,
   weekRange,
@@ -130,6 +131,23 @@ describe('playableWindowCount — the header pill', () => {
 
   test('a week with no playable windows counts zero, not null', () => {
     expect(playableWindowCount(week())).toBe(0)
+  })
+
+  test('the label agrees with the count, singular and plural', () => {
+    const one = week({
+      days: [
+        { dayOfWeek: 1, windows: [window(1080, 1200, 4)] },
+        { dayOfWeek: 0, windows: [] },
+        { dayOfWeek: 2, windows: [] },
+        { dayOfWeek: 3, windows: [] },
+        { dayOfWeek: 4, windows: [] },
+        { dayOfWeek: 5, windows: [] },
+        { dayOfWeek: 6, windows: [] },
+      ],
+    })
+
+    expect(playableWindowLabel(one)).toBe('1 playable window')
+    expect(playableWindowLabel(week())).toBe('0 playable windows')
   })
 })
 

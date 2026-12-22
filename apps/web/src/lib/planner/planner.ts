@@ -63,6 +63,12 @@ export function playableWindowCount(week: PlannerWeekDto): number {
   return week.days.reduce((total, day) => total + day.windows.length, 0)
 }
 
+/** The pill's sentence: the count with the noun agreeing, so the header never says "1 windows". */
+export function playableWindowLabel(week: PlannerWeekDto): string {
+  const count = playableWindowCount(week)
+  return `${count} playable window${count === 1 ? '' : 's'}`
+}
+
 /** One ranked list: more people first, then the longer session, then the earlier evening. */
 export function flattenWindows(week: PlannerWeekDto): (PlayWindow & { dayOfWeek: number })[] {
   return week.days
