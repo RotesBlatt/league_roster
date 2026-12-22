@@ -423,7 +423,15 @@ describe('the page column and controls', () => {
     const controls = screen.getByTestId('planner-controls')
     expect(controls.contains(tab)).toBe(true)
     expect(controls.contains(screen.getByRole('button', { name: 'My availability' }))).toBe(true)
-    expect(controls.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(true)
+    // the archive is a side-column card now, not a control in this row
+    expect(controls.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(false)
+  })
+
+  test('the archive picker lives in the side column', async () => {
+    renderPage()
+
+    const aside = await screen.findByTestId('planner-aside')
+    expect(aside.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(true)
   })
 })
 
