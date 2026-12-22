@@ -1,0 +1,48 @@
+/**
+ * Week tabs (ui-rework.md §11.3): quiet tabs for the weeks of the window, the open one in a
+ * bordered wash. Colours come from tokens.css, so this file never names a palette hue.
+ */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.idle,
+.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.idle:hover {
+  color: var(--text);
+}
+
+.active {
+  color: var(--text);
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--surface-3) 80%, transparent);
+}
+
+.idle:focus-visible,
+.active:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+}
