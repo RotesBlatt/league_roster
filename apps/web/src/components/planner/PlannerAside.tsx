@@ -1,0 +1,85 @@
+import type { PlannerWeekDto } from '@lol/api/schema-types'
+import { Group, Text } from '@mantine/core'
+import { formatMinute } from '../../lib/planner/availability-grid.ts'
+import { flattenWindows, missingNames, provisionalText } from '../../lib/planner/planner.ts'
+import { Tag } from '../ui/Tag.tsx'
+import styles from './PlannerPage.module.css'
+import { DAY_LABELS } from './WeekGridFrame.tsx'
+
+/**
+ * The planner's side column (ui-rework.md §11.3 slice 5): the week's state beside the grid, in
+ * three quiet cards — the playable windows, who is missing, and the autosave promise.
+ *
+ * It reads the same week the grid paints, and it owns no state: the windows are the API's
+ * (`flattenWindows`), the pending names are the week's `unanswered`, and the autosave card only
+ * describes what `GridEditor` already does. Moving this out of the grid's column is the point —
+ * answering a week must not move the grid by a line.
+ */
+export function PlannerAside({
+  week,
+  names,
+}: {
+  week: PlannerWeekDto
+  names: Record<string, string>
+}) {
+  const ranked = flattenWindows(week)
+  const stillToAnswer = week.unanswered.map((userId) => ({ userId, name: names[userId] ?? '?' }))
+  const provisional = provisionalText(week)
+
+  return (
+    <aside className={styles.side} aria-label="Week side panel">
+      <section className={styles.sideCard}>
+        <div className={styles.cardLabel}>Playable windows</div>
+        {ranked.length === 0 ? (
+          <p className={styles.noteText}>
+            No session is possible at four players yet. Paint more time, or wait for the others.
+          </p>
+        ) : (
+          ranked.slice(0, 4).map((entry) => (
+            <div key={`${entry.dayOfWeek}-${entry.start}`} className={styles.windowRow}>
+              <div>
+                <div className={styles.windowDay}>{DAY_LABELS[entry.dayOfWeek]}</div>
+                <div className={styles.windowTime}>
+                  {formatMinute(entry.start)}–{formatMinute(entry.end)}
+                </div>
+                {entry.missing.length > 0 && (
+                  <div className={styles.windowMissing}>
+                    missing: {missingNames(entry, names).join(', ')}
+                  </div>
+                )}
+              </div>
+              <Tag tone="info" shape="chip">
+                {entry.count} free
+              </Tag>
+            </div>
+          ))
+        )}
+      </section>
+
+      <section className={styles.sideCard}>
+        <div className={styles.cardLabel}>Missing</div>
+        {provisional && <p className={styles.noteText}>{provisional}</p>}
+        <Group gap={6} align="center" wrap="wrap" role="group" aria-label="Waiting on">
+          {stillToAnswer.length === 0 ? (
+            <Text size="xs" c="dimmed">
+              everyone has answered
+            </Text>
+          ) : (
+            stillToAnswer.map((entry) => (
+              <Tag key={entry.userId} tone="muted" shape="chip">
+                {entry.name}
+              </Tag>
+            ))
+          )}
+        </Group>
+      </section>
+
+      <section className={styles.sideCard}>
+        <div className={styles.cardLabel}>Autosave</div>
+        <p className={styles.noteText}>
+          Painted changes save themselves a moment after you stop. The button saves immediately.
+        </p>
+      </section>
+    </aside>
+  )
+}
