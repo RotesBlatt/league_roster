@@ -35,6 +35,7 @@ import { WeekTabs } from '../components/ui/WeekTabs.tsx'
 import { daysFromGrid, gridFromDays } from '../lib/planner/availability-grid.ts'
 import {
   currentWeekStart,
+  flattenWindows,
   initialDays,
   isoWeekNumber,
   isProvisional,
@@ -572,6 +573,7 @@ function PlannerBoard({
           label="Your availability"
           startsOn={week.startsOn}
           days={days}
+          windows={flattenWindows(week)}
           description={
             answered
               ? 'Your week as saved — repaint to change it.'
@@ -593,6 +595,13 @@ function PlannerBoard({
               aria-hidden="true"
             />
             my availability
+          </span>
+          <span className={plannerStyles.legendItem}>
+            <span
+              className={`${plannerStyles.legendSwatch} ${plannerStyles.legendPlayable}`}
+              aria-hidden="true"
+            />
+            playable window
           </span>
           <span className={plannerStyles.legendItem}>
             <span

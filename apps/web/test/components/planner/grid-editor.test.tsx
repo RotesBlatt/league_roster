@@ -110,4 +110,32 @@ describe('GridEditor', () => {
     expect(screen.queryByText('Mon')).toBeNull()
     expect(screen.queryByText('Sun')).toBeNull()
   })
+
+  test("the paint grid outlines the week's playable windows", () => {
+    renderEditor({
+      windows: [{ start: 540, end: 600, count: 4, users: [], missing: [], dayOfWeek: 0 }],
+    })
+
+    const first = screen.getByRole('button', { name: 'Mon 09:00' })
+    expect(first.getAttribute('data-playable')).toBe('true')
+    expect(first.getAttribute('data-window-start')).toBe('true')
+    expect(first.getAttribute('data-window-end')).toBe('false')
+
+    const middle = screen.getByRole('button', { name: 'Mon 09:30' })
+    expect(middle.getAttribute('data-playable')).toBe('true')
+    expect(middle.getAttribute('data-window-start')).toBe('false')
+
+    // the window ends at 10:00, so the next slot is outside it
+    expect(screen.getByRole('button', { name: 'Mon 10:00' }).getAttribute('data-playable')).toBe(
+      'false',
+    )
+  })
+
+  test('a grid without windows marks nothing playable', () => {
+    renderEditor()
+
+    expect(screen.getByRole('button', { name: 'Mon 09:00' }).getAttribute('data-playable')).toBe(
+      'false',
+    )
+  })
 })
