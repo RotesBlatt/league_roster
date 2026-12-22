@@ -54,6 +54,15 @@ export function initialDays(
   return normaliseDays(mine)
 }
 
+/**
+ * How many sessions the week can hold, ranked or not — the header pill's number. The API already
+ * computed the windows per day; this only counts them, so the pill and the side card can never
+ * disagree about what the week holds.
+ */
+export function playableWindowCount(week: PlannerWeekDto): number {
+  return week.days.reduce((total, day) => total + day.windows.length, 0)
+}
+
 /** One ranked list: more people first, then the longer session, then the earlier evening. */
 export function flattenWindows(week: PlannerWeekDto): (PlayWindow & { dayOfWeek: number })[] {
   return week.days

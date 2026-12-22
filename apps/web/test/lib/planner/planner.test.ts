@@ -8,6 +8,7 @@ import {
   isoWeekNumber,
   isProvisional,
   missingNames,
+  playableWindowCount,
   provisionalText,
   weekHeading,
   weekRange,
@@ -107,6 +108,28 @@ describe('initialDays — what the grid opens with', () => {
     )
 
     expect(days[4]?.intervals).toEqual([{ start: 540, end: 900 }])
+  })
+})
+
+describe('playableWindowCount — the header pill', () => {
+  test('counts every window of the week, ranked or not', () => {
+    const withWindows = week({
+      days: [
+        { dayOfWeek: 0, windows: [] },
+        { dayOfWeek: 1, windows: [window(1080, 1200, 4), window(1260, 1320, 3)] },
+        { dayOfWeek: 2, windows: [] },
+        { dayOfWeek: 3, windows: [window(1100, 1250, 2)] },
+        { dayOfWeek: 4, windows: [] },
+        { dayOfWeek: 5, windows: [] },
+        { dayOfWeek: 6, windows: [] },
+      ],
+    })
+
+    expect(playableWindowCount(withWindows)).toBe(3)
+  })
+
+  test('a week with no playable windows counts zero, not null', () => {
+    expect(playableWindowCount(week())).toBe(0)
   })
 })
 
