@@ -1,16 +1,5 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
-import {
-  Button,
-  Group,
-  Loader,
-  NativeSelect,
-  Paper,
-  SegmentedControl,
-  Stack,
-  Tabs,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Button, Group, Loader, NativeSelect, Paper, Stack, Tabs, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   IconArrowBackUp,
@@ -39,8 +28,10 @@ import { PlayableGrid } from '../components/planner/PlayableGrid.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
 // the console button, aliased: Mantine's Button still serves the captain panels until they move
 import { Button as ConsoleButton } from '../components/ui/Button.tsx'
+import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
+import { WeekTabs } from '../components/ui/WeekTabs.tsx'
 import { daysFromGrid, gridFromDays } from '../lib/planner/availability-grid.ts'
 import {
   currentWeekStart,
@@ -162,8 +153,6 @@ export function WeekPlannerPage() {
         <Group gap="sm" align="center" wrap="wrap">
           {!pastWeek && (
             <SegmentedControl
-              size="xs"
-              w="fit-content"
               value={view}
               onChange={(value) => {
                 const next = value as 'paint' | 'playable' | 'regular'
@@ -173,10 +162,11 @@ export function WeekPlannerPage() {
                 // reload. Asking again is cheap and makes the view switch the refresh.
                 if (next === 'playable') void planner.refetch()
               }}
-              data={[
-                { label: 'My regular times', value: 'regular' },
+              ariaLabel="Planner view"
+              items={[
                 { label: 'My availability', value: 'paint' },
-                { label: 'Playable times', value: 'playable' },
+                { label: 'Team view', value: 'playable' },
+                { label: 'Regular times', value: 'regular' },
               ]}
             />
           )}
@@ -210,22 +200,21 @@ export function WeekPlannerPage() {
               </Text>
             </Group>
           ) : (
-            <Tabs value={selected} onChange={(value) => setSelected(value ?? '0')}>
-              <Tabs.List>
-                {data.weeks.map((entry, index) => (
-                  <Tabs.Tab key={entry.startsOn} value={String(index)}>
-                    <Group gap={6} wrap="nowrap">
-                      {weekHeading(entry.startsOn, data.windowStart)}
-                      {entry.startsOn === currentWeek && (
-                        <Tag tone="gold" shape="chip">
-                          now
-                        </Tag>
-                      )}
-                    </Group>
-                  </Tabs.Tab>
-                ))}
-              </Tabs.List>
-            </Tabs>
+            <WeekTabs
+              value={selected}
+              onChange={setSelected}
+              ariaLabel="Planning week"
+              items={data.weeks.map((entry, index) => ({
+                label: weekHeading(entry.startsOn, data.windowStart),
+                value: String(index),
+                marker:
+                  entry.startsOn === currentWeek ? (
+                    <Tag tone="gold" shape="chip">
+                      now
+                    </Tag>
+                  ) : undefined,
+              }))}
+            />
           )}
 
           <Group gap="xs" align="flex-end" wrap="wrap" style={{ flexShrink: 0 }}>
