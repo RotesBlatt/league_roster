@@ -12,6 +12,9 @@ touched — the port never touches it); update the idea doc status when a slice 
   tabs, `Tag` vocabulary replacing `Badges.tsx`, role/rank art and icon vocabulary, per-page
   containers and overflow menus, auth/welcome/new-team narrow columns.
 - **6a–6c** — mobile shell drawer + `nav.ts` data, roster list shape, admin list shapes.
+- **Console port 1–6** — Hextech Console: tokens + fonts, command-bar shell + 1240px `PageContainer`,
+  primitives (`Button`/`Panel`/`MetricCard`/`HelpPopover`, table + inspector shells), roster table +
+  inspector, planner grid + side column, pools per-player columns + `?` legend.
 - **Prototype (uncommitted design lab)** — Hextech Console direction iterated to five surfaces:
   Roster, Planner (09:00–00:00 grid, connected playable windows), Pools (per-player columns, `?`
   legend), Matches (enemy roster + op.gg/DeepLoL links, draft/VOD links, H2H beside opponent), Stats.
@@ -21,12 +24,6 @@ touched — the port never touches it); update the idea doc status when a slice 
 
 | # | Slice | Scope | Tests first |
 | --- | --- | --- | --- |
-| 1 | **Tokens + fonts** | `lib/ui/palette.ts`, `styles/tokens.css`, `theme.ts` mapping, font loading | `palette.test.ts`: contrast pairs + tone map |
-| 2 | **Shell** | command bar (crest/wordmark, tabs, team switcher/avatar), mobile drawer, 1240px container | `app-layout` + `app-layout-drawer` tests |
-| 3 | **Primitives** | `Button`, `Panel/Surface`, `MetricCard`, `Tag` restyle, `HelpPopover`, table/inspector shells | `tag`, `help-popover` tests |
-| 4 | **Roster** | new table + inspector/row menu, mobile list behaviour preserved | `roster-page`, `roster-mobile` |
-| 5 | **Planner** | 09:00–00:00 grid, connected playable windows, flat painted cells, controls row | pure `lib/planner/window-spans.ts` tests + planner page/frame tests |
-| 6 | **Pools** | per-player columns (role + name), bands, 56px chips, `?` legend popover | `pools-page` updates |
 | 7 | **Matches** | metric strip, list + detail, games/VOD links, enemy roster + profile links, draft link, H2H in title | `matches-page`, `matchday-page` updates |
 | 8 | **Stats** | metric strip + player stat cards, player stats page | `stats-page` updates |
 | 9 | **Admin + profile/auth/welcome/new-team** | apply tokens/surfaces; fix `index.html` dark meta colours/title | existing page tests |

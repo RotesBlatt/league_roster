@@ -240,11 +240,10 @@ fails with a 500" — pin it with a test that reorders a three-item list in both
   plain reads (§8). The affordance matches the guard before any request is sent.
 - **Cells**: **icon only**, from the champion cache (`GET /api/champions`, already shipped) — the name
   is the chip's `title`/`aria-label`, never text next to it. Unknown ids still render as the
-  placeholder `ChampionLabel`/`ChampionIcon` do. Chips are **56px with a 4px gap**, which puts four
-  on one row of the five-column page — and that only holds because the page is **90rem** wide: at
-  72rem a column has ~190px of content and the fourth chip wraps. Width and icon size are one
-  decision, not two. At 24px a chip was a colour, and the name beside it doubled every chip's width
-  in a strip that should be scanned by picture. The first attempt wrapped icon + name in an
+  placeholder `ChampionLabel`/`ChampionIcon` do. Chips are **56px with a 6px gap**, which puts three
+  on a row of the five-column page in the shell's **1240px** column (3 × 58 + 2 × 6 = 186px inside
+  ~205px). Width and icon size are one decision, not two. At 24px a chip was a colour, and the name
+  beside it doubled every chip's width in a strip that should be scanned by picture. The first attempt wrapped icon + name in an
   `ActionIcon` (a fixed square) and clipped the icon to a sliver — wrap content in an
   `UnstyledButton`, never in a fixed-size button.
 - **Adding is a popover, never a modal.** The `+` at the end of a band opens a one-column, scrolling
@@ -406,9 +405,9 @@ These were not in the plan above, or were planned differently. They are the code
    column set is the **roster ∪ members who already have a pool** (a pool can exist before its roster
    row does). Both come from the same thought: the page is a picture of five positions, and nobody's
    work should be invisible.
-6. **Chips are icon-only at 56px**, four to a row at the page's 90rem width. The first version put
-   icon + name in a 30px `ActionIcon` and clipped the icon to a sliver; the page width and the icon
-   size are one decision, not two.
+6. **Chips are icon-only at 56px**, three to a row in the shell's 1240px column. The first version
+   put icon + name in a 30px `ActionIcon` and clipped the icon to a sliver; the page width and the
+   icon size are one decision, not two.
 7. **No `partitionByPool`** and no `drafter` consumer were built here — they belong to
    `match-history.md` and `drafter.md`, which read the ids this feature stores.
 8. **Skipped on purpose:** per-entry notes (§10.5), a role hint for off-role picks (§10.7), soft cap
