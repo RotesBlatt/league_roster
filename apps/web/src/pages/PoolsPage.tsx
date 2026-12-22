@@ -20,6 +20,7 @@ import { applyDrop, type DragTarget, parseDragId } from '../lib/pools/drag.ts'
 import { poolColumns } from '../lib/pools/pool-columns.ts'
 import { poolCompletion } from '../lib/pools/pool-view.ts'
 import { usePoolEditor } from '../lib/pools/use-pool-editor.ts'
+import styles from './PoolsPage.module.css'
 
 /**
  * The team's champion pools (champion-pools.md §7): one **column per person**, five columns
@@ -98,6 +99,8 @@ export function PoolsPage() {
           The pools could not be loaded.
         </Text>
       ) : null}
+
+      <p className={styles.hint}>Drag to reorder inside a band.</p>
 
       {/* always five role slots: an empty column says "nobody here", a missing one changes the
           shape of the page as people join (and the layout is the answer to "who plays what") */}
