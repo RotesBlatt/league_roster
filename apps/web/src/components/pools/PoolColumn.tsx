@@ -39,8 +39,9 @@ import styles from './PoolColumn.module.css'
  *
  * Size is the whole point: at 24px a chip was a colour, and the clipping bug (an `ActionIcon` fixed
  * at 30px wrapping icon+name) made it a sliver. **56px** keeps the champion recognisable; at the
- * shell's 1240px column five console columns fit **three icons to a row** (3 × 56 + 2 × 4 = 176px
- * inside ~205px of column). The width and the chip size are one decision, not two.
+ * shell's 1240px column five console columns fit **three icons to a row** (3 × 58 + 2 × 6 = 186px
+ * inside ~205px of column, the 58 being the icon plus the chip's 1px border). The width and the
+ * chip size are one decision, not two.
  */
 const CHIP_ICON = 56
 
@@ -143,7 +144,7 @@ function BandChips({ kind, lists, onChange, onPick, dropTarget }: BandProps) {
 
   return (
     <Group
-      gap={4}
+      gap={6}
       ref={setNodeRef}
       mih={CHIP_ICON}
       className={isOver ? styles.bandOver : undefined}
@@ -198,9 +199,7 @@ function PoolBand({
   return (
     <Stack gap={2}>
       <Group justify="space-between" gap={4} wrap="nowrap">
-        <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
-          {POOL_KIND_LABELS[kind]}
-        </Text>
+        <span className={styles.bandLabel}>{POOL_KIND_LABELS[kind]}</span>
         {championIds.length > 0 ? (
           <Text size="xs" c="dimmed">
             {championIds.length}
@@ -217,7 +216,7 @@ function PoolBand({
           dropTarget={dropTarget ?? null}
         />
       ) : (
-        <Group gap={4}>
+        <Group gap={6}>
           {championIds.length === 0 ? (
             <Text size="xs" c="dimmed">
               —

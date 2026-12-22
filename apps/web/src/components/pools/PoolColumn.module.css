@@ -77,14 +77,27 @@
 
 .chip {
   position: relative;
+  display: block;
   cursor: grab;
   /* a drag must not scroll the page on touch, and must not select the icon */
   touch-action: none;
   user-select: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .chip:active {
   cursor: grabbing;
+}
+
+/* the hover lift is the console's only chip affordance: no halo, border contrast instead */
+.chip:hover {
+  transform: translateY(-1px);
+  border-color: rgba(193, 103, 242, 0.45);
 }
 
 .dragging {
@@ -103,12 +116,12 @@
   left: -4px;
   width: 3px;
   border-radius: 2px;
-  background: var(--mantine-primary-color-filled);
+  background: var(--violet);
 }
 
 /** A band with no chips has no chip to point at, so the band itself is the target. */
 .bandOver {
-  outline: 2px dashed var(--mantine-primary-color-filled);
+  outline: 2px dashed var(--violet-bright);
   outline-offset: 2px;
   border-radius: var(--mantine-radius-sm);
 }
@@ -118,7 +131,17 @@
  * is no separate trigger element any more, so nothing has to be revealed on hover.
  */
 .chip:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
+  outline: 2px solid var(--violet-bright);
   outline-offset: 2px;
   border-radius: var(--mantine-radius-sm);
+}
+
+/* the band label: a micro uppercase label (§11.2 typography), never a heading that competes
+   with the column head */
+.bandLabel {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
 }

@@ -14,14 +14,14 @@
   gap: 8px;
   width: 100%;
   padding: 6px 8px;
-  border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-text);
+  border-radius: 6px;
+  color: var(--text-soft);
   /* the panel closes on mouseleave, so the item must not add its own hit area beyond it */
   text-align: left;
 }
 
 .action:hover:not(:disabled) {
-  background: var(--mantine-color-default-hover);
+  background: var(--surface-3);
 }
 
 .action:disabled {
@@ -30,7 +30,7 @@
 }
 
 .action[data-danger="true"] {
-  color: var(--mantine-color-red-6);
+  color: var(--danger);
 }
 
 .icon {

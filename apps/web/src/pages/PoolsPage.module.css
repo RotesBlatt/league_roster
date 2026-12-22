@@ -1,0 +1,7 @@
+/* The pools page's own chrome (ui-rework.md §11.3): the hint line above the board. */
+
+.hint {
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+}

@@ -113,6 +113,12 @@ describe('read', () => {
     expect(mine.getAttribute('data-tone')).toBe('primary')
   })
 
+  test('the board carries a hint line above the grid', async () => {
+    renderPage()
+
+    expect(await screen.findByText('Drag to reorder inside a band.')).toBeTruthy()
+  })
+
   test('each column header carries the role glyph, the role, the name and the pick count', async () => {
     renderPage()
 
