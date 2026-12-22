@@ -1,5 +1,5 @@
 import { ROLE_LABELS, type Role } from '@lol/shared'
-import { Paper, Stack, Text } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import styles from './EmptyPoolColumn.module.css'
 
 /**
@@ -13,7 +13,7 @@ import styles from './EmptyPoolColumn.module.css'
  */
 export function EmptyPoolColumn({ role }: { role: Role | null }) {
   return (
-    <Paper withBorder p="sm" radius="md" h="100%" className={styles.empty}>
+    <div className={styles.empty}>
       <Stack gap={4}>
         <Text fw={500} size="sm" c="dimmed">
           {role ? ROLE_LABELS[role] : 'No role'}
@@ -22,6 +22,6 @@ export function EmptyPoolColumn({ role }: { role: Role | null }) {
           no player yet
         </Text>
       </Stack>
-    </Paper>
+    </div>
   )
 }

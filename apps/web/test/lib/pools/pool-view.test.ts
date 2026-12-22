@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import type { PoolPersonDto } from '@lol/api/schema-types'
 import { emptyPoolLists } from '@lol/shared'
-import { hasAnyChampion, poolAgeText, poolCompletion } from '../../../src/lib/pools/pool-view.ts'
+import {
+  hasAnyChampion,
+  poolAgeText,
+  poolCompletion,
+  poolPickCount,
+} from '../../../src/lib/pools/pool-view.ts'
 
 /**
  * The pool page's two sentences (champion-pools.md §7): how full the team's pools are, and how old
@@ -28,6 +33,19 @@ describe('hasAnyChampion', () => {
 
   test('the learning list alone is not a pool — a plan is not something we can draft with', () => {
     expect(hasAnyChampion({ ...empty, wip: [1] })).toBe(false)
+  })
+})
+
+describe('poolPickCount', () => {
+  test('an empty pool counts zero', () => {
+    expect(poolPickCount(empty)).toBe(0)
+  })
+
+  test('the count is every chip in the column, learning included', () => {
+    // the column header counts what the player has listed, not what the team can draft with:
+    // a learning champion is still a champion in the column
+    expect(poolPickCount({ ...empty, main: [1, 2], wip: [3] })).toBe(3)
+    expect(poolPickCount({ ...empty, situational: [1], blind: [2, 3] })).toBe(3)
   })
 })
 

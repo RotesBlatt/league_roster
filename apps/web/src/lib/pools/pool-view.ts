@@ -44,6 +44,17 @@ export function poolCompletion(people: readonly Pick<PoolPersonDto, 'lists'>[]):
   return { filled, total, text: `${filled} of ${total} filled their pool` }
 }
 
+/**
+ * How many chips one column carries, across all four bands.
+ *
+ * The column header counts what the player has listed — a learning champion is still a champion in
+ * the column. The draftable-only view is `hasAnyChampion`/`poolCompletion`, which answer a
+ * different question.
+ */
+export function poolPickCount(lists: Lists): number {
+  return lists.main.length + lists.situational.length + lists.blind.length + lists.wip.length
+}
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

@@ -112,6 +112,16 @@ describe('read', () => {
     expect(mine.getAttribute('data-shape')).toBe('chip')
     expect(mine.getAttribute('data-tone')).toBe('primary')
   })
+
+  test('each column header carries the role glyph, the role, the name and the pick count', async () => {
+    renderPage()
+
+    // the count is every chip in the column: mine has two mains, the mate has none
+    expect(await screen.findByLabelText('2 picks')).toBeTruthy()
+    expect(screen.getByLabelText('0 picks')).toBeTruthy()
+    // the role glyph is League's position art, not a word
+    expect(document.querySelector('img[src*="position-top"]')).toBeTruthy()
+  })
 })
 
 describe('how a champion is drawn', () => {

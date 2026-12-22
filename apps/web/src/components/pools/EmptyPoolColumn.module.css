@@ -1,11 +1,14 @@
 /**
- * An unoccupied role slot (champion-pools.md §7). Dashed and colourless on purpose: it is a place
- * in the layout, not a person, and it must not compete with a real column for attention.
+ * An unoccupied role slot (champion-pools.md §7). The same console card geometry as a real column,
+ * dashed and colourless on purpose: it is a place in the layout, not a person, and it must not
+ * compete with a real column for attention.
  */
 
 .empty {
-  border-style: dashed;
-  border-color: var(--mantine-color-default-border);
+  height: 100%;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
   background: transparent;
   /* roughly the height of a real column's header, so the five slots line up */
   min-height: 6rem;
