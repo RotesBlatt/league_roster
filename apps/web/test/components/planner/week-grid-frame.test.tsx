@@ -43,6 +43,27 @@ describe('WeekGridFrame day columns', () => {
 })
 
 /**
+ * The visible time range (ui-rework.md §11.3 slice 5): the grid runs 09:00 → 00:00 in 30-minute
+ * rows, mono hour labels, and a 00:00 end tick after the last row. The stored data still covers the
+ * whole day — this is the frame's slice, and `window-spans.ts` owns the same boundary.
+ */
+describe('WeekGridFrame time range', () => {
+  test('the grid starts at 09:00 and paints nothing before it', () => {
+    renderFrame()
+    expect(screen.getByText('09:00')).toBeTruthy()
+    expect(screen.queryByText('08:00')).toBeNull()
+    expect(screen.queryByText('00:30')).toBeNull()
+  })
+
+  test('hours are labelled on the hour, and midnight gets an end tick', () => {
+    renderFrame()
+    expect(screen.getByText('18:00')).toBeTruthy()
+    expect(screen.queryByText('18:30')).toBeNull()
+    expect(screen.getByText('00:00')).toBeTruthy()
+  })
+})
+
+/**
  * The row height is geometry too (ui-rework.md §5.4): below `md` the cells are painted with a thumb,
  * so the frame must hand every cell a row of at least 28 px instead of the dense desktop 16. The
  * value itself is `rowHeightFor` in `lib/planner/week-view.ts`; this proves the frame applies it.

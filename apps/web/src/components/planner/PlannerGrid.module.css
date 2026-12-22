@@ -1,0 +1,157 @@
+/**
+ * The planner grid's chrome and cells (ui-rework.md §11.3 slice 5). Shared by the grid you paint
+ * (`AvailabilityGrid`) and the grid you read (`PlayableGrid`) so the two can never drift apart in
+ * cell shape — the same rule `WeekGridFrame` follows for the axis.
+ *
+ * The window outline is the prototype's connected-block pattern: cyan side borders on every
+ * playable cell, a top cap on the window's first cell, a bottom cap on its last, and a 3px
+ * `::after` bridge that spans the grid's row gap so a contiguous window reads as one block.
+ */
+
+.grid {
+  display: grid;
+  column-gap: 5px;
+  row-gap: 3px;
+  min-width: 0;
+}
+
+.timeRow {
+  display: contents;
+}
+
+.dayHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-bottom: 6px;
+}
+
+.dayName {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-soft);
+}
+
+.dayDate {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.timeLabel,
+.timeLabelEnd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.timeLabelEnd {
+  align-items: flex-start;
+  padding-top: 2px;
+}
+
+/* --- cells --------------------------------------------------------------- */
+
+.cell {
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: rgba(120, 140, 200, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(120, 140, 200, 0.06);
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
+}
+
+.paintable {
+  cursor: pointer;
+}
+
+.paintable:hover {
+  filter: brightness(1.25);
+}
+
+.paintable:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+
+.painted {
+  background: var(--violet);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* coverage bands for the read-only grid: flat tints, no halo (quiet-glow rule) */
+.bandNone {
+  background: rgba(120, 140, 200, 0.07);
+}
+
+.bandFew {
+  background: rgba(124, 58, 237, 0.3);
+}
+
+.bandMany {
+  background: rgba(124, 58, 237, 0.65);
+}
+
+/* --- connected playable windows ------------------------------------------ */
+
+.playable {
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    inset 2px 0 0 var(--cyan),
+    inset -2px 0 0 var(--cyan),
+    inset 0 0 0 999px rgba(78, 224, 212, 0.11);
+}
+
+.windowStart {
+  border-radius: 8px 8px 0 0;
+  box-shadow:
+    inset 2px 0 0 var(--cyan),
+    inset -2px 0 0 var(--cyan),
+    inset 0 2px 0 var(--cyan),
+    inset 0 0 0 999px rgba(78, 224, 212, 0.11);
+}
+
+.windowEnd {
+  border-radius: 0 0 8px 8px;
+  box-shadow:
+    inset 2px 0 0 var(--cyan),
+    inset -2px 0 0 var(--cyan),
+    inset 0 -2px 0 var(--cyan),
+    inset 0 0 0 999px rgba(78, 224, 212, 0.11);
+}
+
+.windowStart.windowEnd {
+  border-radius: 8px;
+  box-shadow:
+    inset 2px 0 0 var(--cyan),
+    inset -2px 0 0 var(--cyan),
+    inset 0 2px 0 var(--cyan),
+    inset 0 -2px 0 var(--cyan),
+    inset 0 0 0 999px rgba(78, 224, 212, 0.11);
+}
+
+/* bridge the 3px grid row-gap so a contiguous window reads as one block */
+.playable:not(.windowEnd)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 3px;
+  border-left: 2px solid var(--cyan);
+  border-right: 2px solid var(--cyan);
+  background: rgba(78, 224, 212, 0.11);
+  pointer-events: none;
+  box-sizing: border-box;
+}
