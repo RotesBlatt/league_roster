@@ -122,7 +122,7 @@ describe('the planner day view (below md)', () => {
     renderPage()
     await paintedGrid()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Fri' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fri' }))
 
     const grid = await paintedGrid()
     expect(within(grid).getByText('Fri')).toBeTruthy()
@@ -148,7 +148,7 @@ describe('the planner day view (below md)', () => {
     await paintedGrid()
 
     // today is Wednesday, so Wed is the active tab; tapping it must not move the view
-    fireEvent.click(screen.getByRole('tab', { name: 'Wed' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Wed' }))
 
     const grid = await paintedGrid()
     expect(within(grid).getByText('Wed')).toBeTruthy()

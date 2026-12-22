@@ -1,5 +1,5 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
-import { Button, Group, Loader, NativeSelect, Stack, Tabs, Text, Title } from '@mantine/core'
+import { Button, Group, Loader, NativeSelect, Stack, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   IconArrowBackUp,
@@ -269,23 +269,17 @@ export function WeekPlannerPage() {
           >
             <IconChevronLeft size={16} />
           </Button>
-          <Tabs
-            value={String(day)}
-            onChange={(value) => {
-              // ignore a deselect (null): tapping the day already on screen keeps it, rather than
-              // falling through to Monday
-              if (value !== null) setSelectedDay(Number(value))
-            }}
-            style={{ flex: 1, minWidth: 0 }}
-          >
-            <Tabs.List>
-              {DAY_LABELS.map((label, dayIndex) => (
-                <Tabs.Tab key={label} value={String(dayIndex)}>
-                  {label}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs>
+          <div style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
+            <WeekTabs
+              value={String(day)}
+              onChange={(value) => setSelectedDay(Number(value))}
+              ariaLabel="Day"
+              items={DAY_LABELS.map((label, dayIndex) => ({
+                label,
+                value: String(dayIndex),
+              }))}
+            />
+          </div>
           <Button
             variant="subtle"
             size="xs"
