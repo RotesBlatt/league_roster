@@ -89,6 +89,11 @@ export function AppLayout({ me }: { me: Me }) {
     setDrawerOpened(false)
   }, [pathname])
 
+  // the browser tab names the team the URL names, so each team's tab reads its own name
+  useEffect(() => {
+    document.title = teamName
+  }, [teamName])
+
   const logout = async () => {
     await signOut()
     queryClient.clear()
