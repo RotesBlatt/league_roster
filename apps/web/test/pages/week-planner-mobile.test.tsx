@@ -159,7 +159,7 @@ describe('the planner day view (below md)', () => {
     renderPage()
     await paintedGrid()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Playable times' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Team view' }))
 
     const grid = await screen.findByRole('group', { name: 'Everyone’s availability' })
     expect(within(grid).getByText('Wed')).toBeTruthy()

@@ -91,7 +91,7 @@ const pressed = (label: string) =>
   screen.getByRole('button', { name: label }).getAttribute('aria-pressed')
 
 /** The week has two views: what I paint, and what the team can actually play. */
-const showPlayable = () => fireEvent.click(screen.getByRole('radio', { name: 'Playable times' }))
+const showPlayable = () => fireEvent.click(screen.getByRole('button', { name: 'Team view' }))
 
 beforeEach(() => {
   resetApiState()
@@ -105,8 +105,8 @@ describe('what the page shows', () => {
   test('names the two visible weeks and the zone it speaks in', async () => {
     renderPage()
 
-    expect(await screen.findByRole('tab', { name: /This week · / })).toBeDefined()
-    expect(await screen.findByRole('tab', { name: /Next week · / })).toBeDefined()
+    expect(await screen.findByRole('button', { name: /This week · / })).toBeDefined()
+    expect(await screen.findByRole('button', { name: /Next week · / })).toBeDefined()
     expect(await screen.findByText('Europe/Berlin')).toBeDefined()
   })
 
@@ -412,7 +412,7 @@ describe('the page column and controls', () => {
   test('the planner sits in the wide 88rem column and its controls share one row', async () => {
     const { container } = renderPage()
 
-    const tab = await screen.findByRole('tab', { name: /This week · / })
+    const tab = await screen.findByRole('button', { name: /This week · / })
     const wide = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
       (el) => el.style.maxWidth === '88rem',
     )
@@ -422,30 +422,26 @@ describe('the page column and controls', () => {
     // the view switch and the week controls used to be three stacked rows; they now sit in one
     const controls = screen.getByTestId('planner-controls')
     expect(controls.contains(tab)).toBe(true)
-    expect(controls.contains(screen.getByRole('radio', { name: 'My availability' }))).toBe(true)
+    expect(controls.contains(screen.getByRole('button', { name: 'My availability' }))).toBe(true)
     expect(controls.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(true)
   })
 })
 
 describe('the view switch', () => {
-  test('sits above the week tabs, regular times first, and opens on my availability', async () => {
+  test('sits above the week tabs, my availability first, and opens on my availability', async () => {
     renderPage()
 
-    const tabs = await screen.findByRole('tab', { name: /This week · / })
-    const radios = screen.getAllByRole('radio')
+    const tabs = await screen.findByRole('button', { name: /This week · / })
 
-    const order = ['My regular times', 'My availability', 'Playable times'].map((name) =>
-      screen.getByRole('radio', { name }),
+    const order = ['My availability', 'Team view', 'Regular times'].map((name) =>
+      screen.getByRole('button', { name }),
     )
 
-    expect(order).toHaveLength(radios.length)
     expect(order[0]?.compareDocumentPosition(order[1]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(order[1]?.compareDocumentPosition(order[2]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(
-      (screen.getByRole('radio', { name: 'My availability' }) as HTMLInputElement).checked,
-    ).toBe(true)
+    expect(order[0]?.getAttribute('aria-pressed')).toBe('true')
     // the switch chooses how the week is shown, so it reads before the week it applies to
-    expect(radios[0]?.compareDocumentPosition(tabs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(order[0]?.compareDocumentPosition(tabs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })
 
@@ -483,7 +479,7 @@ describe('two views of the week', () => {
 
     await cell('Tue 20:00')
     showPlayable()
-    fireEvent.click(await screen.findByRole('radio', { name: 'My availability' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'My availability' }))
 
     expect(await screen.findByRole('group', { name: 'Your availability' })).toBeDefined()
     expect(pressed('Tue 20:00')).toBe('true')
@@ -648,8 +644,8 @@ describe('past weeks', () => {
 
     expect(await screen.findByText('complete')).toBeDefined()
     expect(screen.getByRole('group', { name: 'Everyone’s availability' })).toBeDefined()
-    // the live week's day tabs and its paint grid are gone while a past week is open
-    expect(screen.queryByRole('tab')).toBeNull()
+    // the live week's week tabs and its paint grid are gone while a past week is open
+    expect(screen.queryByRole('button', { name: /This week · / })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Your availability' })).toBeNull()
     expect(screen.getByText('past week')).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Open for editing' })).toBeNull()
@@ -664,7 +660,7 @@ describe('past weeks', () => {
     pickPastWeek('2026-11-16')
     fireEvent.click(await screen.findByRole('button', { name: 'Back to the live week' }))
 
-    expect(await screen.findByRole('tab', { name: /This week · / })).toBeDefined()
+    expect(await screen.findByRole('button', { name: /This week · / })).toBeDefined()
     expect(await screen.findByRole('group', { name: 'Your availability' })).toBeDefined()
     expect(pressed('Tue 20:00')).toBe('true')
   })
@@ -678,14 +674,14 @@ describe('past weeks', () => {
     await cell('Tue 20:00')
     // both belong to the live week: they would change nothing about the week on screen
     expect(screen.getByRole('button', { name: 'Earlier week' })).toBeDefined()
-    expect(screen.getByRole('radio', { name: 'My regular times' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Regular times' })).toBeDefined()
 
     pickPastWeek('2026-11-16')
 
     // the window controls are gone; the captain panel above is the archive's own ("Captain only")
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Earlier week' })).toBeNull())
     expect(screen.queryByRole('button', { name: 'Back to this week' })).toBeNull()
-    expect(screen.queryByRole('radio', { name: 'My regular times' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Regular times' })).toBeNull()
   })
 
   test('returning to the live week brings them back', async () => {
@@ -699,7 +695,7 @@ describe('past weeks', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Back to the live week' }))
 
     expect(await screen.findByRole('button', { name: 'Earlier week' })).toBeDefined()
-    expect(screen.getByRole('radio', { name: 'My regular times' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Regular times' })).toBeDefined()
   })
 
   test('"Back to the live week" is a primary button, not a third ghost', async () => {
@@ -788,13 +784,13 @@ describe('my regular times', () => {
     renderPage()
 
     await cell('Mon 09:00')
-    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /· Week \d+/ })).toHaveLength(2)
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Regular times' }))
     await screen.findByLabelText('Regular times grid')
 
     // a standing schedule belongs to no week, so "which week" is not a question here
-    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /· Week \d+/ })).toHaveLength(0)
     expect(screen.queryByText('now')).toBeNull()
     // the archive is still reachable, it is not about this week either
     expect(screen.getByRole('combobox', { name: 'Past week' })).toBeDefined()
@@ -804,18 +800,18 @@ describe('my regular times', () => {
     renderPage()
 
     await cell('Mon 09:00')
-    fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Regular times' }))
     await screen.findByLabelText('Regular times grid')
-    fireEvent.click(screen.getByRole('radio', { name: 'My availability' }))
+    fireEvent.click(screen.getByRole('button', { name: 'My availability' }))
 
-    expect(await screen.findByRole('tab', { name: /This week · / })).toBeDefined()
-    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(await screen.findByRole('button', { name: /This week · / })).toBeDefined()
+    expect(screen.getAllByRole('button', { name: /· Week \d+/ })).toHaveLength(2)
   })
 
   const editor = () => within(screen.getByLabelText('Regular times grid'))
 
   const openEditor = async () => {
-    fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Regular times' }))
     await screen.findByLabelText('Regular times grid')
   }
 
@@ -823,7 +819,7 @@ describe('my regular times', () => {
     renderPage()
 
     await cell('Mon 09:00')
-    fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Regular times' }))
 
     expect(await screen.findByLabelText('Regular times grid')).toBeDefined()
     // the week's own grid is replaced, not pushed down
@@ -834,10 +830,10 @@ describe('my regular times', () => {
     renderPage()
 
     await cell('Mon 09:00')
-    fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Regular times' }))
     await screen.findByLabelText('Regular times grid')
 
-    fireEvent.click(screen.getByRole('radio', { name: 'My availability' }))
+    fireEvent.click(screen.getByRole('button', { name: 'My availability' }))
 
     expect(await screen.findByRole('group', { name: 'Your availability' })).toBeDefined()
     expect(screen.queryByLabelText('Regular times grid')).toBeNull()
@@ -906,7 +902,7 @@ describe('which week is actually now', () => {
   test('the real current week is marked in the tab header', async () => {
     renderPage()
 
-    const tab = await screen.findByRole('tab', { name: /This week · / })
+    const tab = await screen.findByRole('button', { name: /This week · / })
     expect(within(tab).getByText('now')).toBeDefined()
     // only one tab is the current week
     expect(screen.getAllByText('now')).toHaveLength(1)
@@ -938,7 +934,7 @@ describe('which week is actually now', () => {
 
     renderPage()
 
-    await screen.findByRole('tab', { name: /7–13 Dec/ })
+    await screen.findByRole('button', { name: /7–13 Dec/ })
     expect(screen.queryByText('now')).toBeNull()
     expect(
       screen.getByText(/starts later than the current week \(23–29 Nov · Week 48\)/),
@@ -957,14 +953,14 @@ describe('the header', () => {
     renderPage()
 
     await cell('Tue 20:00')
-    fireEvent.click(screen.getByRole('tab', { name: /Next week/ }))
-    expect(screen.getByRole('tab', { name: /Next week/ }).getAttribute('aria-selected')).toBe(
+    fireEvent.click(screen.getByRole('button', { name: /Next week/ }))
+    expect(screen.getByRole('button', { name: /Next week/ }).getAttribute('aria-pressed')).toBe(
       'true',
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'This week' }))
 
-    expect(screen.getByRole('tab', { name: /This week · / }).getAttribute('aria-selected')).toBe(
+    expect(screen.getByRole('button', { name: /This week · / }).getAttribute('aria-pressed')).toBe(
       'true',
     )
   })
