@@ -7,7 +7,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from '@tabler/icons-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useParams } from 'react-router'
 import {
   useMe,
@@ -100,6 +100,8 @@ export function WeekPlannerPage() {
     value: startsOn,
     label: weekHeading(startsOn, data.windowStart),
   }))
+  // the archive card is shared by every week view; the regular-times view keeps its own picker
+  const archiveCard = <ArchiveCard pastWeeks={pastWeeks} pastWeek={pastWeek} onPick={setPastWeek} />
 
   return (
     <Stack gap="lg" maw={PAGE_WIDTHS.wide} mx="auto" w="100%">
@@ -218,11 +220,11 @@ export function WeekPlannerPage() {
             />
           )}
 
-          <Group gap="xs" align="flex-end" wrap="wrap" style={{ flexShrink: 0 }}>
-            {/*
-            The archive: weeks that have slid out of the two-week window. Derived from the window
-            (§5), loaded only when picked, and read-only unless a captain opens one for writing.
+          {/*
+            The archive lives in the side column for the week views; the regular-times view has no
+            side column, so its picker stays in this row.
           */}
+          {!pastWeek && view === 'regular' && (
             <NativeSelect
               size="xs"
               w={210}
@@ -231,7 +233,7 @@ export function WeekPlannerPage() {
               value={pastWeek ?? ''}
               onChange={(event) => setPastWeek(event.currentTarget.value || null)}
             />
-          </Group>
+          )}
         </Group>
       </Group>
 
@@ -307,6 +309,7 @@ export function WeekPlannerPage() {
           meId={me.data?.id ?? ''}
           names={names}
           captain={me.data?.role === 'captain'}
+          side={archiveCard}
         />
       ) : (
         <>
@@ -325,6 +328,7 @@ export function WeekPlannerPage() {
               meId={me.data?.id ?? ''}
               names={names}
               days={isMobile ? [day] : undefined}
+              side={archiveCard}
             />
           )}
           {view === 'playable' && (
@@ -334,6 +338,7 @@ export function WeekPlannerPage() {
               names={names}
               captain={me.data?.role === 'captain'}
               days={isMobile ? [day] : undefined}
+              side={archiveCard}
             />
           )}
           {/*
@@ -345,6 +350,34 @@ export function WeekPlannerPage() {
         </>
       )}
     </Stack>
+  )
+}
+
+/**
+ * The archive (§5): weeks that have slid out of the two-week window. Derived from the window,
+ * loaded only when picked, and read-only unless a captain opens one for writing.
+ */
+function ArchiveCard({
+  pastWeeks,
+  pastWeek,
+  onPick,
+}: {
+  pastWeeks: { value: string; label: string }[]
+  pastWeek: string | null
+  onPick: (value: string | null) => void
+}) {
+  return (
+    <section className={plannerStyles.sideCard}>
+      <div className={plannerStyles.cardLabel}>Archive</div>
+      <NativeSelect
+        size="xs"
+        w={210}
+        label="Past week"
+        data={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
+        value={pastWeek ?? ''}
+        onChange={(event) => onPick(event.currentTarget.value || null)}
+      />
+    </section>
   )
 }
 
@@ -537,6 +570,7 @@ function PlannerBoard({
   meId,
   names,
   days,
+  side,
 }: {
   slug: string
   week: PlannerWeekDto
@@ -545,6 +579,8 @@ function PlannerBoard({
   names: Record<string, string>
   /** The day columns to draw; the day view passes one, the week view none. */
   days?: number[]
+  /** Extra cards for the side column (the archive). */
+  side?: ReactNode
 }) {
   const save = useSaveWeek(slug)
   const paint = usePaintGrid(gridFromDays(initialDays(week, template, meId)))
@@ -612,7 +648,9 @@ function PlannerBoard({
           </span>
         </Group>
       </div>
-      <PlannerAside week={week} names={names} autosave />
+      <PlannerAside week={week} names={names} autosave>
+        {side}
+      </PlannerAside>
     </div>
   )
 }
@@ -631,6 +669,7 @@ function PlayableView({
   names,
   captain,
   days,
+  side,
 }: {
   slug: string
   week: PlannerWeekDto
@@ -638,6 +677,8 @@ function PlayableView({
   captain: boolean
   /** The day columns to draw; the day view passes one, the week view none. */
   days?: number[]
+  /** Extra cards for the side column (the archive). */
+  side?: ReactNode
 }) {
   return (
     <Stack gap="sm">
@@ -660,7 +701,9 @@ function PlayableView({
         <div className={plannerStyles.card}>
           <PlayableGrid week={week} label="Everyone’s availability" days={days} />
         </div>
-        <PlannerAside week={week} names={names} />
+        <PlannerAside week={week} names={names}>
+          {side}
+        </PlannerAside>
       </div>
     </Stack>
   )
@@ -681,6 +724,7 @@ function PastWeekView({
   meId,
   names,
   captain,
+  side,
 }: {
   slug: string
   startsOn: string
@@ -688,6 +732,8 @@ function PastWeekView({
   meId: string
   names: Record<string, string>
   captain: boolean
+  /** Extra cards for the side column (the archive). */
+  side?: ReactNode
 }) {
   const week = useWeek(slug, startsOn)
   const template = usePlannerTemplate(slug)
@@ -707,9 +753,10 @@ function PastWeekView({
           template={template.data}
           meId={meId}
           names={names}
+          side={side}
         />
       ) : (
-        <PlayableView slug={slug} week={current} names={names} captain={captain} />
+        <PlayableView slug={slug} week={current} names={names} captain={captain} side={side} />
       )}
     </Stack>
   )

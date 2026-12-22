@@ -1,5 +1,6 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { Group, Text } from '@mantine/core'
+import type { ReactNode } from 'react'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
 import {
   dateOfWeekDay,
@@ -23,18 +24,21 @@ export function PlannerAside({
   week,
   names,
   autosave = false,
+  children,
 }: {
   week: PlannerWeekDto
   names: Record<string, string>
   /** The paint view only: the grid beside this column saves itself, and says so. */
   autosave?: boolean
+  /** Extra cards below the week's own ones (archive, captain controls). */
+  children?: ReactNode
 }) {
   const ranked = flattenWindows(week)
   const stillToAnswer = week.unanswered.map((userId) => ({ userId, name: names[userId] ?? '?' }))
   const provisional = provisionalText(week)
 
   return (
-    <aside className={styles.side} aria-label="Week side panel">
+    <aside className={styles.side} aria-label="Week side panel" data-testid="planner-aside">
       <section className={styles.sideCard}>
         <div className={styles.cardLabel}>Playable windows</div>
         {ranked.length === 0 ? (
@@ -89,6 +93,7 @@ export function PlannerAside({
           <p className={styles.noteText}>Changes are saved as you paint. No button to press.</p>
         </section>
       )}
+      {children}
     </aside>
   )
 }
