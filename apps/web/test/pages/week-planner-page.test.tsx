@@ -184,7 +184,7 @@ describe('what the page shows', () => {
     expect(await screen.findByText(/Your week as saved/)).toBeDefined()
   })
 
-  test('an unanswered week starts from the standing times, and says nothing is saved yet', async () => {
+  test('an unanswered week starts from the standing times, and says changes save themselves', async () => {
     apiState.planner = {
       data: planner(week({ answered: [], unanswered: ['me', 'u2', 'u3'], availability: [] })),
       error: null,
@@ -201,7 +201,7 @@ describe('what the page shows', () => {
     await cell('Tue 23:00')
 
     expect(pressed('Tue 23:00')).toBe('true')
-    expect(await screen.findByText(/Nothing is saved until you save/)).toBeDefined()
+    expect(await screen.findByText(/Changes save themselves/)).toBeDefined()
   })
 })
 
@@ -212,8 +212,8 @@ describe('painting and saving', () => {
     fireEvent.pointerDown(await cell('Mon 09:00'))
     await waitFor(() => expect(pressed('Mon 09:00')).toBe('true'))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Save my week' }))
-    await waitFor(() => expect(apiState.sentPlanner).toBeDefined())
+    // the pause is what saves
+    await waitFor(() => expect(apiState.sentPlanner).toBeDefined(), { timeout: 3000 })
 
     const sent = apiState.sentPlanner as {
       startsOn: string
@@ -232,8 +232,7 @@ describe('painting and saving', () => {
     fireEvent.pointerDown(await cell('Wed 18:00'))
     fireEvent.pointerEnter(await cell('Wed 19:00'))
     await waitFor(() => expect(pressed('Wed 19:00')).toBe('true'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Save my week' }))
-    await waitFor(() => expect(apiState.sentPlanner).toBeDefined())
+    await waitFor(() => expect(apiState.sentPlanner).toBeDefined(), { timeout: 3000 })
 
     const sent = apiState.sentPlanner as {
       body: { days: { dayOfWeek: number; intervals: { start: number; end: number }[] }[] }
@@ -244,7 +243,7 @@ describe('painting and saving', () => {
     })
   })
 
-  test('a painted week saves itself after a pause, and undo still saves the undo', async () => {
+  test('a painted week saves itself after a pause', async () => {
     renderPage()
 
     fireEvent.pointerDown(await cell('Mon 09:00'))
@@ -256,36 +255,6 @@ describe('painting and saving', () => {
       body: { days: { intervals: { start: number; end: number }[] }[] }
     }
     expect(saved.body.days[0]?.intervals).toEqual([{ start: 540, end: 570 }])
-
-    // the grid now agrees with the server, so Save is disabled — but undo is not
-    expect(screen.getByRole('button', { name: 'Save my week' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(false)
-
-    // undoing is itself a change, so the pause saves it again
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    await waitFor(
-      () => {
-        const latest = apiState.sentPlanner as {
-          body: { days: { intervals: { start: number; end: number }[] }[] }
-        }
-        expect(latest.body.days[0]?.intervals).toEqual([])
-      },
-      { timeout: 3000 },
-    )
-    expect(pressed('Mon 09:00')).toBe('false')
-  })
-
-  test('undo puts the grid back to where the gesture started', async () => {
-    renderPage()
-
-    fireEvent.pointerDown(await cell('Thu 20:00'))
-    fireEvent.pointerEnter(await cell('Thu 22:00'))
-    await waitFor(() => expect(pressed('Thu 21:00')).toBe('true'))
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
-
-    await waitFor(() => expect(pressed('Thu 20:00')).toBe('false'))
-    expect(pressed('Thu 21:00')).toBe('false')
   })
 })
 
@@ -523,7 +492,7 @@ describe('two views of the week', () => {
 })
 
 describe('the planner’s side panel', () => {
-  test('the paint view lists the windows, the missing names and autosave beside the grid', async () => {
+  test('the paint view lists the windows and the missing names beside the grid', async () => {
     renderPage()
 
     await cell('Tue 20:00')
@@ -533,7 +502,8 @@ describe('the planner’s side panel', () => {
     expect(screen.getByText('4 free')).toBeDefined()
     expect(screen.getByText('missing: Cem')).toBeDefined()
     expect(screen.getByRole('group', { name: 'Waiting on' })).toBeDefined()
-    expect(screen.getByText('Autosave')).toBeDefined()
+    // saving happens on its own, so the panel carries no note about it
+    expect(screen.queryByText('Autosave')).toBeNull()
   })
 
   test('the paint grid carries a legend for its two cell states', async () => {
@@ -808,8 +778,8 @@ describe('past weeks', () => {
 
     expect(await screen.findByText('open for edits')).toBeDefined()
     expect(await screen.findByRole('button', { name: 'Close week' })).toBeDefined()
-    // the live board is not rendered behind it, so this is the only save on screen
-    expect(screen.getAllByRole('button', { name: 'Save my week' })).toHaveLength(1)
+    // the live board is not rendered behind it, so this is the only grid on screen
+    expect(screen.getAllByRole('group', { name: 'Your availability' })).toHaveLength(1)
   })
 })
 
@@ -846,7 +816,7 @@ describe('my regular times', () => {
 
   const openEditor = async () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
-    await screen.findByRole('button', { name: 'Save my regular times' })
+    await screen.findByLabelText('Regular times grid')
   }
 
   test('it is a third view of the week, not a section under the grid', async () => {
@@ -856,7 +826,6 @@ describe('my regular times', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'My regular times' }))
 
     expect(await screen.findByLabelText('Regular times grid')).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Save my regular times' })).toBeDefined()
     // the week's own grid is replaced, not pushed down
     expect(screen.queryByRole('group', { name: 'Your availability' })).toBeNull()
   })
@@ -875,27 +844,10 @@ describe('my regular times', () => {
     expect(apiState.sentPlannerTemplate).toBeUndefined()
   })
 
-  test('the save row sits above the grid, exactly as it does on my availability', async () => {
-    renderPage()
-
-    await cell('Mon 09:00')
-    // on the week: the row is above the grid it saves
-    const weekSave = screen.getByRole('button', { name: 'Save my week' })
-    const weekGrid = screen.getByRole('group', { name: 'Your availability' })
-    expect(weekSave.compareDocumentPosition(weekGrid)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-
-    fireEvent.click(screen.getByRole('radio', { name: 'My regular times' }))
-
-    const save = await screen.findByRole('button', { name: 'Save my regular times' })
-    const grid = screen.getByLabelText('Regular times grid')
-    expect(save.compareDocumentPosition(grid)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  })
-
   test('starts collapsed — a standing schedule is not what you came here to paint', async () => {
     renderPage()
 
     await cell('Mon 09:00')
-    expect(screen.queryByRole('button', { name: 'Save my regular times' })).toBeNull()
     expect(screen.queryByLabelText('Regular times grid')).toBeNull()
   })
 
@@ -928,8 +880,7 @@ describe('my regular times', () => {
       ),
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Save my regular times' }))
-    await waitFor(() => expect(apiState.sentPlannerTemplate).toBeDefined())
+    await waitFor(() => expect(apiState.sentPlannerTemplate).toBeDefined(), { timeout: 3000 })
 
     const sent = apiState.sentPlannerTemplate as {
       days: { dayOfWeek: number; intervals: { start: number; end: number }[] }[]
@@ -939,7 +890,7 @@ describe('my regular times', () => {
     expect(apiState.sentPlanner).toBeUndefined()
   })
 
-  test('the standing schedule autosaves, and undo survives the save', async () => {
+  test('the standing schedule autosaves', async () => {
     renderPage()
     await openEditor()
 
@@ -948,22 +899,6 @@ describe('my regular times', () => {
     await waitFor(() => expect(thursday().getAttribute('aria-pressed')).toBe('true'))
 
     await waitFor(() => expect(apiState.sentPlannerTemplate).toBeDefined(), { timeout: 3000 })
-    // a clean grid disables Save, but the last gesture is still undoable
-    expect(
-      screen.getByRole('button', { name: 'Save my regular times' }).hasAttribute('disabled'),
-    ).toBe(true)
-    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(false)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    await waitFor(
-      () => {
-        const latest = apiState.sentPlannerTemplate as {
-          days: { intervals: { start: number; end: number }[] }[]
-        }
-        expect(latest.days[3]?.intervals).toEqual([])
-      },
-      { timeout: 3000 },
-    )
   })
 })
 

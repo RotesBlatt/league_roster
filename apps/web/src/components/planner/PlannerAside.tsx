@@ -8,12 +8,11 @@ import { DAY_LABELS } from './WeekGridFrame.tsx'
 
 /**
  * The planner's side column (ui-rework.md §11.3 slice 5): the week's state beside the grid, in
- * three quiet cards — the playable windows, who is missing, and the autosave promise.
+ * two quiet cards — the playable windows and who is missing.
  *
  * It reads the same week the grid paints, and it owns no state: the windows are the API's
- * (`flattenWindows`), the pending names are the week's `unanswered`, and the autosave card only
- * describes what `GridEditor` already does. Moving this out of the grid's column is the point —
- * answering a week must not move the grid by a line.
+ * (`flattenWindows`), the pending names are the week's `unanswered`. Moving this out of the grid's
+ * column is the point — answering a week must not move the grid by a line.
  */
 export function PlannerAside({
   week,
@@ -72,13 +71,6 @@ export function PlannerAside({
             ))
           )}
         </Group>
-      </section>
-
-      <section className={styles.sideCard}>
-        <div className={styles.cardLabel}>Autosave</div>
-        <p className={styles.noteText}>
-          Painted changes save themselves a moment after you stop. The button saves immediately.
-        </p>
       </section>
     </aside>
   )
