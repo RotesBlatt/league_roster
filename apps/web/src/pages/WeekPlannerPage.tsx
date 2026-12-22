@@ -12,7 +12,12 @@ import {
   Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconArrowBackUp, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import {
+  IconArrowBackUp,
+  IconCalendarWeek,
+  IconChevronLeft,
+  IconChevronRight,
+} from '@tabler/icons-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import {
@@ -32,6 +37,9 @@ import { PlannerAside } from '../components/planner/PlannerAside.tsx'
 import plannerStyles from '../components/planner/PlannerPage.module.css'
 import { PlayableGrid } from '../components/planner/PlayableGrid.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
+// the console button, aliased: Mantine's Button still serves the captain panels until they move
+import { Button as ConsoleButton } from '../components/ui/Button.tsx'
+import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { daysFromGrid, gridFromDays } from '../lib/planner/availability-grid.ts'
 import {
@@ -39,6 +47,7 @@ import {
   initialDays,
   isoWeekNumber,
   isProvisional,
+  playableWindowLabel,
   weekHeading,
   weekRange,
   weekStartsSince,
@@ -92,6 +101,8 @@ export function WeekPlannerPage() {
   const currentWeek = currentWeekStart(data.today)
   // the day the day view is on: the picked one, or the team's today until one is picked
   const day = selectedDay ?? weekdayOf(data.today)
+  // where the current week sits among the tabs, or -1 when the window has skipped past it
+  const currentIndex = weeks.findIndex((entry) => entry.startsOn === currentWeek)
   // as deep as the team's record goes, and no deeper: `historyStart` is the first week with data
   const pastWeeks = weekStartsSince(data.historyStart, data.windowStart).map((startsOn) => ({
     value: startsOn,
@@ -100,11 +111,29 @@ export function WeekPlannerPage() {
 
   return (
     <Stack gap="lg" maw={PAGE_WIDTHS.wide} mx="auto" w="100%">
-      <Group justify="space-between" align="flex-end">
-        <Title order={2}>Week planner</Title>
-        <Text size="sm" c="dimmed">
-          {data.timezone}
-        </Text>
+      <Group justify="space-between" align="center">
+        <Stack gap={2}>
+          <Title order={2}>Week planner</Title>
+          {/* the zone is a fact about the grid, not a headline: it sits under the title, quiet */}
+          <Text size="xs" c="dimmed">
+            {data.timezone}
+          </Text>
+        </Stack>
+        <Group gap="sm">
+          <StatusPill tone="info">{playableWindowLabel(week)}</StatusPill>
+          <ConsoleButton
+            variant="primary"
+            disabled={currentIndex < 0}
+            onClick={() => {
+              // leaving a past week and landing on the current one are the same journey home
+              if (pastWeek) setPastWeek(null)
+              if (currentIndex >= 0) setSelected(String(currentIndex))
+            }}
+          >
+            <IconCalendarWeek size={15} aria-hidden />
+            This week
+          </ConsoleButton>
+        </Group>
       </Group>
 
       {/*

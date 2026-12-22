@@ -945,3 +945,27 @@ describe('which week is actually now', () => {
     ).toBeDefined()
   })
 })
+
+describe('the header', () => {
+  test("shows the week's playable windows as a pill", async () => {
+    renderPage()
+
+    expect(await screen.findByText('1 playable window')).toBeDefined()
+  })
+
+  test('This week jumps the tabs back to the current week', async () => {
+    renderPage()
+
+    await cell('Tue 20:00')
+    fireEvent.click(screen.getByRole('tab', { name: /Next week/ }))
+    expect(screen.getByRole('tab', { name: /Next week/ }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'This week' }))
+
+    expect(screen.getByRole('tab', { name: /This week · / }).getAttribute('aria-selected')).toBe(
+      'true',
+    )
+  })
+})
