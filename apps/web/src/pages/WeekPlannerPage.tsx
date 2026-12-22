@@ -28,18 +28,17 @@ import {
   useWeek,
 } from '../api/hooks.ts'
 import { GridEditor } from '../components/planner/GridEditor.tsx'
+import { PlannerAside } from '../components/planner/PlannerAside.tsx'
+import plannerStyles from '../components/planner/PlannerPage.module.css'
 import { PlayableGrid } from '../components/planner/PlayableGrid.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
-import { daysFromGrid, formatMinute, gridFromDays } from '../lib/planner/availability-grid.ts'
+import { daysFromGrid, gridFromDays } from '../lib/planner/availability-grid.ts'
 import {
   currentWeekStart,
-  flattenWindows,
   initialDays,
   isoWeekNumber,
   isProvisional,
-  missingNames,
-  provisionalText,
   weekHeading,
   weekRange,
   weekStartsSince,
@@ -305,6 +304,7 @@ export function WeekPlannerPage() {
               week={week}
               template={template.data}
               meId={me.data?.id ?? ''}
+              names={names}
               days={isMobile ? [day] : undefined}
             />
           )}
@@ -516,12 +516,14 @@ function PlannerBoard({
   week,
   template,
   meId,
+  names,
   days,
 }: {
   slug: string
   week: PlannerWeekDto
   template: PlannerTemplateDto
   meId: string
+  names: Record<string, string>
   /** The day columns to draw; the day view passes one, the week view none. */
   days?: number[]
 }) {
@@ -546,27 +548,48 @@ function PlannerBoard({
   }
 
   return (
-    <GridEditor
-      label="Your availability"
-      startsOn={week.startsOn}
-      days={days}
-      description={
-        answered
-          ? 'Your week as saved — repaint and save again to change it.'
-          : 'Starting from your regular times. Nothing is saved until you save.'
-      }
-      grid={paint.grid}
-      onBegin={paint.begin}
-      onDrag={paint.drag}
-      onEnd={paint.end}
-      onUndo={paint.undo}
-      canUndo={paint.canUndo}
-      dirty={paint.dirty}
-      revision={paint.revision}
-      saving={save.isPending}
-      saveLabel="Save my week"
-      onSave={onSave}
-    />
+    <div className={plannerStyles.layout}>
+      <div className={plannerStyles.card}>
+        <GridEditor
+          label="Your availability"
+          startsOn={week.startsOn}
+          days={days}
+          description={
+            answered
+              ? 'Your week as saved — repaint and save again to change it.'
+              : 'Starting from your regular times. Nothing is saved until you save.'
+          }
+          grid={paint.grid}
+          onBegin={paint.begin}
+          onDrag={paint.drag}
+          onEnd={paint.end}
+          onUndo={paint.undo}
+          canUndo={paint.canUndo}
+          dirty={paint.dirty}
+          revision={paint.revision}
+          saving={save.isPending}
+          saveLabel="Save my week"
+          onSave={onSave}
+        />
+        <Group className={plannerStyles.legend}>
+          <span className={plannerStyles.legendItem}>
+            <span
+              className={`${plannerStyles.legendSwatch} ${plannerStyles.legendFree}`}
+              aria-hidden="true"
+            />
+            my availability
+          </span>
+          <span className={plannerStyles.legendItem}>
+            <span
+              className={`${plannerStyles.legendSwatch} ${plannerStyles.legendEmpty}`}
+              aria-hidden="true"
+            />
+            not free
+          </span>
+        </Group>
+      </div>
+      <PlannerAside week={week} names={names} />
+    </div>
   )
 }
 
@@ -592,10 +615,6 @@ function PlayableView({
   /** The day columns to draw; the day view passes one, the week view none. */
   days?: number[]
 }) {
-  const ranked = flattenWindows(week)
-  // keyed by id: two members may share a display name, and chips are React children
-  const stillToAnswer = week.unanswered.map((userId) => ({ userId, name: names[userId] ?? '?' }))
-
   return (
     <Stack gap="sm">
       <Group gap="sm" role="group" aria-label="Week status">
@@ -613,62 +632,12 @@ function PlayableView({
         <NoPracticeControl slug={slug} week={week} captain={captain} />
       </Group>
 
-      {/*
-        How finished the week is, and who it is waiting for — one row, not two.
-
-        A sentence ("Still to answer: Ben, Cem") is a line you walk past, and these names are the
-        reason the grid understates the week: somebody who has not answered has no rows at all, so
-        the shades count only the people who did. One chip per person says that at a glance. They
-        share the line with the count so the grid below does not move when an answer lands.
-      */}
-      <Group gap="md" align="center" wrap="wrap">
-        {provisionalText(week) && (
-          <Text size="sm" c="dimmed">
-            {provisionalText(week)}
-          </Text>
-        )}
-
-        <Group gap={6} align="center" role="group" aria-label="Waiting on">
-          <Text size="sm" c="dimmed">
-            Waiting on:
-          </Text>
-          {stillToAnswer.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              everyone has answered
-            </Text>
-          ) : (
-            stillToAnswer.map((entry) => (
-              <Tag key={entry.userId} tone="muted" shape="chip">
-                {entry.name}
-              </Tag>
-            ))
-          )}
-        </Group>
-      </Group>
-
-      <PlayableGrid week={week} label="Everyone’s availability" days={days} />
-
-      {ranked.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          No session is possible at four players yet. Paint more time, or wait for the others.
-        </Text>
-      ) : (
-        ranked.slice(0, 4).map((entry) => (
-          <Group key={`${entry.dayOfWeek}-${entry.start}`} gap="xs">
-            <Text size="sm" fw={500}>
-              {DAY_LABELS[entry.dayOfWeek]} {formatMinute(entry.start)}–{formatMinute(entry.end)}
-            </Text>
-            <Tag tone="info" shape="chip">
-              {entry.count} available
-            </Tag>
-            {entry.missing.length > 0 && (
-              <Text size="xs" c="dimmed">
-                missing: {missingNames(entry, names).join(', ')}
-              </Text>
-            )}
-          </Group>
-        ))
-      )}
+      <div className={plannerStyles.layout}>
+        <div className={plannerStyles.card}>
+          <PlayableGrid week={week} label="Everyone’s availability" days={days} />
+        </div>
+        <PlannerAside week={week} names={names} />
+      </div>
     </Stack>
   )
 }
@@ -713,6 +682,7 @@ function PastWeekView({
           week={current}
           template={template.data}
           meId={meId}
+          names={names}
         />
       ) : (
         <PlayableView slug={slug} week={current} names={names} captain={captain} />

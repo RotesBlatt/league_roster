@@ -133,7 +133,7 @@ describe('what the page shows', () => {
     expect(provisional.getAttribute('data-shape')).toBe('chip')
     expect(provisional.getAttribute('data-tone')).toBe('gold')
 
-    const available = await screen.findByText('4 available')
+    const available = await screen.findByText('4 free')
     expect(available.getAttribute('data-shape')).toBe('chip')
     expect(available.getAttribute('data-tone')).toBe('info')
 
@@ -163,8 +163,8 @@ describe('what the page shows', () => {
     await cell('Tue 20:00')
     showPlayable()
 
-    expect(await screen.findByText('Tue 20:00–23:00')).toBeDefined()
-    expect(await screen.findByText('4 available')).toBeDefined()
+    expect(await screen.findByText('20:00–23:00')).toBeDefined()
+    expect(await screen.findByText('4 free')).toBeDefined()
     expect(await screen.findByText('missing: Cem')).toBeDefined()
   })
 
@@ -487,7 +487,8 @@ describe('two views of the week', () => {
     expect(await screen.findByRole('group', { name: 'Your availability' })).toBeDefined()
     // the summary used to sit under the grid, unreadable next to 336 cells
     expect(screen.queryByRole('group', { name: 'Everyone’s availability' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Waiting on' })).toBeNull()
+    // the side panel carries the week's state beside the grid, not under it
+    expect(screen.getByRole('group', { name: 'Waiting on' })).toBeDefined()
   })
 
   test('a member switches to the team grid without losing who is missing', async () => {
@@ -504,7 +505,7 @@ describe('two views of the week', () => {
     const waiting = screen.getByRole('group', { name: 'Waiting on' })
     expect(within(waiting).getByText('Ben')).toBeDefined()
     expect(within(waiting).getByText('Cem')).toBeDefined()
-    expect(screen.getByText('Tue 20:00–23:00')).toBeDefined()
+    expect(screen.getByText('20:00–23:00')).toBeDefined()
     expect(screen.getByText('missing: Cem')).toBeDefined()
   })
 
@@ -518,6 +519,49 @@ describe('two views of the week', () => {
     expect(await screen.findByRole('group', { name: 'Your availability' })).toBeDefined()
     expect(pressed('Tue 20:00')).toBe('true')
     expect(apiState.sentPlanner).toBeUndefined()
+  })
+})
+
+describe('the planner’s side panel', () => {
+  test('the paint view lists the windows, the missing names and autosave beside the grid', async () => {
+    renderPage()
+
+    await cell('Tue 20:00')
+
+    expect(await screen.findByText('Playable windows')).toBeDefined()
+    expect(screen.getByText('20:00–23:00')).toBeDefined()
+    expect(screen.getByText('4 free')).toBeDefined()
+    expect(screen.getByText('missing: Cem')).toBeDefined()
+    expect(screen.getByRole('group', { name: 'Waiting on' })).toBeDefined()
+    expect(screen.getByText('Autosave')).toBeDefined()
+  })
+
+  test('the paint grid carries a legend for its two cell states', async () => {
+    renderPage()
+
+    await cell('Tue 20:00')
+
+    expect(await screen.findByText('my availability')).toBeDefined()
+    expect(screen.getByText('not free')).toBeDefined()
+  })
+
+  test('a week with no window says so in the panel instead of an empty list', async () => {
+    apiState.planner = {
+      data: planner(
+        week({
+          availability: [],
+          days: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, windows: [] })),
+        }),
+      ),
+      error: null,
+      status: 200,
+    }
+
+    renderPage()
+
+    await cell('Tue 20:00')
+
+    expect(await screen.findByText(/No session is possible/)).toBeDefined()
   })
 })
 
@@ -535,7 +579,7 @@ describe('who has not answered yet', () => {
     expect(within(waiting).getByText('Cem')).toBeDefined()
   })
 
-  test('the count and the waiting chips share one line', async () => {
+  test('the missing card carries the provisional sentence and the waiting chips', async () => {
     renderPage()
 
     await cell('Tue 20:00')
@@ -544,10 +588,10 @@ describe('who has not answered yet', () => {
     await screen.findByText('1 of 3 answered — these times are provisional')
     const waiting = screen.getByRole('group', { name: 'Waiting on' })
 
-    // one row of exactly these two, so answering (or switching week) moves the grid by one line
-    const row = waiting.parentElement
-    expect(row?.children).toHaveLength(2)
-    expect(row?.textContent).toContain('1 of 3 answered')
+    // the sentence and the chips live in the same card, so answering moves the panel, never the grid
+    const card = waiting.closest('section')
+    expect(card?.textContent).toContain('1 of 3 answered')
+    expect(within(card as HTMLElement).getByText('Ben')).toBeDefined()
   })
 
   test('a complete week says so instead of showing an empty row', async () => {

@@ -1,0 +1,121 @@
+/**
+ * The planner page's composition (ui-rework.md §11.3 slice 5): the grid card beside a side column
+ * of quiet cards. Below `md` the column stacks under the grid — the same split the rest of the app
+ * uses (`62em`, the `md` breakpoint).
+ */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 18px;
+}
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sideCard {
+  padding: 15px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.cardLabel {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.noteText {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.windowRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.windowRow:last-child {
+  border-bottom: none;
+}
+
+.windowDay {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.windowTime {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.windowMissing {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+/* the paint grid's legend: two cell states, nothing else */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.legendSwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legendFree {
+  background: var(--violet);
+}
+
+.legendEmpty {
+  background: rgba(120, 140, 200, 0.07);
+  border: 1px solid rgba(120, 140, 200, 0.18);
+}
+
+@media (max-width: 62em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
