@@ -34,6 +34,8 @@ const today = '2026-12-01'
 const row = (id: string, playDate: string, overrides: Record<string, unknown> = {}) => ({
   id,
   opponentName: 'Anes',
+  // each row fights a different opponent, so the H2H tag stays per-rivalry
+  opponentId: `o-${id}`,
   type: 'scrim',
   typeLabel: null,
   playDate,
@@ -213,6 +215,19 @@ describe('master-detail (§13, slice 7)', () => {
     fireEvent.click(itemOf('Zweiter'))
 
     await waitFor(() => expect(apiState.sentMatchdayId).toBe('m2'))
+  })
+
+  test('the detail shows the H2H tag of the selected matchday, computed from the whole list', async () => {
+    renderPage()
+    await screen.findByText('Alpha Five vs. Radiance')
+
+    // Radiance has no decided history yet — no tag
+    expect(screen.queryByText(/H2H/)).toBeNull()
+
+    // Erster is one past win against its opponent — the tag reads the whole rivalry
+    fireEvent.click(itemOf('Erster'))
+    await waitFor(() => expect(apiState.sentMatchdayId).toBe('m1'))
+    expect(await screen.findByText('H2H 1–0')).toBeDefined()
   })
 
   test('a failed read shows the API’s sentence', async () => {

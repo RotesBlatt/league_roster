@@ -34,6 +34,7 @@ import {
   summarizeList,
   typeLabel,
 } from '../lib/matchdays/archive.ts'
+import { h2hSummary } from '../lib/matchdays/h2h.ts'
 import { archiveAction } from '../lib/matchdays/metadata.ts'
 import { formatMinute } from '../lib/planner/availability-grid.ts'
 import styles from './MatchesPage.module.css'
@@ -72,6 +73,9 @@ export function MatchesPage() {
   const next = upcoming[0]
 
   const selectedId = params.get('match') ?? defaultMatchdayId(visible, today)
+  // the H2H tag reads the whole rivalry, never the Bilanz window
+  const selectedRow = all.find((row) => row.id === selectedId)
+  const h2h = selectedRow === undefined ? null : h2hSummary(all, selectedRow.opponentId)
   const select = (id: string) => {
     const next = new URLSearchParams(params)
     next.set('match', id)
@@ -198,7 +202,7 @@ export function MatchesPage() {
         {/* the selected matchday, or a sentence instead of an empty card */}
         <section data-testid="match-detail">
           {selectedId !== null ? (
-            <MatchdayDetail slug={slug} matchId={selectedId} />
+            <MatchdayDetail slug={slug} matchId={selectedId} h2h={h2h} />
           ) : (
             <Paper withBorder p="md">
               <Text size="sm" c="dimmed">
