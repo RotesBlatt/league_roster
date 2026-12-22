@@ -12,7 +12,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { Loader, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { useMe, useMyTeams, usePools } from '../api/hooks.ts'
+import { useMe, usePools } from '../api/hooks.ts'
 import { EmptyPoolColumn } from '../components/pools/EmptyPoolColumn.tsx'
 import { PoolColumn } from '../components/pools/PoolColumn.tsx'
 import { TrashZone } from '../components/pools/TrashZone.tsx'
@@ -22,7 +22,6 @@ import { applyDrop, type DragTarget, parseDragId } from '../lib/pools/drag.ts'
 import { poolColumns } from '../lib/pools/pool-columns.ts'
 import { poolCompletion, poolPickTotal } from '../lib/pools/pool-view.ts'
 import { usePoolEditor } from '../lib/pools/use-pool-editor.ts'
-import { currentTeam } from '../lib/team/route.ts'
 import styles from './PoolsPage.module.css'
 
 /**
@@ -50,7 +49,6 @@ export function PoolsPage() {
 
   const mine = people.find((person) => person.userId === me.data?.id) ?? null
   const editor = usePoolEditor(mine, me.data ?? null)
-  const teamName = currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? 'Team'
 
   // One context for the whole page, not one per column: the trash bin sits outside every column,
   // and a droppable can only be reached from the same DndContext the chip belongs to.
@@ -81,10 +79,7 @@ export function PoolsPage() {
     // with three 56px chips to a row, and the page carries no width of its own
     <Stack gap="md">
       <div className={styles.headerRow}>
-        <div>
-          <div className={styles.crumb}>Team {teamName} / Pools</div>
-          <h1 className={styles.title}>Champion pools</h1>
-        </div>
+        <h1 className={styles.title}>Champion pools</h1>
         <div className={styles.headerActions}>
           <HelpPopover label="How pool bands work">
             <div className={styles.legendTitle}>How a pool reads</div>
