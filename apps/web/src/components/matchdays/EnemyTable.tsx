@@ -117,7 +117,7 @@ export function EnemyTable({
                     change(player, { kind: event.currentTarget.value as EnemyState['kind'] })
                   }
                   data={[
-                    { value: 'player', label: 'Spieler' },
+                    { value: 'player', label: 'Player' },
                     { value: 'sub', label: 'Sub' },
                     { value: 'coach', label: 'Coach' },
                   ]}

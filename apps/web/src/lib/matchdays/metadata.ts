@@ -55,6 +55,6 @@ export function metaPatch(draft: MetaDraft, original: MetaFields): Partial<MetaF
  */
 export function archiveAction(status: string): { next: MatchdayStatus; label: string } {
   return status === 'archived'
-    ? { next: 'scheduled', label: 'Entsperren' }
-    : { next: 'archived', label: 'Archivieren' }
+    ? { next: 'scheduled', label: 'Unarchive' }
+    : { next: 'archived', label: 'Archive' }
 }

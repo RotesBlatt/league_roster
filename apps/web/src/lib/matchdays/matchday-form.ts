@@ -68,18 +68,18 @@ export function emptyMatchdayDraft(today: string): MatchdayDraft {
 export function formErrors(draft: MatchdayDraft): string[] {
   const errors: string[] = []
 
-  if (draft.opponentName.trim() === '') errors.push('Ein Gegner wird gebraucht.')
+  if (draft.opponentName.trim() === '') errors.push('An opponent is needed.')
 
   if (draft.type === 'other' && draft.typeLabel.trim() === '') {
-    errors.push('Bei "Sonstige" fehlt die Bezeichnung.')
+    errors.push('The label for "Other" is missing.')
   }
 
-  if (!DATE_PATTERN.test(draft.playDate)) errors.push('Das Datum fehlt.')
+  if (!DATE_PATTERN.test(draft.playDate)) errors.push('The date is missing.')
 
-  if (toStartMinute(draft.startTime) === null) errors.push('Die Uhrzeit fehlt oder ist ungültig.')
+  if (toStartMinute(draft.startTime) === null) errors.push('The start time is missing or invalid.')
 
   if (!BEST_OF_CHOICES.includes(draft.bestOf as (typeof BEST_OF_CHOICES)[number])) {
-    errors.push('Die Serienlänge ist ungültig.')
+    errors.push('The series length is invalid.')
   }
 
   /**
@@ -140,6 +140,6 @@ export const TYPE_CHOICES: { value: MatchdayType; label: string }[] = MATCHDAY_T
           ? 'ACE League'
           : type === 'prime_league'
             ? 'Prime League'
-            : 'Sonstige',
+            : 'Other',
   }),
 )

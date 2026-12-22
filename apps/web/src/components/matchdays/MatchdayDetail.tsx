@@ -95,7 +95,7 @@ export function MatchdayDetail({
               <Tag>{typeLabel(matchday.type, matchday.typeLabel)}</Tag>
               <Tag>Bo{matchday.bestOf}</Tag>
               <Tag tone={matchday.status === 'archived' ? 'muted' : undefined}>
-                {matchday.status === 'archived' ? 'archiviert' : matchday.status}
+                {matchday.status === 'archived' ? 'archived' : matchday.status}
               </Tag>
               {matchday.draftUrl ? (
                 <a
@@ -111,7 +111,7 @@ export function MatchdayDetail({
 
             <div className={styles.titleRow}>
               <Title order={2}>
-                {teamName} vs. {matchday.opponentName ?? 'Gegner unbekannt'}
+                {teamName} vs. {matchday.opponentName ?? 'Unknown opponent'}
               </Title>
               {h2h ? (
                 <Tag
@@ -125,7 +125,7 @@ export function MatchdayDetail({
             </div>
 
             <div className={styles.metaLine}>
-              {`${formatDayLabel(matchday.playDate)} · ${formatMinute(matchday.startMinute)} Uhr`}
+              {`${formatDayLabel(matchday.playDate)} · ${formatMinute(matchday.startMinute)}`}
             </div>
           </div>
 
@@ -151,7 +151,7 @@ export function MatchdayDetail({
       {/* the series itself */}
       <Paper withBorder p="md">
         <Stack gap="sm">
-          <Text fw={600}>Spiele</Text>
+          <Text fw={600}>Games</Text>
           <GamesTable
             games={matchday.games}
             savingId={record.isPending ? (record.variables?.gameId ?? null) : null}
@@ -205,10 +205,10 @@ export function MatchdayDetail({
                   })
                 }
               >
-                Wirklich löschen
+                Confirm delete
               </Button>
               <Button size="compact-xs" variant="subtle" onClick={() => setConfirmDelete(false)}>
-                Abbrechen
+                Cancel
               </Button>
             </>
           ) : (
@@ -218,7 +218,7 @@ export function MatchdayDetail({
               color="red"
               onClick={() => setConfirmDelete(true)}
             >
-              Löschen
+              Delete
             </Button>
           )}
         </Group>

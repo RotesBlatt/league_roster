@@ -36,7 +36,7 @@ const TYPE_LABELS: Record<string, string> = {
   scrim: 'Scrim',
   ace_league: 'ACE League',
   prime_league: 'Prime League',
-  other: 'Sonstige',
+  other: 'Other',
 }
 
 /**
@@ -67,7 +67,7 @@ export function outcomeBadge(outcome: string): OutcomeBadge {
       return { short: 'L', label: 'Loss', tone: 'danger' }
     default:
       // a scheduled or half-played series is not a bug state (§4)
-      return { short: '–', label: 'offen', tone: 'muted' }
+      return { short: '–', label: 'unplayed', tone: 'muted' }
   }
 }
 
@@ -117,7 +117,7 @@ export function bilanzRows(summary: Record<string, TypeSummary>): BilanzRow[] {
       gamesText: `${row.games.win} : ${row.games.loss}`,
       winrateText: winrateText(row.gameWinrate),
       winrate: row.gameWinrate,
-      unplayedText: row.matches.unplayed > 0 ? `${row.matches.unplayed} offen` : null,
+      unplayedText: row.matches.unplayed > 0 ? `${row.matches.unplayed} unplayed` : null,
     }
   })
 }
@@ -244,10 +244,10 @@ export function rolesAssigned(
 export function formatDayLabel(playDate: string): string {
   const date = new Date(`${playDate}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return playDate
-  return new Intl.DateTimeFormat('de-DE', {
+  return new Intl.DateTimeFormat('en-GB', {
     weekday: 'short',
     day: '2-digit',
-    month: '2-digit',
+    month: 'short',
     timeZone: 'UTC',
   }).format(date)
 }

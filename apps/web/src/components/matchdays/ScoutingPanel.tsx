@@ -65,11 +65,11 @@ export function ScoutingPanel({
     <Paper withBorder p="md">
       <Stack gap="sm">
         <Group justify="space-between" align="baseline" wrap="wrap">
-          <Text fw={600}>Gegner</Text>
+          <Text fw={600}>Opponent</Text>
           <Group gap="sm" wrap="wrap">
             {teamMultisearchUrl ? (
               <Anchor href={teamMultisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-                Unser-Multisearch ↗
+                Our multisearch ↗
               </Anchor>
             ) : null}
           </Group>
@@ -77,7 +77,7 @@ export function ScoutingPanel({
 
         {/*
          * Once the link is known it stays: it belongs to the opponent (§9), so the panel shows a link
-         * and an "ändern", not a permanent paste box — and a new matchday against a known team can
+         * and a "change link", not a permanent paste box — and a new matchday against a known team can
          * fill its roster from the stored link in one click.
          */}
         {/*
@@ -87,7 +87,7 @@ export function ScoutingPanel({
         {!showPaste && multisearchUrl ? (
           <Group gap="sm" align="center" wrap="wrap">
             <Anchor href={multisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-              Gegner-Multisearch ↗
+              Opponent multisearch ↗
             </Anchor>
             {players.length === 0 ? (
               <Button
@@ -96,15 +96,15 @@ export function ScoutingPanel({
                 loading={importPlayers.isPending}
                 onClick={() => importPlayers.mutate({ multisearchUrl })}
               >
-                Accounts aus dem Link holen
+                Import accounts from the link
               </Button>
             ) : (
               <Text size="xs" c="dimmed">
-                Accounts sind importiert.
+                Accounts are imported.
               </Text>
             )}
             <Button size="compact-xs" variant="subtle" onClick={() => setEditing(true)}>
-              Link ändern
+              Change link
             </Button>
           </Group>
         ) : null}
@@ -115,7 +115,7 @@ export function ScoutingPanel({
           <Textarea
             size="xs"
             minRows={3}
-            placeholder="op.gg Multisearch-Link oder Name#TAG je Zeile"
+            placeholder="op.gg multisearch link or Name#TAG per line"
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}
           />
@@ -153,11 +153,11 @@ export function ScoutingPanel({
               loading={importPlayers.isPending}
               onClick={submit}
             >
-              Importieren ({previewAccounts.length})
+              Import ({previewAccounts.length})
             </Button>
             {trimmed !== '' ? (
               <Button size="xs" variant="subtle" onClick={() => setText('')}>
-                Leeren
+                Clear
               </Button>
             ) : null}
             {multisearchUrl ? (
@@ -169,7 +169,7 @@ export function ScoutingPanel({
                   setText('')
                 }}
               >
-                Abbrechen
+                Cancel
               </Button>
             ) : null}
           </Group>
@@ -183,15 +183,15 @@ export function ScoutingPanel({
         {importPlayers.isSuccess ? (
           <Alert color="teal" variant="light" p="xs">
             <Text size="xs">
-              {importPlayers.data.added} neu · {importPlayers.data.kept} bekannt ·{' '}
-              {importPlayers.data.ignored} ausgeblendet
+              {importPlayers.data.added} new · {importPlayers.data.kept} known ·{' '}
+              {importPlayers.data.ignored} hidden
             </Text>
           </Alert>
         ) : null}
 
         {players.length === 0 ? (
           <Text size="sm" c="dimmed">
-            Noch keine Spieler erfasst.
+            No players recorded yet.
           </Text>
         ) : (
           <EnemyTable
@@ -204,7 +204,7 @@ export function ScoutingPanel({
         {opponentNote ? (
           <Stack gap={0}>
             <Text size="xs" fw={600}>
-              Zum Gegner
+              Note about the opponent
             </Text>
             <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
               {opponentNote}

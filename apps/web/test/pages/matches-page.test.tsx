@@ -149,7 +149,7 @@ describe('the metric strip (§10, slice 7)', () => {
 
     // one type in the window: 1 win + 1 draw, 3:1 games, 75 %
     expect(await screen.findByText('1 W · 1 D · 0 L')).toBeDefined()
-    expect(screen.getByText('Games 3 : 1 · 75 % · 1 offen')).toBeDefined()
+    expect(screen.getByText('Games 3 : 1 · 75 % · 1 unplayed')).toBeDefined()
     // the winrate bar survives the move into the card
     expect(screen.getByRole('progressbar', { name: 'Scrim Game-Winrate' })).toBeDefined()
     // the row outside the window is not counted…
@@ -165,13 +165,13 @@ describe('the metric strip (§10, slice 7)', () => {
 
   test('"All" widens the cards and the lists (§10.4)', async () => {
     renderPage()
-    await screen.findByText('Games 3 : 1 · 75 % · 1 offen')
+    await screen.findByText('Games 3 : 1 · 75 % · 1 unplayed')
 
     fireEvent.click(screen.getByRole('button', { name: 'All' }))
 
     // the upcoming, unplayed matchday joins the window: 1 W · 1 D · 1 L and one open (§10.2)
     expect(await screen.findByText('1 W · 1 D · 1 L')).toBeDefined()
-    expect(await screen.findByText('Games 3 : 3 · 50 % · 1 offen')).toBeDefined()
+    expect(await screen.findByText('Games 3 : 3 · 50 % · 1 unplayed')).toBeDefined()
   })
 })
 
@@ -266,8 +266,8 @@ describe('the row menu (§19 #7)', () => {
     await openMenuOf('Radiance')
 
     expect(menuitem('View')).toBeTruthy()
-    expect(menuitem('Archivieren')).toBeTruthy()
-    expect(menuitem('Löschen')).toBeTruthy()
+    expect(menuitem('Archive')).toBeTruthy()
+    expect(menuitem('Delete')).toBeTruthy()
   })
 
   test('View in the menu switches the detail without leaving the page', async () => {
@@ -280,28 +280,28 @@ describe('the row menu (§19 #7)', () => {
     await waitFor(() => expect(apiState.sentMatchdayId).toBe('m1'))
   })
 
-  test('Archivieren patches that row’s status', async () => {
+  test('Archive patches that row’s status', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Radiance')
 
     await openMenuOf('Radiance')
-    fireEvent.click(await findMenuitem('Archivieren'))
+    fireEvent.click(await findMenuitem('Archive'))
 
     await waitFor(() =>
       expect(apiState.sentMatchdayPatch).toEqual({ matchId: 'm4', body: { status: 'archived' } }),
     )
   })
 
-  test('Löschen is two taps: confirm inside the menu, then the row goes', async () => {
+  test('Delete is two taps: confirm inside the menu, then the row goes', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Radiance')
 
     await openMenuOf('Radiance')
-    fireEvent.click(await findMenuitem('Löschen'))
+    fireEvent.click(await findMenuitem('Delete'))
 
     // the first tap does not delete — it asks, inside the open menu
     expect(apiState.sentMatchdayDelete).toBeUndefined()
-    fireEvent.click(await findMenuitem('Wirklich löschen'))
+    fireEvent.click(await findMenuitem('Confirm delete'))
 
     await waitFor(() => expect(apiState.sentMatchdayDelete).toBe('m4'))
   })
@@ -313,8 +313,8 @@ describe('the row menu (§19 #7)', () => {
 
     await openMenuOf('Erster')
 
-    const archive = await findMenuitem('Archivieren')
-    const del = menuitem('Löschen')
+    const archive = await findMenuitem('Archive')
+    const del = menuitem('Delete')
     expect((archive as HTMLButtonElement).disabled).toBe(true)
     expect((del as HTMLButtonElement).disabled).toBe(true)
     // View stays available — every member may look
@@ -328,12 +328,12 @@ describe('creating a matchday (§1.1, §12)', () => {
     await screen.findByText('Upcoming')
 
     // the form is not on the page until it is asked for
-    expect(screen.queryByLabelText('Gegner')).toBeNull()
+    expect(screen.queryByLabelText('Opponent')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
     // §19 #9: the type field is a Liga, not a "Wettbewerb" — a scrim is not a competition
     expect((await screen.findAllByLabelText('Liga')).length).toBeGreaterThan(0)
-    fireEvent.change(await screen.findByLabelText('Gegner'), { target: { value: '  Anes  ' } })
+    fireEvent.change(await screen.findByLabelText('Opponent'), { target: { value: '  Anes  ' } })
 
     const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
     await waitFor(() => expect(submit.disabled).toBe(false))
@@ -356,7 +356,7 @@ describe('creating a matchday (§1.1, §12)', () => {
     renderPage()
     await screen.findByText('Upcoming')
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
-    fireEvent.change(await screen.findByLabelText('Gegner'), { target: { value: 'Anes' } })
+    fireEvent.change(await screen.findByLabelText('Opponent'), { target: { value: 'Anes' } })
 
     const link = 'https://op.gg/de/lol/multisearch/euw2?summoners=Chimmi+Changa%23POA'
     fireEvent.change(screen.getByLabelText('OP.gg-Multisearch-Link'), {
@@ -386,17 +386,17 @@ describe('creating a matchday (§1.1, §12)', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
 
     // a fresh form shows no red error — the hint, and the disabled button, are the cues
-    await screen.findByLabelText('Gegner')
-    expect(screen.queryByText(/Ein Gegner wird gebraucht/)).toBeNull()
-    expect(screen.getByText(/Die Spielzeilen entstehen/)).toBeDefined()
+    await screen.findByLabelText('Opponent')
+    expect(screen.queryByText(/An opponent is needed/)).toBeNull()
+    expect(screen.getByText(/The game rows arrive/)).toBeDefined()
     expect((screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement).disabled).toBe(
       true,
     )
 
     // touch the opponent field — type, then clear — and the error appears
-    const opponent = screen.getByLabelText('Gegner')
+    const opponent = screen.getByLabelText('Opponent')
     fireEvent.change(opponent, { target: { value: 'A' } })
     fireEvent.change(opponent, { target: { value: '' } })
-    expect(screen.getByText(/Ein Gegner wird gebraucht/)).toBeDefined()
+    expect(screen.getByText(/An opponent is needed/)).toBeDefined()
   })
 })
