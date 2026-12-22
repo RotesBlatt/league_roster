@@ -416,10 +416,13 @@ describe('the captain card', () => {
   const past = (overrides: Partial<PlannerWeekDto> = {}) =>
     week({ startsOn: '2026-11-16', ...overrides })
 
-  const pickPastWeek = (value: string) =>
-    fireEvent.change(screen.getByRole('combobox', { name: 'Past week' }), {
-      target: { value },
-    })
+  const pickPastWeek = (value: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Past week' }))
+    const option = screen
+      .getAllByRole('option')
+      .find((el) => el.getAttribute('data-value') === value)
+    fireEvent.click(option!)
+  }
 
   test('the card sits in the side column between autosave and archive', async () => {
     captain()
@@ -505,14 +508,14 @@ describe('the page column and controls', () => {
     expect(controls.contains(tab)).toBe(true)
     expect(controls.contains(screen.getByRole('button', { name: 'My availability' }))).toBe(true)
     // the archive is a side-column card now, not a control in this row
-    expect(controls.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(false)
+    expect(controls.contains(screen.getByRole('button', { name: 'Past week' }))).toBe(false)
   })
 
   test('the archive picker lives in the side column', async () => {
     renderPage()
 
     const aside = await screen.findByTestId('planner-aside')
-    expect(aside.contains(screen.getByRole('combobox', { name: 'Past week' }))).toBe(true)
+    expect(aside.contains(screen.getByRole('button', { name: 'Past week' }))).toBe(true)
   })
 })
 
@@ -695,20 +698,30 @@ describe('past weeks', () => {
   const past = (overrides: Partial<PlannerWeekDto> = {}) =>
     week({ startsOn: '2026-11-16', ...overrides })
 
-  /** The archive is a dropdown at the top now, not a section you scroll to. */
-  const pickPastWeek = (value: string) =>
-    fireEvent.change(screen.getByRole('combobox', { name: 'Past week' }), {
-      target: { value },
-    })
+  /** The archive is a dropdown in the side column now, not a section you scroll to. */
+  const pickPastWeek = (value: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Past week' }))
+    const option = screen
+      .getAllByRole('option')
+      .find((el) => el.getAttribute('data-value') === value)
+    fireEvent.click(option!)
+  }
+
+  /** The list only exists while it is open, so the tests open it before reading it. */
+  const openArchive = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Past week' }))
+    return screen.getAllByRole('option')
+  }
 
   test('the archive is a control next to the week tabs, not a section at the bottom', async () => {
     renderPage()
 
     await cell('Mon 09:00')
-    expect(screen.getByRole('combobox', { name: 'Past week' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Past week' })).toBeDefined()
     // every week before the window is offered, by date
-    expect(screen.getByRole('option', { name: /16–22 Nov/ })).toBeDefined()
-    expect(screen.getByRole('option', { name: /26 Oct – 1 Nov/ })).toBeDefined()
+    const options = openArchive()
+    expect(options.some((el) => el.textContent?.includes('16–22 Nov'))).toBe(true)
+    expect(options.some((el) => el.textContent?.includes('26 Oct – 1 Nov'))).toBe(true)
     // nothing is loaded until somebody asks for it
     expect(screen.queryByRole('group', { name: 'Everyone’s availability' })).toBeNull()
     expect(apiState.sentWeekParam).toBeUndefined()
@@ -718,13 +731,12 @@ describe('past weeks', () => {
     renderPage()
 
     await cell('Mon 09:00')
-    const options = () =>
-      screen.getByRole('combobox', { name: 'Past week' }).querySelectorAll('option')
+    const options = openArchive()
 
     // the placeholder plus five past weeks, ending at the first week with data
-    expect(options()).toHaveLength(6)
-    expect(screen.getByRole('option', { name: /19–25 Oct/ })).toBeDefined()
-    expect(screen.queryByRole('option', { name: /12–18 Oct/ })).toBeNull()
+    expect(options).toHaveLength(6)
+    expect(options.some((el) => el.textContent?.includes('19–25 Oct'))).toBe(true)
+    expect(options.some((el) => el.textContent?.includes('12–18 Oct'))).toBe(false)
   })
 
   test('nothing written yet means no archive options, not a default page of empty weeks', async () => {
@@ -737,7 +749,7 @@ describe('past weeks', () => {
     renderPage()
 
     await cell('Mon 09:00')
-    const options = screen.getByRole('combobox', { name: 'Past week' }).querySelectorAll('option')
+    const options = openArchive()
 
     expect(options).toHaveLength(1)
   })
@@ -907,7 +919,7 @@ describe('my regular times', () => {
     expect(screen.queryAllByRole('button', { name: /· Week \d+/ })).toHaveLength(0)
     expect(screen.queryByText('now')).toBeNull()
     // the archive is still reachable, it is not about this week either
-    expect(screen.getByRole('combobox', { name: 'Past week' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Past week' })).toBeDefined()
   })
 
   test('the tabs come back with my availability', async () => {
