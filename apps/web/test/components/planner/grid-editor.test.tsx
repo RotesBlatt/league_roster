@@ -7,8 +7,8 @@ import { emptyGrid, type Grid } from '../../../src/lib/planner/availability-grid
 /**
  * One editor for both grids that save: the week's availability and the standing times.
  *
- * They are the same table with the same three buttons above it, so they are the same component —
- * this test is what keeps "the same" from meaning "looks similar today".
+ * Saving happens on its own after a pause, so the grid carries no controls of its own. This test
+ * is what keeps "the same" from meaning "looks similar today".
  */
 
 afterEach(() => {
@@ -24,7 +24,7 @@ const grid = (painted: boolean): Grid => {
 }
 
 function renderEditor(overrides: Partial<Parameters<typeof GridEditor>[0]> = {}) {
-  const calls = { save: 0, undo: 0, begin: 0 }
+  const calls = { save: 0, begin: 0 }
   const props = {
     label: 'Regular times grid',
     description: 'A week you have not answered yet starts from these times.',
@@ -34,13 +34,8 @@ function renderEditor(overrides: Partial<Parameters<typeof GridEditor>[0]> = {})
     },
     onDrag: () => {},
     onEnd: () => {},
-    onUndo: () => {
-      calls.undo++
-    },
-    canUndo: true,
     dirty: true,
     saving: false,
-    saveLabel: 'Save my regular times',
     onSave: () => {
       calls.save++
     },
@@ -57,47 +52,25 @@ function renderEditor(overrides: Partial<Parameters<typeof GridEditor>[0]> = {})
 }
 
 describe('GridEditor', () => {
-  test('the description and both buttons sit above the grid they save', () => {
+  test('the description sits above the grid, and there are no controls', () => {
     renderEditor()
 
-    const save = screen.getByRole('button', { name: 'Save my regular times' })
     const gridEl = screen.getByLabelText('Regular times grid')
 
     expect(screen.getByText(/starts from these times/)).toBeDefined()
-    expect(save.compareDocumentPosition(gridEl)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(screen.getByRole('button', { name: 'Undo' }).compareDocumentPosition(gridEl)).toBe(
+    expect(screen.getByText(/starts from these times/).compareDocumentPosition(gridEl)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
+    // saving happens on its own, so the only buttons on the page are the cells
+    expect(screen.queryByRole('button', { name: /Save/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 
-  test('the buttons keep the same weight in both editors: undo de-emphasised, save primary', () => {
-    renderEditor()
+  test('the grid paints from the grid it is handed', () => {
+    const calls = renderEditor({ grid: grid(true) })
 
-    // Mantine leaves `data-variant` off for its default (filled), so "primary" is "not subtle"
-    expect(screen.getByRole('button', { name: 'Undo' }).getAttribute('data-variant')).toBe('subtle')
-    expect(
-      screen.getByRole('button', { name: 'Save my regular times' }).getAttribute('data-variant'),
-    ).not.toBe('subtle')
-  })
-
-  test('nothing to undo means undo is disabled, and nothing to save means save is', () => {
-    renderEditor({ canUndo: false, dirty: false })
-
-    expect(screen.getByRole('button', { name: 'Undo' }).hasAttribute('disabled')).toBe(true)
-    expect(
-      screen.getByRole('button', { name: 'Save my regular times' }).hasAttribute('disabled'),
-    ).toBe(true)
-  })
-
-  test('the buttons call what they are given, and the grid paints from the grid it is handed', () => {
-    const calls = renderEditor({ grid: grid(true), saveLabel: 'Save my week' })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save my week' }))
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Mon 09:00' }))
 
-    expect(calls.undo).toBe(1)
-    expect(calls.save).toBe(1)
     expect(calls.begin).toBe(1)
     expect(screen.getByRole('button', { name: 'Mon 09:00' }).getAttribute('aria-pressed')).toBe(
       'true',

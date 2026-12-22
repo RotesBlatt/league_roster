@@ -19,8 +19,8 @@ export function RegularSlots({ slug }: { slug: string }) {
 
   /*
     Deliberately not re-keyed on `template.data`: saving invalidates the query, and a remount
-    there would discard the one-step undo straight after the autosave that wrote the schedule.
-    Switching away and back still opens on the stored version, which is the case that matters.
+    there would throw away the grid the user is still painting on. Switching away and back still
+    opens on the stored version, which is the case that matters.
   */
   return <SlotsEditor slug={slug} template={template.data} />
 }
@@ -49,12 +49,9 @@ function SlotsEditor({ slug, template }: { slug: string; template: PlannerTempla
       onBegin={paint.begin}
       onDrag={paint.drag}
       onEnd={paint.end}
-      onUndo={paint.undo}
-      canUndo={paint.canUndo}
       dirty={paint.dirty}
       revision={paint.revision}
       saving={save.isPending}
-      saveLabel="Save my regular times"
       onSave={onSave}
     />
   )

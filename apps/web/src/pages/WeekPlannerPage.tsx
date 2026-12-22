@@ -556,19 +556,16 @@ function PlannerBoard({
           days={days}
           description={
             answered
-              ? 'Your week as saved — repaint and save again to change it.'
-              : 'Starting from your regular times. Nothing is saved until you save.'
+              ? 'Your week as saved — repaint to change it.'
+              : 'Starting from your regular times. Changes save themselves a moment after you stop.'
           }
           grid={paint.grid}
           onBegin={paint.begin}
           onDrag={paint.drag}
           onEnd={paint.end}
-          onUndo={paint.undo}
-          canUndo={paint.canUndo}
           dirty={paint.dirty}
           revision={paint.revision}
           saving={save.isPending}
-          saveLabel="Save my week"
           onSave={onSave}
         />
         <Group className={plannerStyles.legend}>
