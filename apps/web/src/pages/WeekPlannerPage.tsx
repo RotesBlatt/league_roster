@@ -1,5 +1,5 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
-import { Button, Group, Loader, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { Button, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   IconArrowBackUp,
@@ -29,6 +29,7 @@ import { RegularSlots } from '../components/planner/RegularSlots.tsx'
 // the console button, aliased: Mantine's Button still serves the captain card until slice 8
 import { Button as ConsoleButton } from '../components/ui/Button.tsx'
 import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
+import { Select } from '../components/ui/Select.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { WeekTabs } from '../components/ui/WeekTabs.tsx'
@@ -227,13 +228,12 @@ export function WeekPlannerPage() {
             side column, so its picker stays in this row.
           */}
           {!pastWeek && view === 'regular' && (
-            <NativeSelect
-              size="xs"
-              w={210}
+            <Select
+              width={210}
               label="Past week"
-              data={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
+              options={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
               value={pastWeek ?? ''}
-              onChange={(event) => setPastWeek(event.currentTarget.value || null)}
+              onChange={(value) => setPastWeek(value || null)}
             />
           )}
         </Group>
@@ -362,13 +362,12 @@ function ArchiveCard({
   return (
     <section className={plannerStyles.sideCard}>
       <div className={plannerStyles.cardLabel}>Archive</div>
-      <NativeSelect
-        size="xs"
-        w={210}
+      <Select
+        width={210}
         label="Past week"
-        data={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
+        options={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
         value={pastWeek ?? ''}
-        onChange={(event) => onPick(event.currentTarget.value || null)}
+        onChange={(value) => onPick(value || null)}
       />
     </section>
   )
