@@ -494,11 +494,24 @@ describe('the planner’s side panel', () => {
     await cell('Tue 20:00')
 
     expect(await screen.findByText('Playable windows')).toBeDefined()
+    // the window names its day with the date under it, like the prototype's side card
+    expect(screen.getByText('Tue 24.11')).toBeDefined()
     expect(screen.getByText('20:00–23:00')).toBeDefined()
     expect(screen.getByText('4 free')).toBeDefined()
     expect(screen.getByText('missing: Cem')).toBeDefined()
     expect(screen.getByRole('group', { name: 'Waiting on' })).toBeDefined()
-    // saving happens on its own, so the panel carries no note about it
+    // the prototype's side column carries the autosave note beside the grid it describes
+    expect(screen.getByText('Autosave')).toBeDefined()
+    expect(screen.getByText('Changes are saved as you paint. No button to press.')).toBeDefined()
+  })
+
+  test('the team view carries no autosave note, because nothing there saves', async () => {
+    renderPage()
+
+    await cell('Tue 20:00')
+    showPlayable()
+
+    expect(await screen.findByRole('group', { name: 'Everyone’s availability' })).toBeDefined()
     expect(screen.queryByText('Autosave')).toBeNull()
   })
 
