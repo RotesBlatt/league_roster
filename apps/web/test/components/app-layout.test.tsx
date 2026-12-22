@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { Me } from '@lol/api/schema-types'
+import type { Me, TeamSummary } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apiState, installApiMock } from '../api-mock.ts'
 import { installAuthMock } from '../auth-mock.ts'
@@ -157,5 +157,23 @@ describe('AppLayout navigation', () => {
 
     expect(apiState.calls.championsGet).toBe(before)
     expect(screen.queryByText(/Patch 16/)).toBeNull()
+  })
+})
+
+describe('AppLayout document title', () => {
+  const bravo: TeamSummary = {
+    id: 'id-bravo',
+    slug: 'bravo',
+    name: 'Bravo Squad',
+    shortName: 'BS',
+    role: 'captain',
+  }
+
+  test('the tab names the team the URL names, not a static placeholder', async () => {
+    apiState.teamList = { data: [bravo], error: null, status: 200 }
+
+    renderAt('/t/bravo/roster')
+
+    await waitFor(() => expect(document.title).toBe('Bravo Squad'))
   })
 })
