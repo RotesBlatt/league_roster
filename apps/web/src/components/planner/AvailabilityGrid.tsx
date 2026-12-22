@@ -4,7 +4,8 @@ import {
   type Grid,
   SLOT_MINUTES,
 } from '../../lib/planner/availability-grid.ts'
-import { cellName, rowRule, WeekGridFrame } from './WeekGridFrame.tsx'
+import styles from './PlannerGrid.module.css'
+import { cellName, WeekGridFrame } from './WeekGridFrame.tsx'
 
 /**
  * The painted week: a time axis down the left, one column per day.
@@ -54,15 +55,10 @@ export function AvailabilityGrid({
             onPointerDown={() => onBegin({ dayOfWeek, cell: index })}
             onPointerEnter={() => onDrag({ dayOfWeek, cell: index })}
             onPointerUp={onEnd}
-            style={{
-              height: rowHeight,
-              padding: 0,
-              border: 'none',
-              borderRadius: 0,
-              borderTop: rowRule(index),
-              cursor: 'pointer',
-              background: free ? 'var(--mantine-color-brand-6)' : 'rgba(0,0,0,0.045)',
-            }}
+            className={[styles.cell, styles.paintable, free ? styles.painted : '']
+              .filter(Boolean)
+              .join(' ')}
+            style={{ height: rowHeight }}
           />
         )
       }}

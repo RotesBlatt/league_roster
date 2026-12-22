@@ -2,8 +2,12 @@ import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { MIN_PLAYABLE } from '@lol/shared'
 import { Group, Stack, Text } from '@mantine/core'
 import { formatMinute, SLOT_MINUTES } from '../../lib/planner/availability-grid.ts'
+import { flattenWindows } from '../../lib/planner/planner.ts'
 import { coverageFromWeek, playableFromWeek } from '../../lib/planner/playable-grid.ts'
-import { cellName, rowRule, WeekGridFrame } from './WeekGridFrame.tsx'
+import { visibleDays } from '../../lib/planner/week-view.ts'
+import { GRID_FROM_MINUTE, type WindowSpan, windowSpans } from '../../lib/planner/window-spans.ts'
+import styles from './PlannerGrid.module.css'
+import { cellName, WeekGridFrame } from './WeekGridFrame.tsx'
 
 /** Three shades, because four would be a palette nobody learns. `MIN_PLAYABLE` sets the top one. */
 type Band = 'none' | 'few' | 'many'
@@ -11,10 +15,17 @@ type Band = 'none' | 'few' | 'many'
 const bandOf = (count: number): Band =>
   count === 0 ? 'none' : count >= MIN_PLAYABLE ? 'many' : 'few'
 
-const BAND_BACKGROUND: Record<Band, string> = {
-  none: 'rgba(0,0,0,0.045)',
-  few: 'var(--mantine-color-brand-2)',
-  many: 'var(--mantine-color-brand-6)',
+const BAND_CLASS: Record<Band, string | undefined> = {
+  none: styles.bandNone,
+  few: styles.bandFew,
+  many: styles.bandMany,
+}
+
+/** Flat tints for the legend swatches — the same values the cells paint with. */
+const BAND_SWATCH: Record<Band, string> = {
+  none: 'rgba(120, 140, 200, 0.07)',
+  few: 'rgba(124, 58, 237, 0.3)',
+  many: 'rgba(124, 58, 237, 0.65)',
 }
 
 /**
@@ -28,7 +39,9 @@ const BAND_BACKGROUND: Record<Band, string> = {
  *
  * The numbers are `playable-grid.ts`'s; the windows are the API's (`findPlayWindows`). A cell only
  * counts a person when they are free for the whole half hour, which is why the outline, not the
- * shade, is what marks a window: dark means "many free", outlined means "this is a session".
+ * shade, is what marks a window: dark means "many free", outlined means "this is a session". The
+ * outline is one connected block per window (`window-spans.ts`): side borders on every playable
+ * cell, caps on the first and last, and a bridge across the row gap between them.
  */
 export function PlayableGrid({
   week,
@@ -42,6 +55,21 @@ export function PlayableGrid({
 }) {
   const coverage = coverageFromWeek(week)
   const playable = playableFromWeek(week)
+  const windows = flattenWindows(week)
+  const firstSlot = GRID_FROM_MINUTE / SLOT_MINUTES
+  // The frame defaults to the whole week; the span map must default the same way or the outline
+  // silently disappears whenever the caller leaves `days` out.
+  const drawnDays = days ?? visibleDays('week', 0)
+
+  // One span list per drawn day, computed once: the frame calls renderCell per cell, and the
+  // outline flags must not be recomputed 210 times a render.
+  const spansByDay = new Map<number, WindowSpan[]>()
+  for (const dayOfWeek of drawnDays) {
+    spansByDay.set(
+      dayOfWeek,
+      windowSpans(windows.filter((window) => window.dayOfWeek === dayOfWeek)),
+    )
+  }
 
   return (
     <Stack gap="xs">
@@ -53,6 +81,7 @@ export function PlayableGrid({
           const count = coverage[dayOfWeek]?.[index] ?? 0
           const band = bandOf(count)
           const isWindow = playable[dayOfWeek]?.[index] === true
+          const span = isWindow ? spansByDay.get(dayOfWeek)?.[index - firstSlot] : undefined
           const name = cellName(dayOfWeek, minute)
 
           return (
@@ -66,33 +95,39 @@ export function PlayableGrid({
               data-count={count}
               data-band={band}
               data-playable={isWindow ? 'true' : 'false'}
+              data-window-start={span?.start ? 'true' : 'false'}
+              data-window-end={span?.end ? 'true' : 'false'}
+              data-window-mid={span?.mid ? 'true' : 'false'}
               title={`${name}–${formatMinute(minute + SLOT_MINUTES)} · ${count === 0 ? 'nobody free' : `${count} free`}${
                 isWindow ? ' · playable' : ''
               }`}
-              style={{
-                height: rowHeight,
-                border: 'none',
-                borderTop: rowRule(index),
-                outline: isWindow ? '2px solid var(--mantine-color-brand-9)' : 'none',
-                outlineOffset: '-1px',
-                background: BAND_BACKGROUND[band],
-              }}
+              className={[
+                styles.cell,
+                BAND_CLASS[band],
+                isWindow ? styles.playable : '',
+                span?.start ? styles.windowStart : '',
+                span?.end ? styles.windowEnd : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={{ height: rowHeight }}
             />
           )
         }}
       />
 
       <Group gap="lg">
-        <Legend color={BAND_BACKGROUND.none} text="nobody" />
-        <Legend color={BAND_BACKGROUND.few} text="1–3" />
-        <Legend color={BAND_BACKGROUND.many} text="4+" />
+        <Legend color={BAND_SWATCH.none} text="nobody" />
+        <Legend color={BAND_SWATCH.few} text="1–3" />
+        <Legend color={BAND_SWATCH.many} text="4+" />
         <Group gap={6} align="center">
           <div
             style={{
               width: 14,
               height: 10,
-              outline: '2px solid var(--mantine-color-brand-9)',
-              outlineOffset: '-1px',
+              border: '2px solid var(--cyan)',
+              background: 'rgba(78, 224, 212, 0.11)',
+              borderRadius: 4,
             }}
           />
           <Text size="xs" c="dimmed">
