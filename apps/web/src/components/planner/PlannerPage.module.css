@@ -81,7 +81,7 @@
   color: var(--text-faint);
 }
 
-/* the paint grid's legend: two cell states, nothing else */
+/* the paint grid's legend: three cell states, nothing else */
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -107,6 +107,12 @@
 
 .legendFree {
   background: var(--violet);
+}
+
+.legendPlayable {
+  border: 2px solid var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 11%, transparent);
+  border-radius: 4px;
 }
 
 .legendEmpty {

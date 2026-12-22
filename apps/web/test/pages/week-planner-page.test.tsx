@@ -502,13 +502,25 @@ describe('the planner’s side panel', () => {
     expect(screen.queryByText('Autosave')).toBeNull()
   })
 
-  test('the paint grid carries a legend for its two cell states', async () => {
+  test('the paint grid carries a legend for its three cell states', async () => {
     renderPage()
 
     await cell('Tue 20:00')
 
     expect(await screen.findByText('my availability')).toBeDefined()
+    expect(screen.getByText('playable window')).toBeDefined()
     expect(screen.getByText('not free')).toBeDefined()
+  })
+
+  test("the paint view outlines the week's playable windows", async () => {
+    renderPage()
+
+    const painted = await cell('Tue 20:00')
+    expect(painted.getAttribute('data-playable')).toBe('true')
+    expect(painted.getAttribute('data-window-start')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Tue 19:30' }).getAttribute('data-playable')).toBe(
+      'false',
+    )
   })
 
   test('a week with no window says so in the panel instead of an empty list', async () => {

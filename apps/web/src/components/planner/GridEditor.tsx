@@ -1,3 +1,4 @@
+import type { PlayWindow } from '@lol/shared'
 import { Stack, Text } from '@mantine/core'
 import { useEffect, useRef } from 'react'
 import type { Cell, Grid } from '../../lib/planner/availability-grid.ts'
@@ -22,6 +23,7 @@ export function GridEditor({
   startsOn,
   description,
   days,
+  windows,
   grid,
   onBegin,
   onDrag,
@@ -39,6 +41,8 @@ export function GridEditor({
   description: string
   /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
   days?: number[]
+  /** The week's playable windows, outlined on the grid; omitted for a standing schedule. */
+  windows?: readonly (PlayWindow & { dayOfWeek: number })[]
   grid: Grid
   onBegin: (cell: Cell) => void
   onDrag: (cell: Cell) => void
@@ -78,6 +82,7 @@ export function GridEditor({
         label={label}
         startsOn={startsOn}
         days={days}
+        windows={windows}
         onBegin={onBegin}
         onDrag={onDrag}
         onEnd={onEnd}

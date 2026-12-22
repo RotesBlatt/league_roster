@@ -1,9 +1,12 @@
+import type { PlayWindow } from '@lol/shared'
 import {
   type Cell,
   formatMinute,
   type Grid,
   SLOT_MINUTES,
 } from '../../lib/planner/availability-grid.ts'
+import { visibleDays } from '../../lib/planner/week-view.ts'
+import { GRID_FROM_MINUTE, type WindowSpan, windowSpans } from '../../lib/planner/window-spans.ts'
 import styles from './PlannerGrid.module.css'
 import { cellName, WeekGridFrame } from './WeekGridFrame.tsx'
 
@@ -22,6 +25,7 @@ export function AvailabilityGrid({
   label,
   startsOn,
   days,
+  windows,
   onBegin,
   onDrag,
   onEnd,
@@ -32,10 +36,30 @@ export function AvailabilityGrid({
   startsOn?: string
   /** The day columns to draw; defaults to the whole week. The day view passes a single day. */
   days?: number[]
+  /**
+   * The week's playable windows, so painting shows where the team can actually play. Omitted for a
+   * standing schedule, which belongs to no week and outlines nothing.
+   */
+  windows?: readonly (PlayWindow & { dayOfWeek: number })[]
   onBegin: (cell: Cell) => void
   onDrag: (cell: Cell) => void
   onEnd: () => void
 }) {
+  const firstSlot = GRID_FROM_MINUTE / SLOT_MINUTES
+  // The frame defaults to the whole week; the span map must default the same way or the outline
+  // silently disappears whenever the caller leaves `days` out.
+  const drawnDays = days ?? visibleDays('week', 0)
+
+  // One span list per drawn day, computed once: the frame calls renderCell per cell, and the
+  // outline flags must not be recomputed 210 times a render.
+  const spansByDay = new Map<number, WindowSpan[]>()
+  for (const dayOfWeek of drawnDays) {
+    spansByDay.set(
+      dayOfWeek,
+      windowSpans((windows ?? []).filter((window) => window.dayOfWeek === dayOfWeek)),
+    )
+  }
+
   return (
     <WeekGridFrame
       label={label}
@@ -43,6 +67,7 @@ export function AvailabilityGrid({
       days={days}
       renderCell={({ dayOfWeek, index, minute, rowHeight }) => {
         const free = grid[dayOfWeek]?.[index] ?? false
+        const span = spansByDay.get(dayOfWeek)?.[index - firstSlot]
         const name = cellName(dayOfWeek, minute)
 
         return (
@@ -51,11 +76,23 @@ export function AvailabilityGrid({
             type="button"
             aria-pressed={free}
             aria-label={name}
-            title={`${name}–${formatMinute(minute + SLOT_MINUTES)}`}
+            title={`${name}–${formatMinute(minute + SLOT_MINUTES)}${
+              span?.playable ? ' · playable window' : ''
+            }`}
+            data-playable={span?.playable ? 'true' : 'false'}
+            data-window-start={span?.start ? 'true' : 'false'}
+            data-window-end={span?.end ? 'true' : 'false'}
             onPointerDown={() => onBegin({ dayOfWeek, cell: index })}
             onPointerEnter={() => onDrag({ dayOfWeek, cell: index })}
             onPointerUp={onEnd}
-            className={[styles.cell, styles.paintable, free ? styles.painted : '']
+            className={[
+              styles.cell,
+              styles.paintable,
+              free ? styles.painted : '',
+              span?.playable ? styles.playable : '',
+              span?.start ? styles.windowStart : '',
+              span?.end ? styles.windowEnd : '',
+            ]
               .filter(Boolean)
               .join(' ')}
             style={{ height: rowHeight }}
