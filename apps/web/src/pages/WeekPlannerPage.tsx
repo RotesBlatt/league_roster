@@ -1,5 +1,5 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
-import { Button, Group, Loader, NativeSelect, Paper, Stack, Tabs, Text, Title } from '@mantine/core'
+import { Button, Group, Loader, NativeSelect, Stack, Tabs, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import {
   IconArrowBackUp,
@@ -26,7 +26,7 @@ import { PlannerAside } from '../components/planner/PlannerAside.tsx'
 import plannerStyles from '../components/planner/PlannerPage.module.css'
 import { PlayableGrid } from '../components/planner/PlayableGrid.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
-// the console button, aliased: Mantine's Button still serves the captain panels until they move
+// the console button, aliased: Mantine's Button still serves the captain card until slice 8
 import { Button as ConsoleButton } from '../components/ui/Button.tsx'
 import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
@@ -102,6 +102,20 @@ export function WeekPlannerPage() {
   }))
   // the archive card is shared by every week view; the regular-times view keeps its own picker
   const archiveCard = <ArchiveCard pastWeeks={pastWeeks} pastWeek={pastWeek} onPick={setPastWeek} />
+  // the captain's card sits with the week's state: window moves and the no-practice toggle for the
+  // live week, the unlock toggle for a past one. Members never see it.
+  const isCaptain = me.data?.role === 'captain'
+  const captainCard = pastWeek
+    ? isCaptain && <PastWeekCaptainCard slug={slug} startsOn={pastWeek} />
+    : isCaptain && (
+        <CaptainCard slug={slug} week={week} windowStart={data.windowStart} today={data.today} />
+      )
+  const side = (
+    <>
+      {captainCard}
+      {archiveCard}
+    </>
+  )
 
   return (
     <Stack gap="lg" maw={PAGE_WIDTHS.wide} mx="auto" w="100%">
@@ -129,18 +143,6 @@ export function WeekPlannerPage() {
           </ConsoleButton>
         </Group>
       </Group>
-
-      {/*
-        The captain's panel, in the same place for both cases: it moves the live window, or it
-        reopens the past week on screen. It is never shown to a member, and never shown to a captain
-        when it would control something that is not visible.
-      */}
-      {me.data?.role === 'captain' &&
-        (pastWeek ? (
-          <PastWeekControls slug={slug} startsOn={pastWeek} />
-        ) : (
-          <WindowControls slug={slug} windowStart={data.windowStart} today={data.today} />
-        ))}
 
       {/*
         One row of "what am I looking at": the view switch, the week tabs (or the past-week /
@@ -308,8 +310,7 @@ export function WeekPlannerPage() {
           windowStart={data.windowStart}
           meId={me.data?.id ?? ''}
           names={names}
-          captain={me.data?.role === 'captain'}
-          side={archiveCard}
+          side={side}
         />
       ) : (
         <>
@@ -328,17 +329,15 @@ export function WeekPlannerPage() {
               meId={me.data?.id ?? ''}
               names={names}
               days={isMobile ? [day] : undefined}
-              side={archiveCard}
+              side={side}
             />
           )}
           {view === 'playable' && (
             <PlayableView
-              slug={slug}
               week={week}
               names={names}
-              captain={me.data?.role === 'captain'}
               days={isMobile ? [day] : undefined}
-              side={archiveCard}
+              side={side}
             />
           )}
           {/*
@@ -382,33 +381,70 @@ function ArchiveCard({
 }
 
 /**
- * The captain's "no practice" statement about the week on screen (§12.11).
- *
- * It is deliberately not in the window panel: that panel moves *which* weeks are visible for the
- * whole team, while this is a sentence about one week. Nobody but the captain can write it, and
- * everybody can read it — the badge is the read side.
+ * The captain's card in the side column (§5, §12.11): the window moves and the week's no-practice
+ * statement, beside the rest of the week's state. Skip is team state — it moves the window for
+ * everyone, and the server, not this component, decides whether a click was allowed. A refusal (the
+ * cap, or "already on this week") is shown as the sentence the API sent.
  */
-function NoPracticeControl({
+function CaptainCard({
   slug,
   week,
-  captain,
+  windowStart,
+  today,
 }: {
   slug: string
   week: PlannerWeekDto
-  captain: boolean
+  windowStart: string
+  today: string
 }) {
+  const skip = useSkipWindow(slug)
+  const reset = useResetWindow(slug)
   const setNoPractice = useSetNoPractice(slug)
 
-  if (!week.noPractice && !captain) return null
+  const refuse = (error: Error) => notifications.show({ message: error.message, color: 'orange' })
+  const atThisWeek = currentWeekStart(today) === windowStart
 
   return (
-    <Group gap="xs" align="center">
-      {week.noPractice && (
-        <Tag tone="muted" shape="chip">
-          No practice this week
-        </Tag>
-      )}
-      {captain && (
+    <section className={plannerStyles.sideCard}>
+      <div className={plannerStyles.cardLabel}>Captain</div>
+      <Stack gap={8}>
+        <Group gap="xs" align="center" wrap="wrap">
+          <Tag tone="gold" shape="marker">
+            Captain only
+          </Tag>
+          <Text size="sm" fw={500}>
+            Planning {weekRange(windowStart)} · Week {isoWeekNumber(windowStart)}
+          </Text>
+        </Group>
+        <Group gap="xs" wrap="wrap">
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<IconChevronLeft size={14} />}
+            onClick={() => skip.mutate(-1, { onError: refuse })}
+            loading={skip.isPending}
+          >
+            Earlier week
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            rightSection={<IconChevronRight size={14} />}
+            onClick={() => skip.mutate(1, { onError: refuse })}
+            loading={skip.isPending}
+          >
+            Later week
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            onClick={() => reset.mutate(undefined, { onError: refuse })}
+            loading={reset.isPending}
+            disabled={atThisWeek}
+          >
+            Back to this week
+          </Button>
+        </Group>
         <Button
           size="xs"
           variant="default"
@@ -416,150 +452,73 @@ function NoPracticeControl({
           onClick={() =>
             setNoPractice.mutate(
               { startsOn: week.startsOn, noPractice: !week.noPractice },
-              {
-                onError: (error: Error) =>
-                  notifications.show({ message: error.message, color: 'orange' }),
-              },
+              { onError: refuse },
             )
           }
         >
           {week.noPractice ? 'Clear no practice' : 'Mark as no practice'}
         </Button>
-      )}
-    </Group>
-  )
-}
-
-/**
- * The captain's window moves (availability-planner.md §5).
- *
- * Skip is team state: it moves the window for everyone, and the server — not this component —
- * decides whether a click was allowed. A refusal (the cap, or "already on this week") is shown as
- * the sentence the API sent, because "nothing happened" is not an answer a captain can act on.
- */
-function WindowControls({
-  slug,
-  windowStart,
-  today,
-}: {
-  slug: string
-  windowStart: string
-  today: string
-}) {
-  const skip = useSkipWindow(slug)
-  const reset = useResetWindow(slug)
-
-  const refuse = (error: Error) => notifications.show({ message: error.message, color: 'orange' })
-  const atThisWeek = currentWeekStart(today) === windowStart
-
-  return (
-    <Paper withBorder radius="sm" p="xs">
-      <Stack gap={4}>
-        <Group gap="sm" align="center" wrap="wrap">
-          <Tag tone="gold" shape="marker">
-            Captain only
-          </Tag>
-          <Text size="sm" fw={500}>
-            Planning {weekRange(windowStart)} · Week {isoWeekNumber(windowStart)}
-          </Text>
-
-          <Group gap="xs" ml="auto">
-            <Button
-              size="xs"
-              variant="default"
-              leftSection={<IconChevronLeft size={14} />}
-              onClick={() => skip.mutate(-1, { onError: refuse })}
-              loading={skip.isPending}
-            >
-              Earlier week
-            </Button>
-            <Button
-              size="xs"
-              variant="default"
-              rightSection={<IconChevronRight size={14} />}
-              onClick={() => skip.mutate(1, { onError: refuse })}
-              loading={skip.isPending}
-            >
-              Later week
-            </Button>
-            {/* outlined like its siblings: as a subtle button it looked like a caption, not a
-                control, and "can I press this?" was a fair question */}
-            <Button
-              size="xs"
-              variant="default"
-              onClick={() => reset.mutate(undefined, { onError: refuse })}
-              loading={reset.isPending}
-              disabled={atThisWeek}
-            >
-              Back to this week
-            </Button>
-          </Group>
-        </Group>
-
-        <Text size="xs" c="dimmed">
+        <p className={plannerStyles.noteText}>
           Moves the two-week view for the whole team. Nothing is deleted — a week that leaves the
           window stays in History.
-        </Text>
+        </p>
       </Stack>
-    </Paper>
+    </section>
   )
 }
 
 /**
- * The captain's says over a past week (§5): reading is open to everyone, writing is not.
- *
- * It sits where the live window controls sit, because it is the same decision in a different tense —
- * "which weeks am I allowed to touch" — and because the alternative was a lone button floating above
- * the week it acts on, with nothing saying who may press it.
+ * The captain's says over a past week (§5): reading is open to everyone, writing is not. It sits in
+ * the side column with the live week's captain card, because it is the same decision in a different
+ * tense — "which weeks am I allowed to touch".
  */
-function PastWeekControls({ slug, startsOn }: { slug: string; startsOn: string }) {
+function PastWeekCaptainCard({ slug, startsOn }: { slug: string; startsOn: string }) {
   const week = useWeek(slug, startsOn)
   const unlock = useUnlockWeek(slug)
 
   const open = week.data?.unlocked ?? false
 
   return (
-    <Paper withBorder radius="sm" p="xs" role="group" aria-label="Captain controls for a past week">
-      <Stack gap={4}>
-        <Group gap="sm" align="center" wrap="wrap">
+    <section className={plannerStyles.sideCard}>
+      <div className={plannerStyles.cardLabel}>Captain</div>
+      <Stack gap={8} role="group" aria-label="Captain controls for a past week">
+        <Group gap="xs" align="center" wrap="wrap">
           <Tag tone="gold" shape="marker">
             Captain only
           </Tag>
           <Text size="sm" fw={500}>
             {open ? 'This past week is open for editing' : 'This past week is closed'}
           </Text>
-
-          <Group gap="xs" ml="auto">
-            <Button
-              size="xs"
-              variant="default"
-              loading={unlock.isPending}
-              onClick={() =>
-                unlock.mutate(
-                  { startsOn, unlocked: !open },
-                  {
-                    onError: (error: Error) =>
-                      notifications.show({ message: error.message, color: 'orange' }),
-                  },
-                )
-              }
-            >
-              {open ? 'Close week' : 'Open for editing'}
-            </Button>
-            {open && (
-              <Tag tone="primary" shape="chip">
-                open for edits
-              </Tag>
-            )}
-          </Group>
         </Group>
-
-        <Text size="xs" c="dimmed">
+        <Group gap="xs" wrap="wrap">
+          <Button
+            size="xs"
+            variant="default"
+            loading={unlock.isPending}
+            onClick={() =>
+              unlock.mutate(
+                { startsOn, unlocked: !open },
+                {
+                  onError: (error: Error) =>
+                    notifications.show({ message: error.message, color: 'orange' }),
+                },
+              )
+            }
+          >
+            {open ? 'Close week' : 'Open for editing'}
+          </Button>
+          {open && (
+            <Tag tone="primary" shape="chip">
+              open for edits
+            </Tag>
+          )}
+        </Group>
+        <p className={plannerStyles.noteText}>
           Only a captain can reopen a finished week. Reopening lets every member save changes to it
           again; closing it turns the grid back into something everybody can only read.
-        </Text>
+        </p>
       </Stack>
-    </Paper>
+    </section>
   )
 }
 
@@ -664,17 +623,13 @@ function PlannerBoard({
  * the list says *who cannot make it*, and a session is a decision about people.
  */
 function PlayableView({
-  slug,
   week,
   names,
-  captain,
   days,
   side,
 }: {
-  slug: string
   week: PlannerWeekDto
   names: Record<string, string>
-  captain: boolean
   /** The day columns to draw; the day view passes one, the week view none. */
   days?: number[]
   /** Extra cards for the side column (the archive). */
@@ -693,8 +648,13 @@ function PlayableView({
             complete
           </Tag>
         )}
-        {/* The week's own statement sits with its completeness: both answer "what is this week?" */}
-        <NoPracticeControl slug={slug} week={week} captain={captain} />
+        {/* The week's own statement sits with its completeness: both answer "what is this week?".
+            Writing it is the captain card's business; the read side is the badge. */}
+        {week.noPractice && (
+          <Tag tone="muted" shape="chip">
+            No practice this week
+          </Tag>
+        )}
       </Group>
 
       <div className={plannerStyles.layout}>
@@ -723,7 +683,6 @@ function PastWeekView({
   windowStart,
   meId,
   names,
-  captain,
   side,
 }: {
   slug: string
@@ -731,7 +690,6 @@ function PastWeekView({
   windowStart: string
   meId: string
   names: Record<string, string>
-  captain: boolean
   /** Extra cards for the side column (the archive). */
   side?: ReactNode
 }) {
@@ -756,7 +714,7 @@ function PastWeekView({
           side={side}
         />
       ) : (
-        <PlayableView slug={slug} week={current} names={names} captain={captain} side={side} />
+        <PlayableView week={current} names={names} side={side} />
       )}
     </Stack>
   )
