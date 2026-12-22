@@ -23,7 +23,6 @@ import {
   useAddRosterEntry,
   useMe,
   useMembers,
-  useMyTeams,
   useRemoveRosterEntry,
   useRoster,
   useUpdateRosterEntry,
@@ -41,7 +40,6 @@ import {
   pickableMembers,
 } from '../lib/team/roster-form.ts'
 import { rosterStatusSummary } from '../lib/team/roster-summary.ts'
-import { currentTeam } from '../lib/team/route.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
 import styles from './RosterPage.module.css'
 
@@ -64,7 +62,6 @@ export function RosterPage() {
   const update = useUpdateRosterEntry(slug)
   const remove = useRemoveRosterEntry(slug)
   const isCaptain = me.data?.role === 'captain'
-  const teamName = currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? 'Team'
 
   // the selected row drives the inspector (slice 4); the first row starts selected
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -170,10 +167,7 @@ export function RosterPage() {
   return (
     <Stack gap="md">
       <div className={styles.headerRow}>
-        <div>
-          <div className={styles.crumb}>Team {teamName} / Roster</div>
-          <h1 className={styles.title}>Roster</h1>
-        </div>
+        <h1 className={styles.title}>Roster</h1>
         <div className={styles.headerActions}>
           {rows.length > 0 && (
             <span className={styles.statusPill}>

@@ -249,7 +249,7 @@ describe('RosterPage', () => {
     expect(within(inspector).getByText('no rank in this queue')).toBeDefined()
   })
 
-  test('the header carries the crumb, the status pill and one primary CTA', async () => {
+  test('the header carries the status pill and one primary CTA, and no crumb', async () => {
     apiState.teamList = {
       data: [{ id: 't1', slug: 'alpha', name: 'Alpha', shortName: null, role: 'captain' }],
       error: null,
@@ -257,8 +257,9 @@ describe('RosterPage', () => {
     }
     renderPage()
 
-    expect(await screen.findByText('Team Alpha / Roster')).toBeDefined()
-    expect(screen.getByText('1 active · 1 inactive')).toBeDefined()
+    expect(await screen.findByText('1 active · 1 inactive')).toBeDefined()
+    // the header is the title and its actions — nothing sits above the title
+    expect(screen.queryByText('Team Alpha / Roster')).toBeNull()
     expect(
       screen.getByRole('button', { name: /Add from team/i }).getAttribute('data-variant'),
     ).toBe('primary')

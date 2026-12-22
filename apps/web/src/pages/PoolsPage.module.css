@@ -1,5 +1,5 @@
 /* The pools page's own chrome (ui-rework.md §11.3): the page header and the hint line above the
-   board. The header shape is the roster page's — crumb over a 32px title, quiet actions right. */
+   board. The header shape is the roster page's — 32px title, quiet actions right. */
 
 .headerRow {
   display: flex;
@@ -7,13 +7,6 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-}
-
-.crumb {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-faint);
 }
 
 .title {

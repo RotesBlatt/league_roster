@@ -124,6 +124,14 @@ describe('read', () => {
     expect(legend.textContent).toContain('Learning')
   })
 
+  test('the header carries no crumb', async () => {
+    renderPage()
+
+    await screen.findByText('Champion pools')
+    // the header is the title and its actions — nothing sits above the title
+    expect(screen.queryByText('Team alpha / Pools')).toBeNull()
+  })
+
   test('the status pill counts every pick on the team', async () => {
     renderPage()
 
