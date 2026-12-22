@@ -1,3 +1,72 @@
+/* The console card (ui-rework.md §11.3): flat surface-2 tint, quiet border that brightens on
+   hover, no halo — the glow rule reserves those for active/current elements. */
+.column {
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  transition: border-color 0.18s ease;
+}
+
+.column:hover {
+  border-color: var(--border-strong);
+}
+
+/* the column head: role glyph tile, role word, player name, pick count pushed right */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1;
+}
+
+.roleGlyph {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(193, 103, 242, 0.28);
+  border-radius: 8px;
+  color: var(--violet-bright);
+  background: rgba(138, 52, 230, 0.18);
+}
+
+.roleName {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.playerName {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.count {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
 /**
  * The pool column's interactive bits (champion-pools.md §7): drag affordances and the chip menu.
  *

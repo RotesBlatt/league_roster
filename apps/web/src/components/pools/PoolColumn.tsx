@@ -3,22 +3,24 @@ import { rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sort
 import { CSS } from '@dnd-kit/utilities'
 import type { PoolPersonDto } from '@lol/api/schema-types'
 import { POOL_KIND_LABELS, type PoolKind, type PoolLists, ROLE_LABELS } from '@lol/shared'
-import { Box, Divider, Group, Paper, Stack, Text } from '@mantine/core'
+import { Box, Divider, Group, Stack, Text } from '@mantine/core'
 import { Fragment, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
 import { championLabelFor, unknownChampionName } from '../../lib/champions/labels.ts'
 import { chipActions } from '../../lib/pools/chip-actions.ts'
 import { bandDragId, championDragId, type DragTarget } from '../../lib/pools/drag.ts'
 import { poolBandGroups } from '../../lib/pools/pool-bands.ts'
-import { poolAgeText } from '../../lib/pools/pool-view.ts'
+import { poolAgeText, poolPickCount } from '../../lib/pools/pool-view.ts'
+import { roleIcon } from '../../lib/ui/role-icons.ts'
 import { ChampionIcon } from '../champions/ChampionIcon.tsx'
+import { AssetIcon } from '../ui/AssetIcon.tsx'
 import { Tag } from '../ui/Tag.tsx'
 import { ChampionPicker } from './ChampionPicker.tsx'
 import { ChipActions } from './ChipActions.tsx'
 import styles from './PoolColumn.module.css'
 
 /**
- * One person's column on the pool page (champion-pools.md §7): header, then the three bands.
+ * One person's column on the pool page (champion-pools.md §7): header, then the four bands.
  *
  * The bands are **strips of chips in priority order**, not a grid of cells — a three-champion pool
  * and a twelve-champion pool look different, and neither shows dead slots.
@@ -36,9 +38,9 @@ import styles from './PoolColumn.module.css'
  * every chip while the column is a strip, not a table. The name survives as `title`/`aria-label`.
  *
  * Size is the whole point: at 24px a chip was a colour, and the clipping bug (an `ActionIcon` fixed
- * at 30px wrapping icon+name) made it a sliver. **56px with a 4px gap puts four icons on one row** of
- * the five-column page (4 × 56 + 3 × 4 = 236px inside ~246px of column at the page's 90rem width).
- * That width is part of the decision, not a coincidence.
+ * at 30px wrapping icon+name) made it a sliver. **56px** keeps the champion recognisable; at the
+ * shell's 1240px column five console columns fit **three icons to a row** (3 × 56 + 2 × 4 = 176px
+ * inside ~205px of column). The width and the chip size are one decision, not two.
  */
 const CHIP_ICON = 56
 
@@ -253,6 +255,8 @@ export function PoolColumn({
 }) {
   const age = poolAgeText(person.updatedAt, now)
   const shown = lists ?? person.lists
+  const count = poolPickCount(shown)
+  const art = person.role ? roleIcon(person.role) : undefined
 
   // Grouped, not a flat list: the learning band is divided off from the three you can draft with
   // (`poolBandGroups`, so the divider is a tested decision rather than a line in the JSX).
@@ -273,24 +277,30 @@ export function PoolColumn({
   ))
 
   return (
-    <Paper withBorder p="sm" radius="md" h="100%" opacity={person.isActive ? 1 : 0.6}>
+    <div className={styles.column} style={{ opacity: person.isActive ? 1 : 0.6 }}>
       <Stack gap="sm">
-        <Group justify="space-between" gap={4} wrap="nowrap" align="flex-start">
-          <div>
-            <Text fw={500} size="sm">
-              {person.displayName}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {person.role ? ROLE_LABELS[person.role] : 'unassigned'}
-            </Text>
-          </div>
+        {/* role glyph + role + name, and the column's own pick count pushed right */}
+        <div className={styles.head}>
+          {art ? (
+            <span className={styles.roleGlyph}>
+              <AssetIcon src={art.src} size={14} />
+            </span>
+          ) : null}
+          <span className={styles.roleName}>
+            {person.role ? ROLE_LABELS[person.role] : 'unassigned'}
+          </span>
+          <span className={styles.playerName}>{person.displayName}</span>
           {/* the column that is yours says so; everyone else's is a read */}
           {isMine ? (
             <Tag tone="primary" shape="chip">
               you
             </Tag>
           ) : null}
-        </Group>
+          {/* the number alone is meaningless to assistive tech, so the span carries the label */}
+          <span className={styles.count} role="img" aria-label={`${count} picks`}>
+            {count}
+          </span>
+        </div>
 
         {bands}
 
@@ -298,6 +308,6 @@ export function PoolColumn({
           {age ?? 'no pool yet'}
         </Text>
       </Stack>
-    </Paper>
+    </div>
   )
 }

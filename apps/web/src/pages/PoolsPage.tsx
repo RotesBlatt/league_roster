@@ -71,9 +71,9 @@ export function PoolsPage() {
   }
 
   return (
-    // centred and bounded. 90rem is what makes the four-chips-per-row layout real: five columns at
-    // 72rem leave ~190px of content, where the fourth 56px chip wraps. The page owns the width.
-    <Stack gap="md" maw="90rem" mx="auto" w="100%">
+    // the shell's 1240px column owns the width (ui-rework.md §11.7.2): five console columns fit
+    // with three 56px chips to a row, and the page carries no width of its own
+    <Stack gap="md">
       <Group justify="space-between" align="baseline">
         <Title order={2}>Champion pools</Title>
         <Group gap="sm">
