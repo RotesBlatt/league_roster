@@ -17,6 +17,18 @@ const openList = () => {
   return screen.getByRole('listbox', { name: 'Past week' })
 }
 
+const SIDE_OPTIONS = [
+  { value: 'none', label: '–' },
+  { value: 'blue', label: 'Blau' },
+  { value: 'red', label: 'Rot' },
+]
+
+const CHAMPIONS = [
+  { value: 'ahri', label: 'Ahri' },
+  { value: 'ashe', label: 'Ashe' },
+  { value: 'garen', label: 'Garen' },
+]
+
 describe('Select', () => {
   test('the button is named by its label and shows the selected option', () => {
     render(<Select label="Past week" value="2026-11-16" onChange={() => {}} options={OPTIONS} />)
@@ -99,5 +111,90 @@ describe('Select', () => {
 
     expect(seen).toEqual(['2026-11-16'])
     expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  test('ariaLabel names the button and the list when there is no visible label', () => {
+    render(<Select ariaLabel="Side" value="blue" onChange={() => {}} options={SIDE_OPTIONS} />)
+
+    const button = screen.getByRole('button', { name: 'Side' })
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    // the accessible name comes from the attribute alone — no label text is drawn
+    expect(screen.queryByText('Side')).toBeNull()
+
+    fireEvent.click(button)
+    expect(screen.getByRole('listbox', { name: 'Side' })).toBeDefined()
+  })
+
+  test('the placeholder stands in while no option matches the value', () => {
+    render(
+      <Select
+        label="Player"
+        placeholder="Pick a player"
+        value=""
+        onChange={() => {}}
+        options={SIDE_OPTIONS}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Player' }).textContent).toContain('Pick a player')
+  })
+
+  test('clearable reports the empty value, and hides itself when the value is already empty', () => {
+    const seen: string[] = []
+    const roles = [
+      { value: 'win', label: 'W' },
+      { value: 'loss', label: 'L' },
+    ]
+    const { rerender } = render(
+      <Select label="Role" clearable value="win" onChange={(v) => seen.push(v)} options={roles} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Role' }))
+    expect(seen).toEqual([''])
+
+    rerender(
+      <Select label="Role" clearable value="" onChange={(v) => seen.push(v)} options={roles} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Clear Role' })).toBeNull()
+  })
+
+  test('searchable filters the list as the query changes', () => {
+    render(<Select label="Champion" searchable value="" onChange={() => {}} options={CHAMPIONS} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Champion' }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'as' } })
+
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    expect(screen.getByRole('option', { name: 'Ashe' })).toBeDefined()
+  })
+
+  test('enter picks the active option of the filtered list', () => {
+    const seen: string[] = []
+    render(
+      <Select
+        label="Champion"
+        searchable
+        value=""
+        onChange={(v) => seen.push(v)}
+        options={CHAMPIONS}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Champion' }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'as' } })
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
+
+    expect(seen).toEqual(['ashe'])
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  test('a search without hits says so and offers no option', () => {
+    render(<Select label="Champion" searchable value="" onChange={() => {}} options={CHAMPIONS} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Champion' }))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'zzz' } })
+
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
+    expect(screen.getByText('No matches')).toBeDefined()
   })
 })
