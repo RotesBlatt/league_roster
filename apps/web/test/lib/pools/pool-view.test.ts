@@ -6,6 +6,7 @@ import {
   poolAgeText,
   poolCompletion,
   poolPickCount,
+  poolPickTotal,
 } from '../../../src/lib/pools/pool-view.ts'
 
 /**
@@ -46,6 +47,15 @@ describe('poolPickCount', () => {
     // a learning champion is still a champion in the column
     expect(poolPickCount({ ...empty, main: [1, 2], wip: [3] })).toBe(3)
     expect(poolPickCount({ ...empty, situational: [1], blind: [2, 3] })).toBe(3)
+  })
+})
+
+describe('poolPickTotal', () => {
+  test('the team total is every chip across every pool', () => {
+    expect(poolPickTotal([])).toBe(0)
+    expect(
+      poolPickTotal([person({ main: [1, 2] }), person({ blind: [3], wip: [4] }), person()]),
+    ).toBe(4)
   })
 })
 

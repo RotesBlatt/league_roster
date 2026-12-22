@@ -113,6 +113,62 @@ describe('read', () => {
     expect(mine.getAttribute('data-tone')).toBe('primary')
   })
 
+  test('the header carries the ? legend with all four band meanings', async () => {
+    renderPage()
+
+    const legend = await screen.findByRole('tooltip')
+    expect(legend.textContent).toContain('Main — your default answer')
+    expect(legend.textContent).toContain('Situational — into specific matchups')
+    expect(legend.textContent).toContain('Blind-pickable — safe into anything')
+    // the prototype's legend predates the learning band; the ported one must not
+    expect(legend.textContent).toContain('Learning')
+  })
+
+  test('the status pill counts every pick on the team', async () => {
+    renderPage()
+
+    // mine has two mains, the mate has none
+    expect(await screen.findByText('2 picks')).toBeTruthy()
+  })
+
+  test('the pill says saving… while a write is in flight', async () => {
+    apiState.pending.poolsSave = true
+    apiState.champions = {
+      data: {
+        patch: '16.23.1',
+        previousPatch: null,
+        patchPublishedAt: null,
+        fetchedAt: null,
+        state: 'current',
+        champions: [
+          {
+            championId: 103,
+            name: 'Ahri',
+            slug: 'ahri',
+            iconUrl: 'https://cdn/103.png',
+            positions: [],
+            roles: [],
+          },
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+
+    renderPage()
+
+    fireEvent.click((await screen.findAllByLabelText('Add a champion to Main'))[0]!)
+    fireEvent.change(await screen.findByPlaceholderText('Search a champion…'), {
+      target: { value: 'ahri' },
+    })
+    fireEvent.click(await screen.findByText('Ahri'))
+
+    // the write never settles, so the saving state is on screen until the test ends — and it is
+    // the *pill* that says so, not a stray text node
+    const saving = await screen.findByText('saving…')
+    expect(saving.closest('[data-tone]')).toBeTruthy()
+  })
+
   test('the board carries a hint line above the grid', async () => {
     renderPage()
 

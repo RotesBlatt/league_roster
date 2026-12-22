@@ -142,8 +142,8 @@ export const apiState: {
     plannerGet: number
     championsGet: number
   }
-  /** a never-resolving GET, for testing loaders without a real slow network */
-  pending: { me: boolean }
+  /** a never-resolving request, for testing loaders/saving states without a real slow network */
+  pending: { me: boolean; poolsSave: boolean }
 } = {
   me: { data: null, error: null, status: 200 },
   statsList: { data: { players: [] }, error: null, status: 200 },
@@ -237,7 +237,7 @@ export const apiState: {
     plannerGet: 0,
     championsGet: 0,
   },
-  pending: { me: false },
+  pending: { me: false, poolsSave: false },
 }
 
 export function resetApiState() {
@@ -337,7 +337,7 @@ export function resetApiState() {
     plannerGet: 0,
     championsGet: 0,
   }
-  apiState.pending = { me: false }
+  apiState.pending = { me: false, poolsSave: false }
 }
 
 /** Call once per test file, before importing the components under test. */
@@ -391,7 +391,10 @@ export function installApiMock() {
       pools: {
         put: (body: unknown) => {
           apiState.sentPool = body
-          return Promise.resolve(apiState.poolSave)
+          // a pending write never settles, so a "saving…" state is observable without timers
+          return apiState.pending.poolsSave
+            ? new Promise<never>(() => {})
+            : Promise.resolve(apiState.poolSave)
         },
       },
       // global reference data: no path params, so plain verbs on the collection
