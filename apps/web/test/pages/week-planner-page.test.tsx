@@ -408,6 +408,87 @@ describe('the captain’s window', () => {
   })
 })
 
+describe('the captain card', () => {
+  const captain = () => {
+    apiState.me = { data: { ...me, role: 'captain' }, error: null, status: 200 }
+  }
+
+  const past = (overrides: Partial<PlannerWeekDto> = {}) =>
+    week({ startsOn: '2026-11-16', ...overrides })
+
+  const pickPastWeek = (value: string) =>
+    fireEvent.change(screen.getByRole('combobox', { name: 'Past week' }), {
+      target: { value },
+    })
+
+  test('the card sits in the side column between autosave and archive', async () => {
+    captain()
+    renderPage()
+
+    const aside = await screen.findByTestId('planner-aside')
+    await cell('Mon 09:00')
+    const text = aside.textContent ?? ''
+    expect(text.indexOf('Autosave')).toBeLessThan(text.indexOf('Captain'))
+    expect(text.indexOf('Captain')).toBeLessThan(text.indexOf('Archive'))
+  })
+
+  test('the card carries the window moves and says they are captain-only', async () => {
+    captain()
+    renderPage()
+
+    const aside = await screen.findByTestId('planner-aside')
+    await cell('Mon 09:00')
+    expect(aside.contains(screen.getByText('Captain only'))).toBe(true)
+    expect(aside.contains(screen.getByRole('button', { name: 'Later week' }))).toBe(true)
+    expect(aside.contains(screen.getByRole('button', { name: 'Back to this week' }))).toBe(true)
+    expect(screen.getByText('Planning 23–29 Nov · Week 48')).toBeDefined()
+  })
+
+  test('the card carries the no-practice toggle', async () => {
+    captain()
+    renderPage()
+
+    const aside = await screen.findByTestId('planner-aside')
+    await cell('Mon 09:00')
+    const toggle = await screen.findByRole('button', { name: 'Mark as no practice' })
+    expect(aside.contains(toggle)).toBe(true)
+  })
+
+  test('the captain panel above the grid is gone', async () => {
+    captain()
+    renderPage()
+
+    const aside = await screen.findByTestId('planner-aside')
+    await cell('Mon 09:00')
+    // the only captain-only marker on the page is the one in the side column
+    expect(screen.getAllByText('Captain only')).toHaveLength(1)
+    expect(aside.contains(screen.getByText('Captain only'))).toBe(true)
+  })
+
+  test('a member sees no captain card', async () => {
+    renderPage()
+
+    await cell('Mon 09:00')
+    expect(screen.queryByText('Captain')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark as no practice' })).toBeNull()
+  })
+
+  test('a past week’s card carries the unlock toggle', async () => {
+    captain()
+    apiState.plannerWeek = { data: past(), error: null, status: 200 }
+
+    renderPage()
+
+    await cell('Tue 20:00')
+    pickPastWeek('2026-11-16')
+
+    const aside = await screen.findByTestId('planner-aside')
+    const panel = await screen.findByRole('group', { name: 'Captain controls for a past week' })
+    expect(aside.contains(panel)).toBe(true)
+    expect(within(panel).getByRole('button', { name: 'Open for editing' })).toBeDefined()
+  })
+})
+
 describe('the page column and controls', () => {
   test('the planner sits in the wide 88rem column and its controls share one row', async () => {
     const { container } = renderPage()
@@ -711,7 +792,7 @@ describe('past weeks', () => {
 
     pickPastWeek('2026-11-16')
 
-    // the window controls are gone; the captain panel above is the archive's own ("Captain only")
+    // the window controls are gone; the side column's captain card is the past week's own
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Earlier week' })).toBeNull())
     expect(screen.queryByRole('button', { name: 'Back to this week' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Regular times' })).toBeNull()
