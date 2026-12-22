@@ -612,7 +612,7 @@ function PlannerBoard({
           </span>
         </Group>
       </div>
-      <PlannerAside week={week} names={names} />
+      <PlannerAside week={week} names={names} autosave />
     </div>
   )
 }

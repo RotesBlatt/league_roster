@@ -1,7 +1,12 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { Group, Text } from '@mantine/core'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
-import { flattenWindows, missingNames, provisionalText } from '../../lib/planner/planner.ts'
+import {
+  dateOfWeekDay,
+  flattenWindows,
+  missingNames,
+  provisionalText,
+} from '../../lib/planner/planner.ts'
 import { Tag } from '../ui/Tag.tsx'
 import styles from './PlannerPage.module.css'
 import { DAY_LABELS } from './WeekGridFrame.tsx'
@@ -17,9 +22,12 @@ import { DAY_LABELS } from './WeekGridFrame.tsx'
 export function PlannerAside({
   week,
   names,
+  autosave = false,
 }: {
   week: PlannerWeekDto
   names: Record<string, string>
+  /** The paint view only: the grid beside this column saves itself, and says so. */
+  autosave?: boolean
 }) {
   const ranked = flattenWindows(week)
   const stillToAnswer = week.unanswered.map((userId) => ({ userId, name: names[userId] ?? '?' }))
@@ -37,7 +45,9 @@ export function PlannerAside({
           ranked.slice(0, 4).map((entry) => (
             <div key={`${entry.dayOfWeek}-${entry.start}`} className={styles.windowRow}>
               <div>
-                <div className={styles.windowDay}>{DAY_LABELS[entry.dayOfWeek]}</div>
+                <div className={styles.windowDay}>
+                  {DAY_LABELS[entry.dayOfWeek]} {dateOfWeekDay(week.startsOn, entry.dayOfWeek)}
+                </div>
                 <div className={styles.windowTime}>
                   {formatMinute(entry.start)}–{formatMinute(entry.end)}
                 </div>
@@ -72,6 +82,13 @@ export function PlannerAside({
           )}
         </Group>
       </section>
+
+      {autosave && (
+        <section className={styles.sideCard}>
+          <div className={styles.cardLabel}>Autosave</div>
+          <p className={styles.noteText}>Changes are saved as you paint. No button to press.</p>
+        </section>
+      )}
     </aside>
   )
 }
