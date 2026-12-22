@@ -1,27 +1,26 @@
 import { canDeleteMatchday, type MatchdayStatus } from '@lol/shared'
 import {
-  Box,
+  ActionIcon,
   Button,
-  Divider,
-  Group,
   Loader,
   Menu,
   Modal,
   Paper,
   Progress,
-  SegmentedControl,
-  SimpleGrid,
   Stack,
-  Table,
   Text,
   Title,
 } from '@mantine/core'
+import { IconCalendarWeek, IconDotsVertical, IconSwords } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { useDeleteMatchday, useMatchdays, useMe, useUpdateMatchday } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { MatchdayDetail } from '../components/matchdays/MatchdayDetail.tsx'
 import { NewMatchdayForm } from '../components/matchdays/NewMatchdayForm.tsx'
+import { MetricCard } from '../components/ui/MetricCard.tsx'
+import { Panel } from '../components/ui/Panel.tsx'
+import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import {
   bilanzRange,
@@ -31,7 +30,6 @@ import {
   filterByRange,
   formatDayLabel,
   outcomeBadge,
-  scoreText,
   splitByUpcoming,
   summarizeList,
   typeLabel,
@@ -41,9 +39,10 @@ import { formatMinute } from '../lib/planner/availability-grid.ts'
 import styles from './MatchesPage.module.css'
 
 /**
- * The matchday record, one page (matchdays.md §1, §10, §13, §14): **the Bilanz inside the header,
- * the selected matchday below, the fixtures underneath** — the sheet's layout, because that is how a team
- * reviews a season.
+ * The matchday record, one page (matchdays.md §1, §10, §13; ui-rework slice 7): the Bilanz as a
+ * metric strip, then **master-detail** — the fixture list on the left, the selected matchday on the
+ * right. The list is the navigation, the detail is the reading; the sheet's two columns, not two
+ * stacked tables.
  *
  * Three decisions worth seeing at a glance:
  *
@@ -70,6 +69,7 @@ export function MatchesPage() {
   const visible = filterByRange(all, showAll ? null : bilanzRange(today))
   const bilanz = bilanzRows(summarizeList(visible))
   const { upcoming, past } = splitByUpcoming(visible, today)
+  const next = upcoming[0]
 
   const selectedId = params.get('match') ?? defaultMatchdayId(visible, today)
   const select = (id: string) => {
@@ -88,113 +88,126 @@ export function MatchesPage() {
 
   return (
     <Stack gap="lg">
-      {/* the page's identity, spread across one full-width band (§19 #2): title left, the
-          Bilanz, the window toggle and the create action right */}
+      {/* the page's identity: title left, the window toggle and the create action right */}
       <Paper withBorder p="sm" data-testid="matches-header">
-        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-          <Group gap="md" align="center" wrap="wrap">
-            <Title order={2}>Matches</Title>
-            {/*
-             * Per type, never combined (§10.2): a scrim win is not a league win. Matches and games
-             * stay different numbers (§10.1), and `0/0` renders as `—`, not `0 %` (§10.3). Compact
-             * content-sized cells — not equal-width cards that stretch a lone type across the row.
-             */}
-            {bilanz.length > 0 ? (
-              <>
-                <Divider orientation="vertical" h="2.5rem" />
-                <Group gap={0} align="stretch" wrap="wrap" data-testid="bilanz-strip">
-                  {bilanz.map((row, index) => (
-                    <Box
-                      key={row.type}
-                      data-testid={`bilanz-${row.type}`}
-                      px="md"
-                      py={0}
-                      miw={180}
-                      style={{
-                        borderLeft:
-                          index > 0 ? '1px solid var(--mantine-color-default-border)' : undefined,
-                      }}
-                    >
-                      <Stack gap={2}>
-                        <Group gap="xs" align="baseline" wrap="nowrap">
-                          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
-                            {row.label}
-                          </Text>
-                          <Text fw={700} size="sm" lh={1.1}>
-                            {row.matchesText}
-                          </Text>
-                        </Group>
-                        <Text size="xs" c="dimmed" lh={1.1}>
-                          Games {row.gamesText} · {row.winrateText}
-                          {row.unplayedText ? ` · ${row.unplayedText}` : ''}
-                        </Text>
-                        <Progress
-                          value={(row.winrate ?? 0) * 100}
-                          size={3}
-                          radius="xl"
-                          color="brand"
-                          aria-label={`${row.label} Game-Winrate`}
-                        />
-                      </Stack>
-                    </Box>
-                  ))}
-                </Group>
-              </>
-            ) : null}
-          </Group>
-          <Group gap="xs" wrap="wrap" align="center">
+        <div className={styles.headerRow}>
+          <Title order={2}>Matches</Title>
+          <div className={styles.headerActions}>
             <SegmentedControl
-              size="xs"
               value={showAll ? 'all' : 'window'}
               onChange={(value) => setShowAll(value === 'all')}
-              data={[
-                { value: 'window', label: `Letzte ${DEFAULT_WINDOW_DAYS} Tage` },
-                { value: 'all', label: 'Alle' },
+              ariaLabel="Matchday window"
+              items={[
+                { label: `Last ${DEFAULT_WINDOW_DAYS} days`, value: 'window' },
+                { label: 'All', value: 'all' },
               ]}
             />
             <Button size="xs" variant="filled" onClick={() => setCreating(true)}>
               + Match
             </Button>
-          </Group>
-        </Group>
+          </div>
+        </div>
       </Paper>
 
-      {/* the selected matchday, or a sentence instead of an empty card */}
-      {selectedId !== null ? (
-        <MatchdayDetail slug={slug} matchId={selectedId} />
-      ) : (
-        <Paper withBorder p="md">
-          <Text size="sm" c="dimmed">
-            Noch kein Matchday — „+ Match“ legt den ersten an.
-          </Text>
-        </Paper>
-      )}
+      {/*
+       * The Bilanz as the metric strip (§10, slice 7): one card per type, never combined (§10.2) —
+       * a scrim win is not a league win — with the winrate bar kept inside the card, and the next
+       * fixture beside them. Matches and games stay different numbers (§10.1), and `0/0` renders as
+       * `—`, not `0 %` (§10.3).
+       */}
+      <div className={styles.metrics} data-testid="metric-strip">
+        {bilanz.map((row) => (
+          <MetricCard
+            key={row.type}
+            icon={<IconSwords size={16} />}
+            label={row.label}
+            value={row.matchesText}
+            meta={
+              <>
+                <span>
+                  {`Games ${row.gamesText} · ${row.winrateText}${
+                    row.unplayedText ? ` · ${row.unplayedText}` : ''
+                  }`}
+                </span>
+                <Progress
+                  value={(row.winrate ?? 0) * 100}
+                  size={3}
+                  radius="xl"
+                  color="brand"
+                  aria-label={`${row.label} Game-Winrate`}
+                />
+              </>
+            }
+          />
+        ))}
+        {next ? (
+          <MetricCard
+            accent="cyan"
+            icon={<IconCalendarWeek size={16} />}
+            label="Next fixture"
+            value={`${formatDayLabel(next.playDate)} · ${formatMinute(next.startMinute)}`}
+            meta={`vs. ${next.opponentName ?? '—'} · Bo${next.bestOf}`}
+          />
+        ) : null}
+      </div>
 
       {/*
-       * Two columns side by side (§19 #10): "what is next" beside "what happened", one glance.
-       * They stack on narrow screens — two tables side by side on a phone would be cramped.
+       * Master-detail (§13, slice 7): the list navigates, the detail reads. Below `md` the two
+       * stack — list on top — because two columns on a phone would be the cramped thing again.
        */}
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" data-testid="fixture-columns">
-        <FixtureList
-          title="Anstehend"
-          rows={upcoming}
-          selectedId={selectedId}
-          onSelect={select}
-          slug={slug}
-          onDeleted={onDeleted}
-          empty="Nichts geplant."
-        />
+      <div className={styles.layout}>
+        <Panel className={styles.list} data-testid="match-list">
+          <div className={styles.sectionLabel}>Upcoming</div>
+          {upcoming.length === 0 ? (
+            <Text size="sm" c="dimmed" className={styles.empty}>
+              Nothing scheduled.
+            </Text>
+          ) : (
+            upcoming.map((row) => (
+              <FixtureItem
+                key={row.id}
+                row={row}
+                upcoming
+                selected={row.id === selectedId}
+                onSelect={select}
+                slug={slug}
+                onDeleted={onDeleted}
+              />
+            ))
+          )}
 
-        <FixtureList
-          title="Vergangen"
-          rows={past}
-          selectedId={selectedId}
-          onSelect={select}
-          slug={slug}
-          onDeleted={onDeleted}
-          empty="Noch keine gespielten Matchdays in diesem Zeitraum."
-        />
-      </SimpleGrid>
+          <div className={`${styles.sectionLabel} ${styles.sectionSpacer}`}>Past</div>
+          {past.length === 0 ? (
+            <Text size="sm" c="dimmed" className={styles.empty}>
+              No played matchdays in this window.
+            </Text>
+          ) : (
+            past.map((row) => (
+              <FixtureItem
+                key={row.id}
+                row={row}
+                selected={row.id === selectedId}
+                onSelect={select}
+                slug={slug}
+                onDeleted={onDeleted}
+              />
+            ))
+          )}
+        </Panel>
+
+        {/* the selected matchday, or a sentence instead of an empty card */}
+        <section data-testid="match-detail">
+          {selectedId !== null ? (
+            <MatchdayDetail slug={slug} matchId={selectedId} />
+          ) : (
+            <Paper withBorder p="md">
+              <Text size="sm" c="dimmed">
+                No matchdays yet — „+ Match“ creates the first one.
+              </Text>
+            </Paper>
+          )}
+        </section>
+      </div>
 
       <Modal opened={creating} onClose={() => setCreating(false)} title="Neuer Matchday" size="lg">
         <NewMatchdayForm slug={slug} today={today} onDone={() => setCreating(false)} />
@@ -210,6 +223,7 @@ interface FixtureRowData {
   typeLabel: string | null
   playDate: string
   startMinute: number
+  bestOf: number
   score: { wins: number; losses: number; played: number }
   outcome: string
   /** the row menu gates archive/delete by status and creator (§12, §19 #7) */
@@ -218,84 +232,22 @@ interface FixtureRowData {
 }
 
 /**
- * One list of fixtures (§13). "Ansehen" is the switch: it only sets `?match=`, so the detail above
- * changes without a navigation and the list stays where it is — the thing a spreadsheet cannot do.
+ * One fixture item (§13) — and its ⋯ menu (§19 #7): **View plus the row actions, without switching
+ * the detail first.** Archive and delete carry the same shared creator-or-captain gate the server
+ * enforces (§12); for a member who may not use them they are greyed out, not hidden — the menu is
+ * the same shape for everyone, and delete asks twice, inside the open menu.
  */
-function FixtureList({
-  title,
-  rows,
-  selectedId,
-  onSelect,
-  slug,
-  onDeleted,
-  empty,
-}: {
-  title: string
-  rows: FixtureRowData[]
-  selectedId: string | null
-  onSelect: (id: string) => void
-  slug: string
-  onDeleted: (id: string) => void
-  empty: string
-}) {
-  return (
-    <Paper withBorder p="md">
-      <Stack gap="sm">
-        <Group justify="space-between" align="center">
-          <Text fw={600} tt="uppercase" size="sm">
-            {title}
-          </Text>
-        </Group>
-
-        {rows.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            {empty}
-          </Text>
-        ) : (
-          <Table highlightOnHover verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Datum</Table.Th>
-                <Table.Th>Typ</Table.Th>
-                <Table.Th>Gegner</Table.Th>
-                <Table.Th>Ergebnis</Table.Th>
-                <Table.Th>Games</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((row) => (
-                <FixtureRow
-                  key={row.id}
-                  row={row}
-                  selected={row.id === selectedId}
-                  onSelect={onSelect}
-                  slug={slug}
-                  onDeleted={onDeleted}
-                />
-              ))}
-            </Table.Tbody>
-          </Table>
-        )}
-      </Stack>
-    </Paper>
-  )
-}
-
-/**
- * One fixture row (§13) — and its right-click menu (§19 #7): **Ansehen plus the header actions,
- * without switching the detail first.** Archive and delete carry the same shared creator-or-captain
- * gate the server enforces (§12); for a member who may not use them they are greyed out, not
- * hidden — the menu is the same shape for everyone, and delete asks twice, inside the open menu.
- */
-function FixtureRow({
+function FixtureItem({
   row,
+  upcoming,
   slug,
   selected,
   onSelect,
   onDeleted,
 }: {
   row: FixtureRowData
+  /** which list the item sits in — the tag follows the list, not a re-derived guess */
+  upcoming?: boolean
   slug: string
   selected: boolean
   onSelect: (id: string) => void
@@ -317,70 +269,65 @@ function FixtureRow({
   const badge = outcomeBadge(row.outcome)
 
   return (
-    <Menu shadow="md" width={180}>
-      <Menu.ContextMenu>
-        <Table.Tr
-          className={styles.row}
-          data-selected={selected ? 'true' : undefined}
-          aria-current={selected ? 'true' : undefined}
-        >
-          <Table.Td>
-            <Text size="sm">
-              {formatDayLabel(row.playDate)} · {formatMinute(row.startMinute)}
-            </Text>
-          </Table.Td>
-          <Table.Td>
-            <Tag>{typeLabel(row.type, row.typeLabel)}</Tag>
-          </Table.Td>
-          <Table.Td>
-            <Text size="sm" fw={selected ? 700 : 400}>
-              {row.opponentName ?? '—'}
-            </Text>
-          </Table.Td>
-          <Table.Td>
-            <Group gap={6} wrap="nowrap">
-              <Text size="sm" ff="monospace">
-                {scoreText(row.score)}
-              </Text>
-              <Tag tone={badge.tone} shape="chip">
-                {badge.short}
-              </Tag>
-            </Group>
-          </Table.Td>
-          <Table.Td>
-            <Text size="sm" c="dimmed">
-              {row.score.played}
-            </Text>
-          </Table.Td>
-          <Table.Td>
-            <Button size="compact-xs" variant="subtle" onClick={() => onSelect(row.id)}>
-              Ansehen
-            </Button>
-          </Table.Td>
-        </Table.Tr>
-      </Menu.ContextMenu>
+    <div className={styles.item}>
+      <button
+        type="button"
+        className={styles.itemMain}
+        data-selected={selected ? 'true' : undefined}
+        aria-current={selected ? 'true' : undefined}
+        onClick={() => onSelect(row.id)}
+      >
+        <span className={styles.itemTop}>
+          <span className={styles.opponent}>{row.opponentName ?? '—'}</span>
+          {upcoming ? (
+            <Tag tone="muted" shape="chip">
+              upcoming
+            </Tag>
+          ) : (
+            <Tag tone={badge.tone} shape="chip">
+              {badge.short}
+            </Tag>
+          )}
+        </span>
+        <span className={styles.meta}>
+          {`${typeLabel(row.type, row.typeLabel)} · ${formatDayLabel(row.playDate)} · ${formatMinute(
+            row.startMinute,
+          )} · Bo${row.bestOf}`}
+        </span>
+      </button>
 
-      <Menu.Dropdown>
-        <Menu.Item onClick={() => onSelect(row.id)}>Ansehen</Menu.Item>
-        <Menu.Item disabled={!mayDelete} onClick={() => update.mutate({ status: archive.next })}>
-          {archive.label}
-        </Menu.Item>
-        <Menu.Item
-          color="red"
-          disabled={!mayDelete}
-          // the first tap only asks — the menu stays open until the row actually goes
-          closeMenuOnClick={confirmDelete}
-          onClick={() => {
-            if (confirmDelete) {
-              remove.mutate(row.id, { onSuccess: () => onDeleted(row.id) })
-            } else {
-              setConfirmDelete(true)
-            }
-          }}
-        >
-          {confirmDelete ? 'Wirklich löschen' : 'Löschen'}
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+      <Menu position="bottom-end" width={180} withinPortal>
+        <Menu.Target>
+          <ActionIcon
+            variant="subtle"
+            size="lg"
+            aria-label={`Row actions for ${row.opponentName ?? 'matchday'}`}
+          >
+            <IconDotsVertical size={18} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => onSelect(row.id)}>View</Menu.Item>
+          <Menu.Item disabled={!mayDelete} onClick={() => update.mutate({ status: archive.next })}>
+            {archive.label}
+          </Menu.Item>
+          <Menu.Item
+            color="red"
+            disabled={!mayDelete}
+            // the first tap only asks — the menu stays open until the row actually goes
+            closeMenuOnClick={confirmDelete}
+            onClick={() => {
+              if (confirmDelete) {
+                remove.mutate(row.id, { onSuccess: () => onDeleted(row.id) })
+              } else {
+                setConfirmDelete(true)
+              }
+            }}
+          >
+            {confirmDelete ? 'Wirklich löschen' : 'Löschen'}
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </div>
   )
 }
