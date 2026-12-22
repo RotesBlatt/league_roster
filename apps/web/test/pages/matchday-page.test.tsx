@@ -125,7 +125,7 @@ describe('what the page shows', () => {
     // the day, the time, the series and the state stay visible — as the meta line and the tags,
     // not as a four-fact grid
     expect(await screen.findByText('Bo2')).toBeDefined()
-    expect(screen.getByText(/19:00 Uhr/)).toBeDefined()
+    expect(screen.getByText(/19:00/)).toBeDefined()
     expect(screen.getByText('played')).toBeDefined()
   })
 
@@ -169,7 +169,7 @@ describe('what the page shows', () => {
     expect(link.getAttribute('target')).toBe('_blank')
   })
 
-  test('a stored opponent link replaces the paste box, and "Link ändern" brings it back (§9)', async () => {
+  test('a stored opponent link replaces the paste box, and "Change link" brings it back (§9)', async () => {
     apiState.matchdayDetail = {
       data: matchday({
         opponentMultisearchUrl: 'https://op.gg/de/lol/multisearch/euw2?summoners=a%23b',
@@ -180,12 +180,12 @@ describe('what the page shows', () => {
     renderPage()
 
     // the link, verbatim, and no paste box
-    const link = (await screen.findByText('Gegner-Multisearch ↗')) as HTMLAnchorElement
+    const link = (await screen.findByText('Opponent multisearch ↗')) as HTMLAnchorElement
     expect(link.getAttribute('href')).toBe('https://op.gg/de/lol/multisearch/euw2?summoners=a%23b')
-    expect(screen.queryByPlaceholderText(/Multisearch-Link oder Name#TAG/)).toBeNull()
+    expect(screen.queryByPlaceholderText(/multisearch link or Name#TAG/)).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Link ändern' }))
-    expect(await screen.findByPlaceholderText(/Multisearch-Link oder Name#TAG/)).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Change link' }))
+    expect(await screen.findByPlaceholderText(/multisearch link or Name#TAG/)).toBeDefined()
   })
 
   test('a new matchday against a known opponent fills its roster from the stored link', async () => {
@@ -199,7 +199,7 @@ describe('what the page shows', () => {
     }
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Accounts aus dem Link holen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Import accounts from the link' }))
 
     await waitFor(() => expect(apiState.sentEnemyImport).toBeDefined())
     expect(apiState.sentEnemyImport).toEqual({
@@ -221,7 +221,7 @@ describe('what the page shows', () => {
     }
     renderPage()
 
-    const link = (await screen.findByText('Unser-Multisearch ↗')) as HTMLAnchorElement
+    const link = (await screen.findByText('Our multisearch ↗')) as HTMLAnchorElement
     expect(link.getAttribute('href')).toBe(
       'https://www.op.gg/multisearch/euw?summoners=Anna%23EUW%2CBen%231234',
     )
@@ -234,7 +234,7 @@ describe('what the page shows', () => {
     expect(screen.getAllByText('Coach').length).toBeGreaterThan(0)
     expect(await screen.findByText('their jungler always level-2 ganks bot')).toBeDefined()
     // this day's note lives in its input, so it is read as a value rather than as text
-    expect((screen.getByLabelText('Notiz zu diesem Tag') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText('Note for this matchday') as HTMLInputElement).value).toBe(
       'sub toplaner, no comms',
     )
   })
@@ -250,7 +250,7 @@ describe('what the page shows', () => {
     expect(await screen.findByText('Game 1')).toBeDefined()
     expect(await screen.findByText('Game 2')).toBeDefined()
     // game 2 was played on blue, and the row shows it without opening anything
-    const sides = screen.getAllByLabelText('Seite') as HTMLSelectElement[]
+    const sides = screen.getAllByLabelText('Side') as HTMLSelectElement[]
     expect(sides[1]?.value).toBe('blue')
   })
 
@@ -290,7 +290,7 @@ describe('recording a game (§2.1, §12)', () => {
     renderPage()
     await screen.findByText('Game 1')
 
-    const note = screen.getAllByPlaceholderText(/Notiz, z. B./)[0]!
+    const note = screen.getAllByPlaceholderText(/Note, e.g./)[0]!
     fireEvent.change(note, { target: { value: '   ' } })
     fireEvent.blur(note)
 
@@ -304,7 +304,7 @@ describe('recording a game (§2.1, §12)', () => {
     renderPage()
     await screen.findByText('Game 1')
 
-    fireEvent.change(screen.getAllByLabelText('Seite')[0]!, { target: { value: 'red' } })
+    fireEvent.change(screen.getAllByLabelText('Side')[0]!, { target: { value: 'red' } })
 
     await waitFor(() => expect(apiState.sentGamePatch).toBeDefined())
     expect(apiState.sentGamePatch?.body).toMatchObject({ side: 'red', result: null })
@@ -325,14 +325,14 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    const paste = screen.getByPlaceholderText(/Multisearch-Link oder Name#TAG/)
+    const paste = screen.getByPlaceholderText(/multisearch link or Name#TAG/)
     fireEvent.change(paste, { target: { value: URL_WITH_FOUR } })
 
     // preview first: four accounts, and the parser's warning about a five-person roster
     expect(await screen.findByText('Ekstase#7575')).toBeDefined()
     expect(await screen.findByText(/a full roster has 5/)).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: /Importieren \(4\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Import \(4\)/ }))
 
     await waitFor(() => expect(apiState.sentEnemyImport).toBeDefined())
     // the raw paste travels; the API runs the same parser (§5.2)
@@ -346,10 +346,10 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    fireEvent.change(screen.getByPlaceholderText(/Multisearch-Link oder Name#TAG/), {
+    fireEvent.change(screen.getByPlaceholderText(/multisearch link or Name#TAG/), {
       target: { value: 'Chimmi Changa#POA\nEkstase#7575' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /Importieren \(2\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Import \(2\)/ }))
 
     await waitFor(() => expect(apiState.sentEnemyImport).toBeDefined())
     expect(apiState.sentEnemyImport).toEqual({
@@ -362,12 +362,12 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    fireEvent.change(screen.getByPlaceholderText(/Multisearch-Link oder Name#TAG/), {
+    fireEvent.change(screen.getByPlaceholderText(/multisearch link or Name#TAG/), {
       target: { value: 'https://example.com/roster' },
     })
 
     expect(await screen.findByText(/Not an op.gg URL/)).toBeDefined()
-    const button = screen.getByRole('button', { name: /Importieren \(0\)/ }) as HTMLButtonElement
+    const button = screen.getByRole('button', { name: /Import \(0\)/ }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
     expect(apiState.sentEnemyImport).toBeUndefined()
   })
@@ -435,14 +435,14 @@ describe('the scouting panel (§5, §6)', () => {
 describe('metadata, archive and delete (§9, §12)', () => {
   test('the owned actions sit in the bottom actions row, not in the note strip (§19 #3)', async () => {
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    const archive = screen.getByRole('button', { name: 'Archivieren' })
-    const remove = screen.getByRole('button', { name: 'Löschen' })
+    const archive = screen.getByRole('button', { name: 'Archive' })
+    const remove = screen.getByRole('button', { name: 'Delete' })
 
     // the note strip: the smallest ancestor of the note input that also holds the strip's title
-    const noteInput = screen.getByLabelText('Notiz zu diesem Tag')
-    const stripTitle = screen.getByText('Notiz & Links')
+    const noteInput = screen.getByLabelText('Note for this matchday')
+    const stripTitle = screen.getByText('Notes & links')
     let strip: Element | null = noteInput
     while (strip && !strip.contains(stripTitle)) strip = strip.parentElement
     expect(strip).not.toBeNull()
@@ -456,9 +456,9 @@ describe('metadata, archive and delete (§9, §12)', () => {
 
   test('a member edits this day’s note, and only the changed field is sent', async () => {
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    const note = screen.getByLabelText('Notiz zu diesem Tag')
+    const note = screen.getByLabelText('Note for this matchday')
     fireEvent.change(note, { target: { value: 'jungler pathing was off' } })
     fireEvent.blur(note)
 
@@ -472,16 +472,16 @@ describe('metadata, archive and delete (§9, §12)', () => {
 
   test('the note strip has no save button — changes save on their own (§19 #11)', async () => {
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull()
   })
 
   test('leaving the note untouched sends nothing (§19 #11)', async () => {
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    const note = screen.getByLabelText('Notiz zu diesem Tag')
+    const note = screen.getByLabelText('Note for this matchday')
     fireEvent.blur(note)
 
     // no trigger fired, so no request may land — give a stray one a moment to show up
@@ -491,12 +491,12 @@ describe('metadata, archive and delete (§9, §12)', () => {
 
   test('the creator may archive and delete their own matchday', async () => {
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    expect(screen.getByRole('button', { name: 'Archivieren' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Löschen' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Archivieren' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
     await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
     expect(apiState.sentMatchdayPatch?.body).toEqual({ status: 'archived' })
   })
@@ -508,22 +508,22 @@ describe('metadata, archive and delete (§9, §12)', () => {
       status: 200,
     }
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    expect(screen.queryByRole('button', { name: 'Archivieren' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Löschen' })).toBeNull()
-    expect((screen.getByLabelText('Notiz zu diesem Tag') as HTMLTextAreaElement).disabled).toBe(
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect((screen.getByLabelText('Note for this matchday') as HTMLTextAreaElement).disabled).toBe(
       false,
     )
   })
 
   test('deleting takes two taps, then sends the delete', async () => {
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     // two taps: the second one is the confirm, and nothing is sent before it
-    const confirm = await screen.findByRole('button', { name: 'Wirklich löschen' })
+    const confirm = await screen.findByRole('button', { name: 'Confirm delete' })
     expect(apiState.sentMatchdayDelete).toBeUndefined()
 
     fireEvent.click(confirm)
@@ -538,9 +538,9 @@ describe('metadata, archive and delete (§9, §12)', () => {
       status: 200,
     }
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    expect((screen.getByLabelText('Notiz zu diesem Tag') as HTMLTextAreaElement).disabled).toBe(
+    expect((screen.getByLabelText('Note for this matchday') as HTMLTextAreaElement).disabled).toBe(
       true,
     )
     expect(screen.getByText(/ein Captain muss den Matchday erst entsperren/)).toBeDefined()
@@ -554,9 +554,9 @@ describe('metadata, archive and delete (§9, §12)', () => {
       status: 200,
     }
     renderPage()
-    await screen.findByText('Notiz & Links')
+    await screen.findByText('Notes & links')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Entsperren' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unarchive' }))
     await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
     expect(apiState.sentMatchdayPatch?.body).toEqual({ status: 'scheduled' })
   })

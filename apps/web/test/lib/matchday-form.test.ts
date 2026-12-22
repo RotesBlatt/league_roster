@@ -93,20 +93,18 @@ describe('formErrors mirrors the route (§3, §12)', () => {
 
   test('the opponent is required', () => {
     const errors = formErrors({ ...valid, opponentName: '   ' })
-    expect(errors.join(' ')).toContain('Gegner')
+    expect(errors.join(' ')).toContain('opponent')
     expect(isSubmittable({ ...valid, opponentName: ' ' })).toBe(false)
   })
 
   test('"other" needs a label — the same rule the route enforces', () => {
-    expect(formErrors({ ...valid, type: 'other', typeLabel: ' ' }).join(' ')).toContain(
-      'Bezeichnung',
-    )
+    expect(formErrors({ ...valid, type: 'other', typeLabel: ' ' }).join(' ')).toContain('label')
     expect(formErrors({ ...valid, type: 'other', typeLabel: 'Cup' })).toEqual([])
   })
 
   test('a missing date or time is an error, not midnight', () => {
-    expect(formErrors({ ...valid, playDate: '' }).join(' ')).toContain('Datum')
-    expect(formErrors({ ...valid, startTime: '' }).join(' ')).toContain('Uhrzeit')
+    expect(formErrors({ ...valid, playDate: '' }).join(' ')).toContain('date')
+    expect(formErrors({ ...valid, startTime: '' }).join(' ')).toContain('start time')
   })
 
   /**

@@ -54,7 +54,7 @@ export function MetadataPanel({
         {/* one thin strip: just the title. There is no save button — a change stores itself when
          * the field loses focus (§19 #11), so there is nothing to submit. */}
         <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-          Notiz & Links
+          Notes & links
         </Text>
 
         {/*
@@ -65,8 +65,8 @@ export function MetadataPanel({
           <TextInput
             size="xs"
             style={{ flex: 2 }}
-            aria-label="Notiz zu diesem Tag"
-            placeholder="Notiz zu diesem Tag — z. B. sub toplaner, no comms"
+            aria-label="Note for this matchday"
+            placeholder="Note for this matchday — e.g. sub toplaner, no comms"
             value={draft.note}
             disabled={!canEdit}
             onChange={(event) => setDraft({ ...draft, note: event.currentTarget.value })}

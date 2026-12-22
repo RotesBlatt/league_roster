@@ -44,7 +44,7 @@ describe('labels (§10.1, §16)', () => {
     expect(outcomeBadge('win')).toMatchObject({ short: 'W', label: 'Win' })
     expect(outcomeBadge('draw')).toMatchObject({ short: 'D', label: 'Draw' })
     expect(outcomeBadge('loss')).toMatchObject({ short: 'L', label: 'Loss' })
-    expect(outcomeBadge('incomplete').label).toBe('offen')
+    expect(outcomeBadge('incomplete').label).toBe('unplayed')
   })
 
   test('outcomes carry a tone, not a [PERSON_NAME] colour name', () => {
@@ -66,7 +66,7 @@ describe('labels (§10.1, §16)', () => {
     expect(typeLabel('prime_league', null)).toBe('Prime League')
     expect(typeLabel('other', 'Wiesbadener Cup')).toBe('Wiesbadener Cup')
     // a labelled type whose label was cleared still renders something
-    expect(typeLabel('other', null)).toBe('Sonstige')
+    expect(typeLabel('other', null)).toBe('Other')
   })
 })
 
@@ -101,7 +101,7 @@ describe('the Bilanz rows (§10.2)', () => {
     // the numeric ratio feeds the UI's winrate bar; null when nothing was played (§10.3)
     expect(row?.winrate).toBeCloseTo(4 / 9)
     // unplayed matchdays are visible as a footnote, not counted as losses (§10.2)
-    expect(row?.unplayedText).toBe('3 offen')
+    expect(row?.unplayedText).toBe('3 unplayed')
   })
 })
 
@@ -236,7 +236,7 @@ describe('defaultMatchdayId / rolesAssigned (§6, §14)', () => {
 describe('formatDayLabel (§7)', () => {
   test('a calendar date keeps its own weekday, whatever the reader’s zone', () => {
     // 2026-12-06 is a Sunday; formatting in the browser's zone could call it Saturday
-    expect(formatDayLabel('2026-12-06')).toBe('So., 06.12.')
+    expect(formatDayLabel('2026-12-06')).toBe('Sun 06 Dec')
   })
 
   test('a value that is not a date comes back unchanged instead of "Invalid Date"', () => {

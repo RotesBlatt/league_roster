@@ -47,7 +47,7 @@ export function NewMatchdayForm({
     <Stack gap="sm">
       <Group grow align="flex-end" wrap="wrap">
         <TextInput
-          label="Gegner"
+          label="Opponent"
           placeholder="Anes"
           value={form.opponentName}
           onChange={(event) => update({ opponentName: event.currentTarget.value })}
@@ -61,7 +61,7 @@ export function NewMatchdayForm({
         />
         {form.type === 'other' ? (
           <TextInput
-            label="Bezeichnung"
+            label="Label"
             placeholder="Wiesbadener Cup"
             value={form.typeLabel}
             onChange={(event) => update({ typeLabel: event.currentTarget.value })}
@@ -71,13 +71,13 @@ export function NewMatchdayForm({
 
       <Group grow align="flex-end" wrap="wrap">
         <TextInput
-          label="Datum"
+          label="Date"
           type="date"
           value={form.playDate}
           onChange={(event) => update({ playDate: event.currentTarget.value })}
         />
         <TextInput
-          label="Uhrzeit"
+          label="Start time"
           type="time"
           value={form.startTime}
           onChange={(event) => update({ startTime: event.currentTarget.value })}
@@ -104,7 +104,7 @@ export function NewMatchdayForm({
         <Text size="xs" c={errors.length > 0 ? 'red' : 'dimmed'}>
           {errors.length > 0
             ? errors.join(' ')
-            : 'Die Spielzeilen entstehen mit dem Matchday — Ergebnisse trägst du später ein.'}
+            : 'The game rows arrive with the matchday — you enter the results later.'}
         </Text>
         <Button
           disabled={!isSubmittable(form) || create.isPending}

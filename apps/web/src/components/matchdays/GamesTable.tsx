@@ -17,7 +17,7 @@ import {
 } from '../../lib/matchdays/game-row.ts'
 
 /**
- * The series as a table (matchdays.md §1.1, §2.1, §8.3): **Game · W/L · Seite · VOD · Notiz**, the
+ * The series as a table (matchdays.md §1.1, §2.1, §8.3): **Game · W/L · Side · VOD · Note**, the
  * spreadsheet's own columns, because that is how a series is reviewed — down the column, not down a
  * stack of cards.
  *
@@ -49,9 +49,9 @@ export function GamesTable({
         <Table.Tr>
           <Table.Th w={96}>Game</Table.Th>
           <Table.Th w={72}>W/L</Table.Th>
-          <Table.Th w={96}>Seite</Table.Th>
+          <Table.Th w={96}>Side</Table.Th>
           <Table.Th w={260}>VOD</Table.Th>
-          <Table.Th>Notiz / Timestamps</Table.Th>
+          <Table.Th>Note / timestamps</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -127,7 +127,7 @@ function GameTableRow({
       <Table.Td>
         <NativeSelect
           size="xs"
-          aria-label="Seite"
+          aria-label="Side"
           value={draft.side ?? 'none'}
           onChange={(event) => {
             const value = event.currentTarget.value
@@ -170,7 +170,7 @@ function GameTableRow({
       <Table.Td>
         <TextInput
           size="xs"
-          placeholder="Notiz, z. B. 19:42 first blood"
+          placeholder="Note, e.g. 19:42 first blood"
           value={draft.vodNote}
           onChange={(event) => update({ vodNote: event.currentTarget.value })}
           onBlur={() => onSave(draft)}

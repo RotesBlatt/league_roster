@@ -328,7 +328,7 @@ function FixtureItem({
               }
             }}
           >
-            {confirmDelete ? 'Wirklich löschen' : 'Löschen'}
+            {confirmDelete ? 'Confirm delete' : 'Delete'}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>

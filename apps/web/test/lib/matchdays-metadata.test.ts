@@ -40,8 +40,8 @@ describe('metaDraftFromMatchday / metaPatch', () => {
 
 describe('archiveAction (§12)', () => {
   test('a live matchday offers "archivieren", an archived one "entsperren"', () => {
-    expect(archiveAction('scheduled')).toEqual({ next: 'archived', label: 'Archivieren' })
-    expect(archiveAction('played')).toEqual({ next: 'archived', label: 'Archivieren' })
-    expect(archiveAction('archived')).toEqual({ next: 'scheduled', label: 'Entsperren' })
+    expect(archiveAction('scheduled')).toEqual({ next: 'archived', label: 'Archive' })
+    expect(archiveAction('played')).toEqual({ next: 'archived', label: 'Archive' })
+    expect(archiveAction('archived')).toEqual({ next: 'scheduled', label: 'Unarchive' })
   })
 })
