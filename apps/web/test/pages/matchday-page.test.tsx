@@ -89,13 +89,13 @@ const matchday = (overrides: Record<string, unknown> = {}) => ({
   },
 })
 
-function renderPage() {
+function renderPage(h2h?: { wins: number; losses: number; considered: number } | null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <MantineProvider>
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={['/t/alpha/matches']}>
-          <MatchdayDetail slug="alpha" matchId="m1" />
+          <MatchdayDetail slug="alpha" matchId="m1" h2h={h2h} />
         </MemoryRouter>
       </QueryClientProvider>
     </MantineProvider>,
@@ -117,37 +117,56 @@ describe('what the page shows', () => {
   test('the header names the opponent, the type, the score and the series', async () => {
     renderPage()
 
-    // the sheet's header: type pill, "<team> vs. X", derived score, outcome, and the meta line
+    // the sheet's header: type tag, "<team> vs. X", derived score, outcome, and the meta line
     expect(await screen.findByText('Alpha Five vs. Anes')).toBeDefined()
     expect(await screen.findByText('2:0')).toBeDefined()
     expect(await screen.findByText('Win')).toBeDefined()
     expect(await screen.findByText('Scrim')).toBeDefined()
-    // the header states the day, the time, the series and the state as facts
-    expect(await screen.findByText('Datum')).toBeDefined()
-    expect(await screen.findByText('19:00 Uhr')).toBeDefined()
+    // the day, the time, the series and the state stay visible — as the meta line and the tags,
+    // not as a four-fact grid
     expect(await screen.findByText('Bo2')).toBeDefined()
-    expect(await screen.findByText('played')).toBeDefined()
+    expect(screen.getByText(/19:00 Uhr/)).toBeDefined()
+    expect(screen.getByText('played')).toBeDefined()
   })
 
-  test('the header is one full-width scoreboard band: big opponent, score and spread facts', async () => {
+  test('the header is one block: tags, title, meta line, and the score box beside them', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Anes')
 
     const header = screen.getByTestId('matchday-header')
     const title = within(header).getByRole('heading', { level: 2, name: 'Alpha Five vs. Anes' })
     const score = within(header).getByText('2:0')
-    const divider = within(header).getByRole('separator')
     expect(title).toBeDefined()
-    expect(divider.getAttribute('aria-orientation')).toBe('vertical')
-    // the score sits beside the team names (same cluster), separated by the divider — not on the right
-    const cluster = title.parentElement as HTMLElement
-    expect(cluster.contains(divider)).toBe(true)
-    expect(cluster.contains(score)).toBe(true)
+    // the score box sits beside the title cluster, inside the same header block
+    expect(header.contains(score)).toBe(true)
     expect(within(header).getByText('Win')).toBeDefined()
-    expect(within(header).getByText('Datum')).toBeDefined()
-    expect(within(header).getByText('19:00 Uhr')).toBeDefined()
     expect(within(header).getByText('Bo2')).toBeDefined()
-    expect(within(header).getByText('played')).toBeDefined()
+  })
+
+  test('the H2H tag appears beside the title when there is a rivalry', async () => {
+    renderPage({ wins: 2, losses: 1, considered: 3 })
+
+    expect(await screen.findByText('H2H 2–1')).toBeDefined()
+  })
+
+  test('no H2H tag without a decided history', async () => {
+    renderPage()
+    await screen.findByText('Alpha Five vs. Anes')
+
+    expect(screen.queryByText(/H2H/)).toBeNull()
+  })
+
+  test('a draft link shows as a pill in the header', async () => {
+    apiState.matchdayDetail = {
+      data: matchday({ draftUrl: 'https://drafter.lol/draft/alpha-vs-anes' }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+
+    const link = (await screen.findByText('Draft ↗')) as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('https://drafter.lol/draft/alpha-vs-anes')
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 
   test('a stored opponent link replaces the paste box, and "Link ändern" brings it back (§9)', async () => {
@@ -414,7 +433,7 @@ describe('the scouting panel (§5, §6)', () => {
  * creator-or-captain, and the buttons are decided by the **shared** rule — never by a local copy.
  */
 describe('metadata, archive and delete (§9, §12)', () => {
-  test('the owned actions live in the header, not in the note strip (§19 #3)', async () => {
+  test('the owned actions sit in the bottom actions row, not in the note strip (§19 #3)', async () => {
     renderPage()
     await screen.findByText('Notiz & Links')
 
@@ -429,10 +448,10 @@ describe('metadata, archive and delete (§9, §12)', () => {
     expect(strip).not.toBeNull()
 
     // archive and delete act on the matchday, so they are not buried in the note's panel —
-    // they sit in the header, above it
+    // they sit in the actions row at the bottom of the detail, like the prototype
     expect(strip!.contains(archive)).toBe(false)
     expect(strip!.contains(remove)).toBe(false)
-    expect(strip!.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(strip!.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   test('a member edits this day’s note, and only the changed field is sent', async () => {
