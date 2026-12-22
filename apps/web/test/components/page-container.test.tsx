@@ -31,8 +31,8 @@ describe('PageContainer', () => {
     expect(screen.getByText('planner body').style.maxWidth).toBe('88rem')
   })
 
-  test('the planner route opts into the wide column, every other page stays default', () => {
-    expect(pageWidthFor('/t/alpha/planner')).toBe('wide')
+  test('every team page, planner included, lives in the default column', () => {
+    expect(pageWidthFor('/t/alpha/planner')).toBe('default')
     expect(pageWidthFor('/t/alpha/roster')).toBe('default')
     expect(pageWidthFor('/t/alpha/planner/extra')).toBe('default')
   })
