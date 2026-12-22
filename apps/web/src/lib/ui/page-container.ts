@@ -1,8 +1,7 @@
 /**
  * The page column widths, centred (ui-rework.md §11.2/§11.7.2). 1240px is the one column for all
- * team pages — header and main share it; narrow is prose/forms (auth, profile); wide is the
- * exception that has to be justified per page (the planner grid) and is dropped once the pools
- * board fits at 1240px.
+ * team pages — header and main share it; narrow is prose/forms (auth, profile); wide is kept for
+ * future pages that genuinely need more room.
  */
 export const PAGE_WIDTHS = {
   narrow: '40rem',
@@ -13,9 +12,9 @@ export const PAGE_WIDTHS = {
 export type PageWidth = keyof typeof PAGE_WIDTHS
 
 /**
- * Which column a route lives in. The planner is the one justified `wide` page — its seven-day grid
- * is a matrix — and the shell reads this so the header stays aligned with that page.
+ * Which column a route lives in. Every team page shares the one default column so the header and
+ * the page body never change width between routes.
  */
-export function pageWidthFor(pathname: string): PageWidth {
-  return /^\/t\/[^/]+\/planner\/?$/.test(pathname) ? 'wide' : 'default'
+export function pageWidthFor(_pathname: string): PageWidth {
+  return 'default'
 }

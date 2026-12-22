@@ -493,15 +493,10 @@ describe('the captain card', () => {
 })
 
 describe('the page column and controls', () => {
-  test('the planner sits in the wide 88rem column and its controls share one row', async () => {
-    const { container } = renderPage()
+  test('the planner controls share one row', async () => {
+    renderPage()
 
     const tab = await screen.findByRole('button', { name: /This week · / })
-    const wide = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
-      (el) => el.style.maxWidth === '88rem',
-    )
-    expect(wide).toBeDefined()
-    expect(wide?.contains(tab)).toBe(true)
 
     // the view switch and the week controls used to be three stacked rows; they now sit in one
     const controls = screen.getByTestId('planner-controls')

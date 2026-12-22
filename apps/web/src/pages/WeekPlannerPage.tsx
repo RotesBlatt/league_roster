@@ -48,7 +48,6 @@ import {
 import { usePaintGrid } from '../lib/planner/use-paint-grid.ts'
 import { weekdayOf } from '../lib/planner/week-view.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
-import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -119,7 +118,7 @@ export function WeekPlannerPage() {
   )
 
   return (
-    <Stack gap="lg" maw={PAGE_WIDTHS.wide} mx="auto" w="100%">
+    <Stack gap="lg" mx="auto" w="100%">
       <Group justify="space-between" align="center">
         <Stack gap={2}>
           <Title order={2}>Week planner</Title>
