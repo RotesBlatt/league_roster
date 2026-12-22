@@ -1,0 +1,45 @@
+/**
+ * Segmented control (ui-rework.md §11.3): a bordered tray holding the choice set, the active
+ * segment in the violet gradient, idle segments in muted text. Colours come from tokens.css, so
+ * this file never names a palette hue.
+ */
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.idle,
+.active {
+  padding: 6px 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.active {
+  color: var(--text);
+  background: linear-gradient(135deg, var(--violet), var(--violet-bright));
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25);
+}
+
+.idle:hover {
+  color: var(--text);
+}
+
+.idle:focus-visible,
+.active:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
