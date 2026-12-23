@@ -1,6 +1,7 @@
 import { buildEnemyProfileLinks, ROLE_LABELS, ROLES, type Role } from '@lol/shared'
-import { Anchor, NativeSelect, Table, Text } from '@mantine/core'
+import { Anchor, Table, Text } from '@mantine/core'
 import { applyEnemyChange, type EnemyState } from '../../lib/matchdays/scouting.ts'
+import { Select } from '../ui/Select.tsx'
 
 export interface EnemyPlayerRow extends EnemyState {
   id: string
@@ -16,8 +17,8 @@ export interface EnemyPlayerRow extends EnemyState {
  *
  * - every account carries its **own op.gg and deeplol links**, built from the team's platform (the
  *   only honest region we have — see `teamPlatform`), so scouting is one click per player;
- * - the role and kind controls are **native selects**: compact in a table cell, keyboard-usable, and
- *   they survive a form test, which a Mantine `Select` combobox does not.
+ * - the role and kind controls are **the console's select**: compact in a table cell, keyboard-usable,
+ *   and drawn by the page — the platform's popup ignores the page's colours.
  *
  * The rule that a coach has no position lives in `applyEnemyChange`; this component only forwards the
  * minimal patch it produces, so a no-op change sends no request.
@@ -61,15 +62,13 @@ export function EnemyTable({
           return (
             <Table.Tr key={player.id}>
               <Table.Td>
-                <NativeSelect
-                  size="xs"
-                  aria-label="Rolle"
+                <Select
+                  ariaLabel="Rolle"
                   value={player.position ?? 'none'}
-                  onChange={(event) => {
-                    const value = event.currentTarget.value
+                  onChange={(value) =>
                     change(player, { position: value === 'none' ? null : (value as Role) })
-                  }}
-                  data={[
+                  }
+                  options={[
                     { value: 'none', label: '–' },
                     ...ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] })),
                   ]}
@@ -109,14 +108,11 @@ export function EnemyTable({
               </Table.Td>
 
               <Table.Td>
-                <NativeSelect
-                  size="xs"
-                  aria-label="Art"
+                <Select
+                  ariaLabel="Art"
                   value={player.kind}
-                  onChange={(event) =>
-                    change(player, { kind: event.currentTarget.value as EnemyState['kind'] })
-                  }
-                  data={[
+                  onChange={(value) => change(player, { kind: value as EnemyState['kind'] })}
+                  options={[
                     { value: 'player', label: 'Player' },
                     { value: 'sub', label: 'Sub' },
                     { value: 'coach', label: 'Coach' },
