@@ -250,8 +250,8 @@ describe('what the page shows', () => {
     expect(await screen.findByText('Game 1')).toBeDefined()
     expect(await screen.findByText('Game 2')).toBeDefined()
     // game 2 was played on blue, and the row shows it without opening anything
-    const sides = screen.getAllByLabelText('Side') as HTMLSelectElement[]
-    expect(sides[1]?.value).toBe('blue')
+    const sides = screen.getAllByRole('button', { name: 'Side' })
+    expect(sides[1]?.textContent).toContain('Blau')
   })
 
   test('a failed read shows the API’s sentence', async () => {
@@ -304,7 +304,8 @@ describe('recording a game (§2.1, §12)', () => {
     renderPage()
     await screen.findByText('Game 1')
 
-    fireEvent.change(screen.getAllByLabelText('Side')[0]!, { target: { value: 'red' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Side' })[0]!)
+    fireEvent.click(screen.getByRole('option', { name: 'Rot' }))
 
     await waitFor(() => expect(apiState.sentGamePatch).toBeDefined())
     expect(apiState.sentGamePatch?.body).toMatchObject({ side: 'red', result: null })

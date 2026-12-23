@@ -1,12 +1,5 @@
-import {
-  Anchor,
-  Group,
-  NativeSelect,
-  SegmentedControl,
-  Table,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import type { GameSide } from '@lol/shared'
+import { Anchor, Group, SegmentedControl, Table, Text, TextInput } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import {
   draftFromGame,
@@ -15,6 +8,7 @@ import {
   timestampLabel,
   watchLink,
 } from '../../lib/matchdays/game-row.ts'
+import { Select } from '../ui/Select.tsx'
 
 /**
  * The series as a table (matchdays.md §1.1, §2.1, §8.3): **Game · W/L · Side · VOD · Note**, the
@@ -125,17 +119,15 @@ function GameTableRow({
       </Table.Td>
 
       <Table.Td>
-        <NativeSelect
-          size="xs"
-          aria-label="Side"
+        <Select
+          ariaLabel="Side"
           value={draft.side ?? 'none'}
-          onChange={(event) => {
-            const value = event.currentTarget.value
-            const side = value === 'none' ? null : value
+          onChange={(value) => {
+            const side = value === 'none' ? null : (value as GameSide)
             update({ side })
             onSave({ ...draft, side })
           }}
-          data={[
+          options={[
             { value: 'none', label: '–' },
             { value: 'blue', label: 'Blau' },
             { value: 'red', label: 'Rot' },

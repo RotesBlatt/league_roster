@@ -95,3 +95,57 @@ describe('GamesTable W/L control', () => {
     expect(calls[0]!.result).toBeNull()
   })
 })
+
+/**
+ * The Side cell (matchdays.md §8.3): the console's select, not the platform's — the OS popup
+ * ignores the page's colours. One option per side, `–` clears, and a pick saves the whole row.
+ */
+describe('GamesTable Side control', () => {
+  test('is a console select named Side showing the row side', () => {
+    ui(<GamesTable games={[game()]} savingId={null} onSave={() => undefined} />)
+
+    expect(screen.getByRole('button', { name: 'Side' }).textContent).toContain('Blau')
+  })
+
+  test('picking a side saves the whole row with that side', () => {
+    const calls: { gameId: string; draft: GameDraft }[] = []
+    ui(
+      <GamesTable
+        games={[game({ vodUrl: 'https://vod/1', vodNote: '19:42 first blood' })]}
+        savingId={null}
+        onSave={(gameId, draft) => calls.push({ gameId, draft })}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Side' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Rot' }))
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.gameId).toBe('g1')
+    expect(calls[0]!.draft).toEqual(
+      expect.objectContaining({
+        side: 'red',
+        result: 'win',
+        vodUrl: 'https://vod/1',
+        vodNote: '19:42 first blood',
+      }),
+    )
+  })
+
+  test('picking – clears the side', () => {
+    const calls: GameDraft[] = []
+    ui(
+      <GamesTable
+        games={[game()]}
+        savingId={null}
+        onSave={(_gameId, draft) => calls.push(draft)}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Side' }))
+    fireEvent.click(screen.getByRole('option', { name: '–' }))
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.side).toBeNull()
+  })
+})
