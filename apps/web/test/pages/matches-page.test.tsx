@@ -352,6 +352,22 @@ describe('creating a matchday (§1.1, §12)', () => {
     })
   })
 
+  test("Liga and Serie are console selects: a button that opens the page's list", async () => {
+    renderPage()
+    await screen.findByText('Upcoming')
+    fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
+
+    // the console select's control is a button — a combobox input is not one
+    fireEvent.click(await screen.findByRole('button', { name: 'Liga' }))
+    // the list opens with the type options; picking "Other" reveals the Label field
+    fireEvent.click(screen.getByRole('option', { name: 'Other' }))
+    expect(await screen.findByLabelText('Label')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Serie' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Bo5' }))
+    expect(screen.getByRole('button', { name: 'Serie' }).textContent).toContain('Bo5')
+  })
+
   test('a pasted op.gg link travels with the create body (§19 #8)', async () => {
     renderPage()
     await screen.findByText('Upcoming')

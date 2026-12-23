@@ -1,4 +1,4 @@
-import { Button, Group, Select, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import { useCreateMatchday } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -11,6 +11,7 @@ import {
   TYPE_CHOICES,
   toBody,
 } from '../../lib/matchdays/matchday-form.ts'
+import { Select } from '../ui/Select.tsx'
 
 /**
  * Create a matchday (matchdays.md §1.1, §7, §12). **Any member** — the captain is not the team's
@@ -54,10 +55,9 @@ export function NewMatchdayForm({
         />
         <Select
           label="Liga"
-          data={TYPE_CHOICES}
+          options={TYPE_CHOICES}
           value={form.type}
-          onChange={(value) => value && update({ type: value })}
-          allowDeselect={false}
+          onChange={(value) => update({ type: value })}
         />
         {form.type === 'other' ? (
           <TextInput
@@ -84,10 +84,9 @@ export function NewMatchdayForm({
         />
         <Select
           label="Serie"
-          data={BEST_OF_CHOICES.map((value) => ({ value, label: `Bo${value}` }))}
+          options={BEST_OF_CHOICES.map((value) => ({ value, label: `Bo${value}` }))}
           value={form.bestOf}
-          onChange={(value) => value && update({ bestOf: value })}
-          allowDeselect={false}
+          onChange={(value) => update({ bestOf: value })}
         />
       </Group>
 
