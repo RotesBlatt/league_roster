@@ -403,7 +403,8 @@ describe('the scouting panel (§5, §6)', () => {
     await screen.findByText('Chimmi Changa#POA')
 
     // the first player is TOP; give them JGL
-    fireEvent.change(screen.getAllByLabelText('Rolle')[0]!, { target: { value: 'JGL' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Rolle' })[0]!)
+    fireEvent.click(screen.getByRole('option', { name: 'Jungle' }))
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     expect(apiState.sentEnemyPatch).toEqual({
@@ -417,7 +418,8 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    fireEvent.change(screen.getAllByLabelText('Art')[0]!, { target: { value: 'coach' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Art' })[0]!)
+    fireEvent.click(screen.getByRole('option', { name: 'Coach' }))
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     // the database CHECK would refuse a coach with a role, so both fields travel together
