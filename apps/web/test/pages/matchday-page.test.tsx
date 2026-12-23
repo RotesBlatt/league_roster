@@ -390,7 +390,7 @@ describe('the scouting panel (§5, §6)', () => {
 
   test('a coach with no account renders no profile link — not a dead one (§6.1)', async () => {
     renderPage()
-    // wait on the player row, not on "Coach": that word is also an option in the `Art` select
+    // wait on the player row, not on "Coach": that word is also an option in the `Kind` select
     await screen.findByText('Chimmi Changa#POA')
 
     // one player row, one coach row: exactly one pair of links
@@ -418,7 +418,7 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Art' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Kind' })[0]!)
     fireEvent.click(screen.getByRole('option', { name: 'Coach' }))
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())

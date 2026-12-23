@@ -48,7 +48,7 @@ export function EnemyTable({
           <Table.Th w={130}>Rolle</Table.Th>
           <Table.Th>Account</Table.Th>
           <Table.Th w={140}>Profile</Table.Th>
-          <Table.Th w={110}>Art</Table.Th>
+          <Table.Th w={110}>Kind</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -109,7 +109,7 @@ export function EnemyTable({
 
               <Table.Td>
                 <Select
-                  ariaLabel="Art"
+                  ariaLabel="Kind"
                   value={player.kind}
                   onChange={(value) => change(player, { kind: value as EnemyState['kind'] })}
                   options={[
