@@ -475,6 +475,24 @@ describe('PATCH /api/teams/:slug/matchdays/:matchId/games/:gameId', () => {
     expect(after!.updatedAt.getTime()).toBeGreaterThan(before!.updatedAt.getTime())
   })
 
+  test('an archived matchday refuses a game edit with the archive sentence (§12)', async () => {
+    const { matchdayId, gameId } = await seedGame()
+    await call(`/api/teams/${slugA}/matchdays/${matchdayId}`, {
+      method: 'PATCH',
+      body: { status: 'archived' },
+      cookie: captainCookie,
+    })
+
+    const res = await record(matchdayId, gameId, { result: 'win' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({
+      message: 'This matchday is archived — a captain has to unlock it first.',
+    })
+
+    const [row] = await ctx.db.select().from(matchGames).where(eq(matchGames.id, gameId))
+    expect(row?.result).toBeNull()
+  })
+
   test('400 when result is not win/loss (§16 has no "U" for a game)', async () => {
     const { matchdayId, gameId } = await seedGame()
     const res = await record(matchdayId, gameId, { result: 'draw' })
@@ -555,6 +573,24 @@ describe('POST /api/teams/:slug/matchdays/:matchId/games', () => {
 
     const games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
     expect(games.filter((g) => g.idx === 2)).toHaveLength(1)
+  })
+
+  test('an archived matchday refuses a new game row (§12)', async () => {
+    const id = await seed(1)
+    await call(`/api/teams/${slugA}/matchdays/${id}`, {
+      method: 'PATCH',
+      body: { status: 'archived' },
+      cookie: captainCookie,
+    })
+
+    const res = await addGame(id)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({
+      message: 'This matchday is archived — a captain has to unlock it first.',
+    })
+
+    const games = await ctx.db.select().from(matchGames).where(eq(matchGames.matchId, id))
+    expect(games.map((g) => g.idx)).toEqual([1])
   })
 
   test('400 when idx is not a positive whole number', async () => {
@@ -859,6 +895,22 @@ describe('POST /api/teams/:slug/matchdays/:matchId/enemy-players/import', () => 
     expect(opponent?.multisearchUrl).toBe(MULTISEARCH_URL)
   })
 
+  test('an archived matchday refuses an import (§12)', async () => {
+    const id = await seed()
+    await call(`/api/teams/${slugA}/matchdays/${id}`, {
+      method: 'PATCH',
+      body: { status: 'archived' },
+      cookie: captainCookie,
+    })
+
+    const res = await importInto(id, { multisearchUrl: MULTISEARCH_URL })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({
+      message: 'This matchday is archived — a captain has to unlock it first.',
+    })
+    expect(await roster(id)).toHaveLength(0)
+  })
+
   test('a short list comes back with its warning (§5.2)', async () => {
     const id = await seed()
     const res = await importInto(id, {
@@ -980,6 +1032,24 @@ describe('PATCH /api/teams/:slug/matchdays/:matchId/enemy-players/:playerId', ()
 
     const [row] = await ctx.db.select().from(enemyPlayers).where(eq(enemyPlayers.id, playerId))
     expect(row?.position).toBe('MID')
+  })
+
+  test('an archived matchday refuses an enemy role change (§12)', async () => {
+    const { matchdayId, playerId } = await seeded()
+    await call(`/api/teams/${slugA}/matchdays/${matchdayId}`, {
+      method: 'PATCH',
+      body: { status: 'archived' },
+      cookie: captainCookie,
+    })
+
+    const res = await setRole(matchdayId, playerId, { position: 'TOP' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({
+      message: 'This matchday is archived — a captain has to unlock it first.',
+    })
+
+    const [row] = await ctx.db.select().from(enemyPlayers).where(eq(enemyPlayers.id, playerId))
+    expect(row?.position).toBeNull()
   })
 
   test('a sub keeps a position; hiding an account is one flag (§5.4, §6.1)', async () => {

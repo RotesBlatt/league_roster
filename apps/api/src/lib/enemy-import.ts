@@ -3,6 +3,7 @@ import { ENEMY_KINDS, type EnemyKind, ROLES, type Role } from '@lol/shared'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { enemyPlayers, matchdays, opponents } from '../db/schema.ts'
+import { editRefusal } from './matchday-write.ts'
 
 /**
  * The multisearch import and the enemy roster (matchdays.md §5, §6).
@@ -80,7 +81,7 @@ export function diffEnemyImport(
 
 export type EnemyImportResult =
   | { ok: true; added: number; kept: number; ignored: number }
-  | { ok: false; status: 404; message: string }
+  | { ok: false; status: 403 | 404; message: string }
 
 /**
  * Apply the diff (§5.3). The matchday must be this team's — a foreign id is *absent*, 404, and
@@ -91,18 +92,23 @@ export async function importEnemyPlayers(
   db: Db,
   input: {
     teamId: string
+    userId: string
+    isCaptain: boolean
     matchdayId: string
     accounts: MultisearchAccount[]
     multisearchUrl?: string | null
   },
 ): Promise<EnemyImportResult> {
-  const { teamId, matchdayId, accounts, multisearchUrl } = input
+  const { teamId, userId, isCaptain, matchdayId, accounts, multisearchUrl } = input
 
   const [matchday] = await db
-    .select({ id: matchdays.id, opponentId: matchdays.opponentId })
+    .select({ id: matchdays.id, status: matchdays.status, opponentId: matchdays.opponentId })
     .from(matchdays)
     .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
   if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  const refusal = editRefusal(matchday, { userId, createdBy: null, isCaptain })
+  if (refusal) return { ok: false, status: 403, message: refusal }
 
   const existing = await db
     .select({
@@ -210,7 +216,7 @@ export function validateEnemyPatch(body: unknown): ValidatedEnemyPatch {
 
 export type UpdateEnemyPlayerResult =
   | { ok: true; player: typeof enemyPlayers.$inferSelect }
-  | { ok: false; status: 400 | 404; message: string }
+  | { ok: false; status: 400 | 403 | 404; message: string }
 
 /**
  * Assign a role, a kind, or hide an account (§5.4, §6). One cross-field rule, enforced against the
@@ -221,18 +227,23 @@ export async function updateEnemyPlayer(
   db: Db,
   input: {
     teamId: string
+    userId: string
+    isCaptain: boolean
     matchdayId: string
     playerId: string
     patch: EnemyPlayerPatchInput
   },
 ): Promise<UpdateEnemyPlayerResult> {
-  const { teamId, matchdayId, playerId, patch } = input
+  const { teamId, userId, isCaptain, matchdayId, playerId, patch } = input
 
   const [matchday] = await db
-    .select({ id: matchdays.id })
+    .select({ id: matchdays.id, status: matchdays.status })
     .from(matchdays)
     .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
   if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  const refusal = editRefusal(matchday, { userId, createdBy: null, isCaptain })
+  if (refusal) return { ok: false, status: 403, message: refusal }
 
   const [row] = await db
     .select()

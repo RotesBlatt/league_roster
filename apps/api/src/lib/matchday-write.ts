@@ -7,6 +7,7 @@ import {
   type GameSide,
   MATCHDAY_STATUSES,
   MATCHDAY_TYPES,
+  type MatchdayOwnership,
   type MatchdayStatus,
   type MatchdayType,
 } from '@lol/shared'
@@ -244,6 +245,23 @@ export async function upsertOpponent(
 // Games: recording a result, and adding one row beyond `bestOf` (§2.1, §4, §12)
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * The one archived check every writer shares (§12): archiving freezes the matchday for members
+ * until a captain unlocks it. Returns the sentence to answer with, or `null` when the write is
+ * allowed. The rule itself is `@lol/shared`'s — the SPA asks the same question to disable controls.
+ */
+export const ARCHIVED_MATCHDAY_MESSAGE =
+  'This matchday is archived — a captain has to unlock it first.'
+
+export function editRefusal(
+  matchday: { status: MatchdayStatus },
+  ownership: MatchdayOwnership,
+): string | null {
+  return canEditMatchday({ ...ownership, status: matchday.status })
+    ? null
+    : ARCHIVED_MATCHDAY_MESSAGE
+}
+
 /** The columns a `PATCH …/games/:gameId` may touch. `undefined` = omitted (`null` = clear). */
 export interface GamePatchInput {
   result?: GameResult | null
@@ -310,7 +328,7 @@ export function validateGamePatch(body: unknown): ValidatedGame {
 
 export type RecordGameResult =
   | { ok: true; game: MatchGameRow }
-  | { ok: false; status: 400 | 404; message: string }
+  | { ok: false; status: 400 | 403 | 404; message: string }
 
 /**
  * One game's result, side, VOD and note (§2.1). Any member records (§12): this happens at 23:40 on
@@ -327,17 +345,21 @@ export async function recordGame(
     matchdayId: string
     gameId: string
     recordedBy: string
+    isCaptain: boolean
     patch: GamePatchInput
   },
 ): Promise<RecordGameResult> {
-  const { teamId, matchdayId, gameId, recordedBy, patch } = input
+  const { teamId, matchdayId, gameId, recordedBy, isCaptain, patch } = input
 
   const [matchday] = await db
-    .select({ id: matchdays.id })
+    .select({ id: matchdays.id, status: matchdays.status })
     .from(matchdays)
     .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
   // another team's id is *absent*, not forbidden: do not confirm existence (§12)
   if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  const refusal = editRefusal(matchday, { userId: recordedBy, createdBy: null, isCaptain })
+  if (refusal) return { ok: false, status: 403, message: refusal }
 
   const [game] = await db
     .select({ id: matchGames.id })
@@ -368,7 +390,7 @@ export async function recordGame(
 
 export type AddGameResult =
   | { ok: true; idx: number }
-  | { ok: false; status: 400 | 404 | 409; message: string }
+  | { ok: false; status: 400 | 403 | 404 | 409; message: string }
 
 /**
  * Append one game row (§4): `bestOf` was typed wrong, or the series ran longer. Fewer games than
@@ -379,19 +401,22 @@ export type AddGameResult =
  */
 export async function addGame(
   db: Db,
-  input: { teamId: string; matchdayId: string; idx?: unknown },
+  input: { teamId: string; userId: string; isCaptain: boolean; matchdayId: string; idx?: unknown },
 ): Promise<AddGameResult> {
-  const { teamId, matchdayId, idx } = input
+  const { teamId, userId, isCaptain, matchdayId, idx } = input
 
   if (idx !== undefined && (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 1)) {
     return { ok: false, status: 400, message: 'idx must be a whole number from 1.' }
   }
 
   const [matchday] = await db
-    .select({ id: matchdays.id })
+    .select({ id: matchdays.id, status: matchdays.status })
     .from(matchdays)
     .where(and(eq(matchdays.id, matchdayId), eq(matchdays.teamId, teamId)))
   if (!matchday) return { ok: false, status: 404, message: 'No such matchday.' }
+
+  const refusal = editRefusal(matchday, { userId, createdBy: null, isCaptain })
+  if (refusal) return { ok: false, status: 403, message: refusal }
 
   let next = idx as number | undefined
   if (next === undefined) {
@@ -567,13 +592,8 @@ export async function updateMatchday(
       message: 'Only the creator or a captain can archive this matchday.',
     }
   }
-  if (!canEditMatchday({ ...ownership, status: row.status })) {
-    return {
-      ok: false,
-      status: 403,
-      message: 'This matchday is archived — a captain has to unlock it first.',
-    }
-  }
+  const refusal = editRefusal(row, ownership)
+  if (refusal) return { ok: false, status: 403, message: refusal }
 
   // §3, merged with the stored row: naming the competition can be done in either request
   const type = patch.type ?? row.type
