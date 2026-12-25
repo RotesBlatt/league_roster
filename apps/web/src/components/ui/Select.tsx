@@ -4,7 +4,7 @@ import styles from './Select.module.css'
 export type SelectOption = { value: string; label: string }
 
 /**
- * The console's select (ui-rework.md §11.3 slice 8): a console-drawn listbox, not a native
+ * The console's select (ui-rework.md §11.3): a console-drawn listbox, not a native
  * `<select>`. The platform popup is drawn by the OS and ignores the page's colours, so the whole
  * control is the page's: a button that opens a list the page styles. The button carries the
  * field's name, the list carries the options, and the parent owns the value and hears every pick.
