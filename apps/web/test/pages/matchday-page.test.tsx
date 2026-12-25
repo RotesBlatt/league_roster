@@ -403,8 +403,9 @@ describe('the scouting panel (§5, §6)', () => {
     await screen.findByText('Chimmi Changa#POA')
 
     // the first player is TOP; give them JGL
-    fireEvent.click(screen.getAllByRole('button', { name: 'Rolle' })[0]!)
-    fireEvent.click(screen.getByRole('option', { name: 'Jungle' }))
+    fireEvent.click(screen.getAllByRole('combobox', { name: 'Rolle' })[0]!)
+    // Mantine's dropdown marks itself hidden in happy-dom once the open transition finishes
+    fireEvent.click(screen.getAllByRole('option', { name: 'Jungle', hidden: true })[0]!)
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     expect(apiState.sentEnemyPatch).toEqual({

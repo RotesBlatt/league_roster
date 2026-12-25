@@ -90,6 +90,20 @@ describe('the profile form', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'My profile' })).toBeDefined()
   })
 
+  test('the role field shows position glyphs for the selected role and every option', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    renderPage()
+
+    await screen.findByDisplayValue('Jules')
+    // the closed control shows the current role's glyph (JGL → jungle)
+    expect(document.querySelector('img[src*="position-jungle"]')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('combobox', { name: /Role/ }))
+    for (const glyph of ['top', 'jungle', 'middle', 'bottom', 'utility']) {
+      expect(document.querySelector(`img[src*="position-${glyph}"]`)).toBeTruthy()
+    }
+  })
+
   test('the sections sit on console panels with Add account as the one primary', async () => {
     apiState.profile = { data: saved, error: null, status: 200 }
     apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
