@@ -446,7 +446,7 @@ The prototype's CSS variables/hex values consolidate to these slots in the port 
 12–14 (cards/panels), 16 (planner/pool card), 999 (pills/help trigger). Spacing steps 2/4/6/8/10/12/14/
 16/18/24/28/32. Desktop page padding `28px 32px 130px`, mobile `18px 14px 120px`; gaps 14 between
 cards, 18 between grid columns. One content column: `max-width: 1240px` (~77.5rem) for all team pages
-(header and main share it); auth/profile keep the narrow `40rem` column. Breakpoints stay the
+(header and main share it); auth keeps the narrow `40rem` column, and profile uses the default column so the account row fits one line and its forms spread across the panel. Breakpoints stay the
 existing `theme.ts` values (`xs 36em`, `sm 48em`, `md 62em`, `lg 75em`, `xl 88em`); `md` is the
 mobile/desktop split.
 
@@ -549,7 +549,7 @@ visual slice.
 
 1. **Fonts** — install `@fontsource-variable/space-grotesk` and `@fontsource/ibm-plex-mono` (and
    `@fontsource/chakra-petch` only if the crest stays text); no runtime Google Fonts request.
-2. **Widths** — 1240px default column for all team pages, narrow 40rem for auth/profile; the old
+2. **Widths** — 1240px default column for all team pages, narrow 40rem for auth; the old
    `wide` 88rem exception is dropped once the new pools board fits at 1240px.
 3. **Prototype-only chrome** — remove the non-functional search pill and notification bell; they
    were decorative mockup elements, the app has no search/notification feature yet. Tabs + team
