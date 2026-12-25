@@ -17,8 +17,7 @@ import { draftAccount } from '../../lib/profile/profile-form.ts'
 import { levelLabel } from '../../lib/profile/rank.ts'
 import { MainTag, RankTags, ReResolvedTag, UnreadableTag, UnverifiedTag } from '../Tags.tsx'
 import { Button } from '../ui/Button.tsx'
-import { Panel } from '../ui/Panel.tsx'
-import styles from './Profile.module.css'
+import { SectionPanel } from '../ui/SectionPanel.tsx'
 
 /**
  * The player's League accounts: list, add, remove, and exactly one main. Shared by `/profile` and
@@ -76,15 +75,12 @@ export function AccountsSection({
   }
 
   return (
-    <Panel className={styles.panel}>
+    <SectionPanel label="League accounts">
       <Stack gap="md">
-        <div className={styles.head}>
-          <h2 className={styles.sectionLabel}>League accounts</h2>
-          <Text size="sm" c="dimmed">
-            Your Riot IDs, exactly as in the client: name#tag. Mark the one you play real games on
-            as main.
-          </Text>
-        </div>
+        <Text size="sm" c="dimmed">
+          Your Riot IDs, exactly as in the client: name#tag. Mark the one you play real games on as
+          main.
+        </Text>
 
         {accounts.data?.length ? (
           <Stack gap="xs">
@@ -200,6 +196,6 @@ export function AccountsSection({
           </Stack>
         </form>
       </Stack>
-    </Panel>
+    </SectionPanel>
   )
 }

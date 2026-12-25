@@ -34,6 +34,7 @@ import { DataTable } from '../components/ui/DataTable.tsx'
 import { Inspector, InspectorBlock, InspectorLabel } from '../components/ui/Inspector.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
+import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { QUEUE_SHORT_LABELS, rankLabel } from '../lib/profile/rank.ts'
 import {
   defaultAccountId,
@@ -171,12 +172,7 @@ export function RosterPage() {
         title="Roster"
         actions={
           <>
-            {rows.length > 0 && (
-              <span className={styles.statusPill}>
-                <span className={styles.statusDot} />
-                {rosterStatusSummary(rows)}
-              </span>
-            )}
+            {rows.length > 0 && <StatusPill tone="success">{rosterStatusSummary(rows)}</StatusPill>}
             {isCaptain && (
               <UiButton variant="primary" onClick={openAdd}>
                 <IconPlus size={15} /> Add from team

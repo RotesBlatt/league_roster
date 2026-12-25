@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button.tsx'
 import { MetricCard } from '../components/ui/MetricCard.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
+import { SectionLabel } from '../components/ui/SectionLabel.tsx'
 import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import {
@@ -153,7 +154,9 @@ export function MatchesPage() {
        */}
       <div className={styles.layout}>
         <Panel className={styles.list} data-testid="match-list">
-          <div className={styles.sectionLabel}>Upcoming</div>
+          <SectionLabel as="div" className={styles.listLabel}>
+            Upcoming
+          </SectionLabel>
           {upcoming.length === 0 ? (
             <Text size="sm" c="dimmed" className={styles.empty}>
               Nothing scheduled.
@@ -172,7 +175,9 @@ export function MatchesPage() {
             ))
           )}
 
-          <div className={`${styles.sectionLabel} ${styles.sectionSpacer}`}>Past</div>
+          <SectionLabel as="div" className={`${styles.listLabel} ${styles.sectionSpacer}`}>
+            Past
+          </SectionLabel>
           {past.length === 0 ? (
             <Text size="sm" c="dimmed" className={styles.empty}>
               No played matchdays in this window.

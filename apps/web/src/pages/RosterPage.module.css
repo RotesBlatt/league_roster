@@ -83,23 +83,3 @@
   font-size: 13px;
   color: var(--text-soft);
 }
-
-/* page header (ui-rework.md §11.2): 32px title, status pill + one primary CTA right */
-
-.statusPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 11px;
-  color: var(--text-soft);
-}
-
-.statusDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--success);
-}

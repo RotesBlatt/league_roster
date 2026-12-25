@@ -30,12 +30,7 @@
   padding: 14px;
 }
 
-.sectionLabel {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+.listLabel {
   padding: 4px 6px;
 }
 

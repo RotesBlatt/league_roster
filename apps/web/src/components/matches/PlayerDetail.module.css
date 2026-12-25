@@ -15,14 +15,6 @@
   flex-wrap: wrap;
 }
 
-.sectionLabel {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
 /* mobile game log: compact stacked rows instead of a sideways-scrolling table */
 .logList {
   display: flex;

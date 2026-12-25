@@ -25,6 +25,7 @@ import { Button } from '../components/ui/Button.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
+import { SectionPanel } from '../components/ui/SectionPanel.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { INVITE_TONES, inviteState } from '../lib/team/invites.ts'
 import type { MemberPatch } from '../lib/team/members.ts'
@@ -114,9 +115,8 @@ export function AdminPage() {
       {/* keyed by id: the form seeds its state once, so another team must not reuse it */}
       {team ? <TeamSettingsCard key={team.id} team={team} /> : null}
 
-      <Panel className={styles.panel}>
+      <SectionPanel label="Invites">
         <Stack>
-          <h2 className={styles.sectionLabel}>Invites</h2>
           <form onSubmit={form.onSubmit((values) => createInvite.mutate(values))}>
             <Group align="flex-end" wrap="wrap">
               <TextInput
@@ -243,11 +243,10 @@ export function AdminPage() {
             </DataTable>
           )}
         </Stack>
-      </Panel>
+      </SectionPanel>
 
-      <Panel className={styles.panel}>
+      <SectionPanel label="Members">
         <Stack>
-          <h2 className={styles.sectionLabel}>Members</h2>
           {isMobile ? (
             <MemberList
               members={members.data ?? []}
@@ -351,7 +350,7 @@ export function AdminPage() {
             </DataTable>
           )}
         </Stack>
-      </Panel>
+      </SectionPanel>
     </Stack>
   )
 }

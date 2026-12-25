@@ -8,6 +8,7 @@ import {
   missingNames,
   provisionalText,
 } from '../../lib/planner/planner.ts'
+import { SectionLabel } from '../ui/SectionLabel.tsx'
 import { Tag } from '../ui/Tag.tsx'
 import styles from './PlannerPage.module.css'
 import { DAY_LABELS } from './WeekGridFrame.tsx'
@@ -40,7 +41,9 @@ export function PlannerAside({
   return (
     <aside className={styles.side} aria-label="Week side panel" data-testid="planner-aside">
       <section className={styles.sideCard}>
-        <div className={styles.cardLabel}>Playable windows</div>
+        <SectionLabel as="div" className={styles.cardLabel}>
+          Playable windows
+        </SectionLabel>
         {ranked.length === 0 ? (
           <p className={styles.noteText}>
             No session is possible at four players yet. Paint more time, or wait for the others.
@@ -70,7 +73,9 @@ export function PlannerAside({
       </section>
 
       <section className={styles.sideCard}>
-        <div className={styles.cardLabel}>Missing</div>
+        <SectionLabel as="div" className={styles.cardLabel}>
+          Missing
+        </SectionLabel>
         {provisional && <p className={styles.noteText}>{provisional}</p>}
         <Group gap={6} align="center" wrap="wrap" role="group" aria-label="Waiting on">
           {stillToAnswer.length === 0 ? (
@@ -89,7 +94,9 @@ export function PlannerAside({
 
       {autosave && (
         <section className={styles.sideCard}>
-          <div className={styles.cardLabel}>Autosave</div>
+          <SectionLabel as="div" className={styles.cardLabel}>
+            Autosave
+          </SectionLabel>
           <p className={styles.noteText}>Changes are saved as you paint. No button to press.</p>
         </section>
       )}

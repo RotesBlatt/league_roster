@@ -11,8 +11,7 @@ import {
   profileChanged,
   todayIso,
 } from '../../lib/profile/profile-form.ts'
-import { Panel } from '../ui/Panel.tsx'
-import styles from './Profile.module.css'
+import { SectionPanel } from '../ui/SectionPanel.tsx'
 
 const roleOptions = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
@@ -73,21 +72,19 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
   // so — an old API process without the route is the usual cause.
   if (profile.isError) {
     return (
-      <Panel className={styles.panel}>
-        <h2 className={styles.sectionLabel}>Player details</h2>
+      <SectionPanel label="Player details">
         <Alert color="red" icon={<IconAlertCircle size={16} />}>
           Could not load your profile: {profile.error.message}
         </Alert>
-      </Panel>
+      </SectionPanel>
     )
   }
 
   return (
-    <Panel className={styles.panel}>
+    <SectionPanel label="Player details">
       {/* no submit: the fields save themselves; Enter just must not reload the page */}
       <form onSubmit={(event) => event.preventDefault()}>
         <Stack gap="md">
-          <h2 className={styles.sectionLabel}>Player details</h2>
           <TextInput
             label="Display name"
             value={current.displayName}
@@ -122,6 +119,6 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
           )}
         </Stack>
       </form>
-    </Panel>
+    </SectionPanel>
   )
 }

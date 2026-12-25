@@ -258,6 +258,7 @@ describe('RosterPage', () => {
     renderPage()
 
     expect(await screen.findByText('1 active · 1 inactive')).toBeDefined()
+    expect(screen.getByText('1 active · 1 inactive').getAttribute('data-tone')).toBe('success')
     // the header is the title and its actions — nothing sits above the title
     expect(screen.queryByText('Team Alpha / Roster')).toBeNull()
     expect(
