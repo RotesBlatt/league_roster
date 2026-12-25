@@ -41,7 +41,6 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
 | B8 | major | web + api | Archiving a matchday freezes only the note fields — games and enemy roles stay writable, in the UI and in the API | 2026-12-11 |
-| B11 | minor | web | On the profile page the account level wraps to a second line, and the whole profile column feels compressed | 2026-12-25 |
 
 ### B4 — a broken import kills the dev server, permanently and silently
 
@@ -105,21 +104,5 @@ refuses the writes with the same sentence the metadata PATCH already uses.
 carries the `canEditMatchday` guard, the game and enemy writers never got one. The fix patch should
 guard all three writers — one shared check, not three copies — and disable the two panels, with a
 regression test per writer.
-
----
-
-### B11 — profile account row wraps the level and feels cramped
-
-**Repro.** Open the profile page with an account that has ranks and a main tag.
-
-**Actual.** Ranks + name + main tag fill the row, so the account level drops onto a second line.
-Several parts of the page feel compressed.
-
-**Expected.** The account line fits on one line (name, tags, ranks, level), and the profile has more
-room — the page column is wider where it needs to be.
-
-**Suspects (not established).** The account row in `AccountsSection` is a `Group gap="xs"` with no
-wrap control, and profile routes share the `default` 1240px column from `PAGE_WIDTHS`
-(`apps/web/src/lib/ui/page-container.ts`), although the form cards themselves are narrow.
 
 ---

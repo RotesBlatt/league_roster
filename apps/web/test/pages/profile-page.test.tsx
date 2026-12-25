@@ -73,18 +73,20 @@ describe('the profile form', () => {
 
     expect(await screen.findByDisplayValue('Jules')).toBeDefined()
     expect(screen.getByDisplayValue('2001-07-14')).toBeDefined()
+    // a description under every field keeps the three inputs the same height in the row
+    expect(screen.getByText('Shown on the roster and in team stats')).toBeDefined()
   })
 
-  test('the page sits in the narrow 40rem column, not an ad-hoc 640px', async () => {
+  test('the page uses the default 1240px column so the account row has room', async () => {
     apiState.profile = { data: saved, error: null, status: 200 }
     const { container } = renderPage()
 
     await screen.findByDisplayValue('Jules')
-    const narrow = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
-      (el) => el.style.maxWidth === '40rem',
+    const wide = [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
+      (el) => el.style.maxWidth === '1240px',
     )
-    expect(narrow).toBeDefined()
-    expect(narrow?.textContent).toContain('My profile')
+    expect(wide).toBeDefined()
+    expect(wide?.textContent).toContain('My profile')
     expect(screen.getByRole('heading', { level: 1, name: 'My profile' })).toBeDefined()
   })
 

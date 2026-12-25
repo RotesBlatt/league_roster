@@ -10,7 +10,7 @@ import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
  */
 export function ProfilePage() {
   return (
-    <Stack gap="lg" maw={PAGE_WIDTHS.narrow} mx="auto" w="100%">
+    <Stack gap="lg" style={{ maxWidth: PAGE_WIDTHS.default }} mx="auto" w="100%">
       <PageHeader
         title="My profile"
         meta="This is yours — the roster shows it, so edit it here and nowhere else."

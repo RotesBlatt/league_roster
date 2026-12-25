@@ -85,28 +85,38 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
       {/* no submit: the fields save themselves; Enter just must not reload the page */}
       <form onSubmit={(event) => event.preventDefault()}>
         <Stack gap="md">
-          <TextInput
-            label="Display name"
-            value={current.displayName}
-            onChange={(event) => update({ displayName: event.currentTarget.value })}
-            maxLength={DISPLAY_NAME_MAX}
-            required
-          />
-          <Select
-            label="Role"
-            description="The position you want to play, not a permission"
-            data={roleOptions}
-            value={current.preferredRole}
-            onChange={(value) => update({ preferredRole: value as Role | null })}
-            allowDeselect={false}
-          />
-          <TextInput
-            label="Birthday"
-            description="Optional — used for the team's birthday list, and skippable"
-            type="date"
-            value={current.birthday}
-            onChange={(event) => update({ birthday: event.currentTarget.value })}
-          />
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 16,
+              alignItems: 'start',
+            }}
+          >
+            <TextInput
+              label="Display name"
+              description="Shown on the roster and in team stats"
+              value={current.displayName}
+              onChange={(event) => update({ displayName: event.currentTarget.value })}
+              maxLength={DISPLAY_NAME_MAX}
+              required
+            />
+            <Select
+              label="Role"
+              description="The position you want to play, not a permission"
+              data={roleOptions}
+              value={current.preferredRole}
+              onChange={(value) => update({ preferredRole: value as Role | null })}
+              allowDeselect={false}
+            />
+            <TextInput
+              label="Birthday"
+              description="Optional — used for the team's birthday list, and skippable"
+              type="date"
+              value={current.birthday}
+              onChange={(event) => update({ birthday: event.currentTarget.value })}
+            />
+          </div>
 
           {error ? (
             <Alert color="red" icon={<IconAlertCircle size={16} />}>

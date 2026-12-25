@@ -146,26 +146,26 @@ export function AccountsSection({
 
         <form onSubmit={submit}>
           <Stack gap="sm">
-            <Select
-              label="Platform"
-              description="Where the account plays — the region is what decides who answers"
-              data={RIOT_PLATFORMS.map((platform) => ({
-                value: platform,
-                label: PLATFORM_LABELS[platform],
-              }))}
-              value={draft.platform}
-              onChange={(value) =>
-                update({ platform: (value ?? DEFAULT_RIOT_PLATFORM) as Platform })
-              }
-              allowDeselect={false}
-              searchable
-            />
-
-            <Group align="flex-end" gap="xs" wrap="nowrap">
+            <Group align="flex-end" gap="sm" wrap="wrap" justify="flex-end">
+              <Select
+                label="Platform"
+                description="Where the account plays — the region is what decides who answers"
+                data={RIOT_PLATFORMS.map((platform) => ({
+                  value: platform,
+                  label: PLATFORM_LABELS[platform],
+                }))}
+                value={draft.platform}
+                onChange={(value) =>
+                  update({ platform: (value ?? DEFAULT_RIOT_PLATFORM) as Platform })
+                }
+                allowDeselect={false}
+                searchable
+                style={{ width: 240 }}
+              />
               <TextInput
                 label="Game name"
                 placeholder="Hide on bush"
-                flex={1}
+                style={{ flex: '1 1 180px' }}
                 value={draft.gameName}
                 onChange={(event) => update({ gameName: event.currentTarget.value })}
               />
@@ -176,10 +176,13 @@ export function AccountsSection({
               <TextInput
                 label="Tag line"
                 placeholder="EUW"
-                flex={1}
+                style={{ flex: '1 1 140px' }}
                 value={draft.tagLine}
                 onChange={(event) => update({ tagLine: event.currentTarget.value })}
               />
+              <Button type="submit" variant={addVariant} loading={add.isPending}>
+                Add account
+              </Button>
             </Group>
 
             {error ? (
@@ -187,12 +190,6 @@ export function AccountsSection({
                 {error}
               </Alert>
             ) : null}
-
-            <Group justify="flex-end">
-              <Button type="submit" variant={addVariant} loading={add.isPending}>
-                Add account
-              </Button>
-            </Group>
           </Stack>
         </form>
       </Stack>
