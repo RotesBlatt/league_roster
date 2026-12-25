@@ -249,10 +249,10 @@ describe('StatsPage player table', () => {
     const detail = await screen.findByTestId('player-detail-u1')
     expect(detail.textContent).toContain('Champion #90')
 
-    // opening another row closes the first
+    // opening another row closes the first (after its slide-up finishes)
     fireEvent.click(screen.getByTestId('player-row-u2'))
     await screen.findByTestId('player-detail-u2')
-    expect(screen.queryByTestId('player-detail-u1')).toBeNull()
+    await waitFor(() => expect(screen.queryByTestId('player-detail-u1')).toBeNull())
 
     // clicking the open row again collapses it
     fireEvent.click(screen.getByTestId('player-row-u2'))
@@ -303,6 +303,20 @@ describe('StatsPage player table', () => {
     renderPage()
     fireEvent.click(await screen.findByTestId('player-row-u1'))
     expect(await screen.findByRole('button', { name: /Load more/ })).toBeDefined()
+  })
+
+  test('expanding slides open from above and closing goes back up', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByTestId('player-row-u1'))
+    const detail = await screen.findByTestId('player-detail-u1')
+    expect(detail.getAttribute('data-state')).toBe('open')
+
+    // closing keeps the row mounted for the slide-up, marked as closing
+    fireEvent.click(screen.getByTestId('player-row-u1'))
+    await waitFor(() =>
+      expect(screen.getByTestId('player-detail-u1').getAttribute('data-state')).toBe('closing'),
+    )
+    await waitFor(() => expect(screen.queryByTestId('player-detail-u1')).toBeNull())
   })
 
   test('the metric strip sums the players into four cards', async () => {

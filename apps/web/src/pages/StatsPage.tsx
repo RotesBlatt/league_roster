@@ -1,4 +1,4 @@
-import type { ChampionStatDto } from '@lol/api/schema-types'
+import type { ChampionStatDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { ActionIcon, Box, Group, Loader, Menu, Stack, Table, Text, Title } from '@mantine/core'
 import {
   IconChartBar,
@@ -29,6 +29,7 @@ import {
   topChampions,
 } from '../lib/matches/stats-view.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
+import { useRevealPresence } from '../lib/ui/use-reveal.ts'
 import styles from './StatsPage.module.css'
 
 /**
@@ -141,43 +142,15 @@ export function StatsPage() {
         <Text c="dimmed">No members yet.</Text>
       ) : isMobile ? (
         <div className={styles.cardList}>
-          {players.map((player) => {
-            const open = expandedId === player.userId
-            return (
-              <div
-                key={player.userId}
-                className={`${styles.card} ${open ? styles.cardOpen : ''}`}
-                data-testid={`player-card-${player.userId}`}
-                data-selected={open ? 'true' : undefined}
-              >
-                <button
-                  type="button"
-                  className={styles.tapTarget}
-                  aria-expanded={open}
-                  onClick={() => toggle(player.userId)}
-                >
-                  <div className={styles.cardHead}>
-                    <span className={styles.cardName}>{player.displayName}</span>
-                    <span className={styles.cardMeta}>
-                      {player.role ? <RoleTag role={player.role} /> : null}
-                      <span className={styles.cardRate}>{formatWinrate(player.winrate)}</span>
-                    </span>
-                  </div>
-                  <div className={styles.cardFigures}>
-                    {player.games} games · {player.wins}W / {player.losses}L
-                  </div>
-                  <div className={styles.cardChampions}>
-                    <ChampionsCell champions={player.champions} />
-                  </div>
-                </button>
-                {open ? (
-                  <div className={styles.detail} data-testid={`player-detail-${player.userId}`}>
-                    <PlayerDetail slug={slug} player={player} isMobile />
-                  </div>
-                ) : null}
-              </div>
-            )
-          })}
+          {players.map((player) => (
+            <PlayerCard
+              key={player.userId}
+              slug={slug}
+              player={player}
+              open={expandedId === player.userId}
+              onToggle={() => toggle(player.userId)}
+            />
+          ))}
         </div>
       ) : (
         <DataTable className={styles.shell}>
@@ -193,83 +166,152 @@ export function StatsPage() {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {players.map((player) => {
-                const open = expandedId === player.userId
-                return (
-                  <Fragment key={player.userId}>
-                    <Table.Tr
-                      data-testid={`player-row-${player.userId}`}
-                      data-selected={open ? 'true' : undefined}
-                      onClick={(event) => {
-                        if ((event.target as HTMLElement).closest('button, a')) return
-                        toggle(player.userId)
-                      }}
-                    >
-                      <Table.Td>
-                        {player.role ? (
-                          <RoleTag role={player.role} />
-                        ) : (
-                          <Text size="sm" c="dimmed">
-                            unassigned
-                          </Text>
-                        )}
-                      </Table.Td>
-                      <Table.Td>
-                        <div className={styles.playerCell}>
-                          <button
-                            type="button"
-                            className={styles.toggle}
-                            aria-expanded={open}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              toggle(player.userId)
-                            }}
-                          >
-                            <IconChevronRight size={14} className={styles.chevron} aria-hidden />
-                            <span>{player.displayName}</span>
-                          </button>
-                        </div>
-                      </Table.Td>
-                      <Table.Td>
-                        <div className={styles.rateCell}>
-                          <span className={styles.mono}>{formatWinrate(player.winrate)}</span>
-                          <div className={styles.rateBar} aria-hidden>
-                            <span
-                              className={styles.rateFill}
-                              style={{ width: `${player.winrate ?? 0}%` }}
-                            />
-                          </div>
-                        </div>
-                      </Table.Td>
-                      <Table.Td>
-                        <span className={styles.mono}>{player.games}</span>
-                      </Table.Td>
-                      <Table.Td>
-                        <span className={styles.mono}>
-                          {formatWinsLosses(player.wins, player.losses)}
-                        </span>
-                      </Table.Td>
-                      <Table.Td>
-                        <ChampionsCell champions={player.champions} />
-                      </Table.Td>
-                    </Table.Tr>
-                    {open ? (
-                      <Table.Tr data-testid={`player-detail-${player.userId}`}>
-                        <Table.Td colSpan={6}>
-                          <div className={styles.detail}>
-                            <PlayerDetail slug={slug} player={player} isMobile={false} />
-                          </div>
-                        </Table.Td>
-                      </Table.Tr>
-                    ) : null}
-                  </Fragment>
-                )
-              })}
+              {players.map((player) => (
+                <PlayerRow
+                  key={player.userId}
+                  slug={slug}
+                  player={player}
+                  open={expandedId === player.userId}
+                  onToggle={() => toggle(player.userId)}
+                />
+              ))}
             </Table.Tbody>
           </Table>
         </DataTable>
       )}
     </Stack>
+  )
+}
+
+/** One desktop row; its detail stays mounted for the closing slide-up. */
+function PlayerRow({
+  slug,
+  player,
+  open,
+  onToggle,
+}: {
+  slug: string
+  player: PlayerStatsDto
+  open: boolean
+  onToggle: () => void
+}) {
+  const { present, closing } = useRevealPresence(open)
+
+  return (
+    <Fragment>
+      <Table.Tr
+        data-testid={`player-row-${player.userId}`}
+        data-selected={open ? 'true' : undefined}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('button, a')) return
+          onToggle()
+        }}
+      >
+        <Table.Td>
+          {player.role ? (
+            <RoleTag role={player.role} />
+          ) : (
+            <Text size="sm" c="dimmed">
+              unassigned
+            </Text>
+          )}
+        </Table.Td>
+        <Table.Td>
+          <div className={styles.playerCell}>
+            <button
+              type="button"
+              className={styles.toggle}
+              aria-expanded={open}
+              onClick={(event) => {
+                event.stopPropagation()
+                onToggle()
+              }}
+            >
+              <IconChevronRight size={14} className={styles.chevron} aria-hidden />
+              <span>{player.displayName}</span>
+            </button>
+          </div>
+        </Table.Td>
+        <Table.Td>
+          <div className={styles.rateCell}>
+            <span className={styles.mono}>{formatWinrate(player.winrate)}</span>
+            <div className={styles.rateBar} aria-hidden>
+              <span className={styles.rateFill} style={{ width: `${player.winrate ?? 0}%` }} />
+            </div>
+          </div>
+        </Table.Td>
+        <Table.Td>
+          <span className={styles.mono}>{player.games}</span>
+        </Table.Td>
+        <Table.Td>
+          <span className={styles.mono}>{formatWinsLosses(player.wins, player.losses)}</span>
+        </Table.Td>
+        <Table.Td>
+          <ChampionsCell champions={player.champions} />
+        </Table.Td>
+      </Table.Tr>
+      {present ? (
+        <Table.Tr>
+          <Table.Td colSpan={6}>
+            <div
+              className={styles.detailReveal}
+              data-testid={`player-detail-${player.userId}`}
+              data-state={closing ? 'closing' : 'open'}
+            >
+              <PlayerDetail slug={slug} player={player} isMobile={false} />
+            </div>
+          </Table.Td>
+        </Table.Tr>
+      ) : null}
+    </Fragment>
+  )
+}
+
+/** One mobile card; its detail stays mounted for the closing slide-up. */
+function PlayerCard({
+  slug,
+  player,
+  open,
+  onToggle,
+}: {
+  slug: string
+  player: PlayerStatsDto
+  open: boolean
+  onToggle: () => void
+}) {
+  const { present, closing } = useRevealPresence(open)
+
+  return (
+    <div
+      className={`${styles.card} ${open ? styles.cardOpen : ''}`}
+      data-testid={`player-card-${player.userId}`}
+      data-selected={open ? 'true' : undefined}
+    >
+      <button type="button" className={styles.tapTarget} aria-expanded={open} onClick={onToggle}>
+        <div className={styles.cardHead}>
+          <span className={styles.cardName}>{player.displayName}</span>
+          <span className={styles.cardMeta}>
+            {player.role ? <RoleTag role={player.role} /> : null}
+            <span className={styles.cardRate}>{formatWinrate(player.winrate)}</span>
+          </span>
+        </div>
+        <div className={styles.cardFigures}>
+          {player.games} games · {player.wins}W / {player.losses}L
+        </div>
+        <div className={styles.cardChampions}>
+          <ChampionsCell champions={player.champions} />
+        </div>
+      </button>
+      {present ? (
+        <div
+          className={styles.detailReveal}
+          data-testid={`player-detail-${player.userId}`}
+          data-state={closing ? 'closing' : 'open'}
+        >
+          <PlayerDetail slug={slug} player={player} isMobile />
+        </div>
+      ) : null}
+    </div>
   )
 }
 

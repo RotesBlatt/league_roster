@@ -180,3 +180,42 @@
   outline: 2px solid var(--violet-bright);
   outline-offset: 2px;
 }
+
+/* expanded row detail (ui-rework.md §11.6 slice 8): slides down from above on open, back up on
+   close — the element stays mounted for the closing animation via useRevealPresence */
+.detailReveal {
+  animation: detail-slide-down 180ms ease-out;
+}
+
+.detailReveal[data-state="closing"] {
+  animation: detail-slide-up 180ms ease-in forwards;
+}
+
+@keyframes detail-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes detail-slide-up {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailReveal,
+  .detailReveal[data-state="closing"] {
+    animation: none;
+  }
+}
