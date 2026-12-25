@@ -127,6 +127,54 @@ describe('AdminPage', () => {
     expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
   })
 
+  test('invites and members sit on console panels with console buttons', async () => {
+    apiState.inviteList = {
+      data: [
+        {
+          id: 'i1',
+          code: 'a',
+          note: 'for Julius',
+          maxUses: 1,
+          uses: 0,
+          expiresAt: null,
+          revokedAt: null,
+          createdAt: 0,
+          createdByName: null,
+          path: '/join/a',
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+    apiState.memberList = {
+      data: [
+        {
+          id: 'm1',
+          name: 'Cap',
+          email: '[EMAIL]',
+          image: null,
+          role: 'captain',
+          status: 'active',
+          createdAt: 0,
+          hasRosterEntry: false,
+          accounts: [],
+          teamId: alpha.id,
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+    const { container } = renderAdmin()
+
+    await screen.findByText('for Julius')
+    expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
+    expect(screen.getByText('Invites')).toBeDefined()
+    expect(screen.getByText('Members')).toBeDefined()
+    expect(screen.getByRole('button', { name: /create/i }).getAttribute('data-variant')).toBe(
+      'primary',
+    )
+  })
+
   test('a plain member is sent to this team’s roster, not the default team’s', async () => {
     apiState.me = { data: { ...me, role: 'member' }, error: null, status: 200 }
     apiState.teamList = { data: [{ ...alpha, role: 'member' }], error: null, status: 200 }

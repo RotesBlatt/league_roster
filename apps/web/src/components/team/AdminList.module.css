@@ -1,0 +1,9 @@
+/* The admin mobile lists (ui-rework.md §11.3): flat surface-2 rows on the subtle border, sharing
+   the compact-row shape of the other console lists. */
+
+.row {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-2);
+}

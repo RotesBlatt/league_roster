@@ -1,8 +1,9 @@
 import type { InviteDto } from '@lol/api/schema-types'
-import { ActionIcon, Box, CopyButton, Group, Menu, Paper, Stack, Text } from '@mantine/core'
+import { ActionIcon, Box, CopyButton, Group, Menu, Stack, Text } from '@mantine/core'
 import { IconCheck, IconCopy, IconDotsVertical } from '@tabler/icons-react'
 import { INVITE_TONES, inviteState } from '../../lib/team/invites.ts'
 import { Tag } from '../ui/Tag.tsx'
+import styles from './AdminList.module.css'
 
 /**
  * The invites below the `md` breakpoint (ui-rework.md §5.1/§9.1): the table gets a mobile shape,
@@ -32,7 +33,7 @@ export function InviteList({
       {invites.map((invite) => {
         const state = inviteState(invite)
         return (
-          <Paper key={invite.id} withBorder p="sm">
+          <div key={invite.id} className={styles.row}>
             <Group justify="space-between" wrap="nowrap" gap="sm" align="flex-start">
               <Group gap="sm" wrap="wrap" style={{ minWidth: 0 }}>
                 <Tag tone={INVITE_TONES[state]} shape="chip">
@@ -72,7 +73,7 @@ export function InviteList({
 
                   <Menu.Label>Expires</Menu.Label>
                   <Box px="sm" pb="xs">
-                    <Text size="sm" c="dimmed">
+                    <Text size="sm" c="dimmed" ff="monospace">
                       {invite.expiresAt ? new Date(invite.expiresAt).toLocaleDateString() : 'never'}
                     </Text>
                   </Box>
@@ -88,7 +89,7 @@ export function InviteList({
                 </Menu.Dropdown>
               </Menu>
             </Group>
-          </Paper>
+          </div>
         )
       })}
     </Stack>

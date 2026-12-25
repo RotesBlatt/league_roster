@@ -17,6 +17,11 @@ touched — the port never touches it); update the idea doc status when a slice 
   inspector, planner grid + side column, pools per-player columns + `?` legend, matches metric strip
   + master-detail with matchday detail blocks, enemy/games tables on the console select, stats
   metric strip + expandable player table with folded game log (decisions in `ui-rework.md` §11.8).
+- **Console port 9a–9e** — remaining pages: auth (login/join) and welcome on `AuthPanel` with the
+  League Roster crest/wordmark and console primary buttons; `index.html` title; profile sections on
+  terms Panels with Add account primary; create-team card on a Panel; admin title/unavailable panel,
+  team settings Panel with primary Save, invites/members Panels with `DataTable` shells, primary
+  Create invite, and flat mobile `InviteList`/`MemberList` rows (decisions in `ui-rework.md` §11.9).
 - **Prototype (uncommitted design lab)** — Hextech Console direction iterated to five surfaces:
   Roster, Planner (09:00–00:00 grid, connected playable windows), Pools (per-player columns, `?`
   legend), Matches (enemy roster + op.gg/DeepLoL links, draft/VOD links, H2H beside opponent), Stats.
@@ -26,7 +31,6 @@ touched — the port never touches it); update the idea doc status when a slice 
 
 | # | Slice | Scope | Tests first |
 | --- | --- | --- | --- |
-| 9 | **Admin + profile/auth/welcome/new-team** | apply tokens/surfaces; fix `index.html` dark meta colours/title | existing page tests |
 | 10 | **Mobile + a11y sweep, cleanup** | 360/390/740×360 audit, focus-visible, remove prototype folder/route/script, mark done | existing mobile tests |
 
 ## Decisions confirmed (2026-12-19)

@@ -1,8 +1,9 @@
 import type { MemberDto } from '@lol/api/schema-types'
-import { ActionIcon, Box, Group, Menu, Paper, Stack, Text } from '@mantine/core'
+import { ActionIcon, Box, Group, Menu, Stack, Text } from '@mantine/core'
 import { IconDotsVertical } from '@tabler/icons-react'
 import type { MemberPatch } from '../../lib/team/members.ts'
 import { Tag } from '../ui/Tag.tsx'
+import styles from './AdminList.module.css'
 
 /**
  * The members below the `md` breakpoint (ui-rework.md §5.1/§9.1): the table gets a mobile shape,
@@ -25,7 +26,7 @@ export function MemberList({
   return (
     <Stack gap="sm">
       {members.map((member) => (
-        <Paper key={member.id} withBorder p="sm">
+        <div key={member.id} className={styles.row}>
           <Group justify="space-between" wrap="nowrap" gap="sm" align="flex-start">
             <Group gap="sm" wrap="wrap" style={{ minWidth: 0 }}>
               <Text fw={member.role === 'captain' ? 700 : 400}>{member.name}</Text>
@@ -59,7 +60,7 @@ export function MemberList({
 
                 <Menu.Label>Joined</Menu.Label>
                 <Box px="sm" pb="xs">
-                  <Text size="sm" c="dimmed">
+                  <Text size="sm" c="dimmed" ff="monospace">
                     {new Date(member.createdAt).toLocaleDateString()}
                   </Text>
                 </Box>
@@ -91,7 +92,7 @@ export function MemberList({
               </Menu.Dropdown>
             </Menu>
           </Group>
-        </Paper>
+        </div>
       ))}
     </Stack>
   )
