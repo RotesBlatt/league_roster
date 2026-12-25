@@ -20,12 +20,14 @@ export function RoleSelect({
   onChange,
   ariaLabel,
   compact = false,
+  disabled = false,
 }: {
   value: Role | null
   onChange: (role: Role | null) => void
   /** The accessible name when no visible label is drawn. */
   ariaLabel?: string
   compact?: boolean
+  disabled?: boolean
 }) {
   const selected = value ? roleIcon(value) : undefined
   const iconSize = compact ? 16 : 18
@@ -40,6 +42,7 @@ export function RoleSelect({
       value={compact ? (value ?? 'none') : value}
       onChange={(next) => onChange(next === 'none' ? null : (next as Role | null))}
       allowDeselect={false}
+      disabled={disabled}
       leftSection={selected ? <AssetIcon src={selected.src} size={iconSize} /> : undefined}
       leftSectionPointerEvents="none"
       renderOption={({ option }) => {

@@ -25,6 +25,7 @@ export function ScoutingPanel({
   opponentNote,
   multisearchUrl,
   teamMultisearchUrl,
+  canEdit,
 }: {
   slug: string
   matchId: string
@@ -36,6 +37,8 @@ export function ScoutingPanel({
   multisearchUrl: string | null
   /** our own roster's op.gg multisearch link (§8.1's sibling) */
   teamMultisearchUrl: string | null
+  /** an archived matchday is frozen until a captain unlocks it (§12) */
+  canEdit: boolean
 }) {
   const importPlayers = useImportEnemyPlayers(slug, matchId)
   const updateEnemy = useUpdateEnemyPlayer(slug, matchId)
@@ -93,6 +96,7 @@ export function ScoutingPanel({
               <Button
                 size="compact-xs"
                 variant="light"
+                disabled={!canEdit}
                 loading={importPlayers.isPending}
                 onClick={() => importPlayers.mutate({ multisearchUrl })}
               >
@@ -103,7 +107,12 @@ export function ScoutingPanel({
                 Accounts are imported.
               </Text>
             )}
-            <Button size="compact-xs" variant="subtle" onClick={() => setEditing(true)}>
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              disabled={!canEdit}
+              onClick={() => setEditing(true)}
+            >
               Change link
             </Button>
           </Group>
@@ -115,6 +124,7 @@ export function ScoutingPanel({
           <Textarea
             size="xs"
             minRows={3}
+            disabled={!canEdit}
             placeholder="op.gg multisearch link or Name#TAG per line"
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}
@@ -149,14 +159,14 @@ export function ScoutingPanel({
           <Group gap="xs">
             <Button
               size="xs"
-              disabled={previewAccounts.length === 0 || importPlayers.isPending}
+              disabled={!canEdit || previewAccounts.length === 0 || importPlayers.isPending}
               loading={importPlayers.isPending}
               onClick={submit}
             >
               Import ({previewAccounts.length})
             </Button>
             {trimmed !== '' ? (
-              <Button size="xs" variant="subtle" onClick={() => setText('')}>
+              <Button size="xs" variant="subtle" disabled={!canEdit} onClick={() => setText('')}>
                 Clear
               </Button>
             ) : null}
@@ -164,6 +174,7 @@ export function ScoutingPanel({
               <Button
                 size="xs"
                 variant="subtle"
+                disabled={!canEdit}
                 onClick={() => {
                   setEditing(false)
                   setText('')
@@ -197,6 +208,7 @@ export function ScoutingPanel({
           <EnemyTable
             players={players}
             platform={platform}
+            disabled={!canEdit}
             onChange={(playerId, patch) => updateEnemy.mutate({ playerId, body: patch })}
           />
         )}

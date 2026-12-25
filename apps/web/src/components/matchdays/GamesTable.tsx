@@ -24,10 +24,13 @@ export function GamesTable({
   games,
   savingId,
   onSave,
+  canEdit = true,
 }: {
   games: (GameLike & { id: string; idx: number })[]
   savingId: string | null
   onSave: (gameId: string, draft: GameDraft) => void
+  /** an archived matchday is frozen until a captain unlocks it (§12) */
+  canEdit?: boolean
 }) {
   if (games.length === 0) {
     return (
@@ -54,6 +57,7 @@ export function GamesTable({
             key={game.id}
             game={game}
             saving={savingId === game.id}
+            canEdit={canEdit}
             onSave={(draft) => onSave(game.id, draft)}
           />
         ))}
@@ -65,10 +69,12 @@ export function GamesTable({
 function GameTableRow({
   game,
   saving,
+  canEdit,
   onSave,
 }: {
   game: GameLike & { id: string; idx: number }
   saving: boolean
+  canEdit: boolean
   onSave: (draft: GameDraft) => void
 }) {
   const [draft, setDraft] = useState<GameDraft>(() => draftFromGame(game))
@@ -104,6 +110,7 @@ function GameTableRow({
         <SegmentedControl
           size="xs"
           aria-label="Ergebnis"
+          disabled={!canEdit}
           value={draft.result ?? 'none'}
           onChange={(value) => {
             const result = value === 'none' ? null : value
@@ -121,6 +128,7 @@ function GameTableRow({
       <Table.Td>
         <Select
           ariaLabel="Side"
+          disabled={!canEdit}
           value={draft.side ?? 'none'}
           onChange={(value) => {
             const side = value === 'none' ? null : (value as GameSide)
@@ -139,6 +147,7 @@ function GameTableRow({
         <Group gap={6} wrap="nowrap">
           <TextInput
             size="xs"
+            disabled={!canEdit}
             placeholder="VOD-Link"
             style={{ flex: 1 }}
             value={draft.vodUrl}
@@ -162,6 +171,7 @@ function GameTableRow({
       <Table.Td>
         <TextInput
           size="xs"
+          disabled={!canEdit}
           placeholder="Note, e.g. 19:42 first blood"
           value={draft.vodNote}
           onChange={(event) => update({ vodNote: event.currentTarget.value })}

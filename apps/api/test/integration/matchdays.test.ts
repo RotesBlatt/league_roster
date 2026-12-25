@@ -483,6 +483,7 @@ describe('PATCH /api/teams/:slug/matchdays/:matchId/games/:gameId', () => {
       cookie: captainCookie,
     })
 
+    expect((await record(matchdayId, gameId, { result: 'win' }, captainCookie)).status).toBe(403)
     const res = await record(matchdayId, gameId, { result: 'win' })
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({
@@ -583,6 +584,7 @@ describe('POST /api/teams/:slug/matchdays/:matchId/games', () => {
       cookie: captainCookie,
     })
 
+    expect((await addGame(id, {}, captainCookie)).status).toBe(403)
     const res = await addGame(id)
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({
@@ -728,6 +730,23 @@ describe('PATCH /api/teams/:slug/matchdays/:matchId', () => {
     const unlocked = await patch(id, { status: 'scheduled' }, captainCookie)
     expect(unlocked.status).toBe(200)
     expect((await patch(id, { note: 'late thought' }, memberCookie)).status).toBe(200)
+  })
+
+  test('even a captain must unarchive before editing an archived matchday (§12)', async () => {
+    const id = await seed()
+    await patch(id, { status: 'archived' }, captainCookie)
+
+    const refused = await patch(id, { note: 'late thought' }, captainCookie)
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toEqual({
+      message: 'This matchday is archived — a captain has to unlock it first.',
+    })
+
+    // unarchiving together with an edit is refused too: one step at a time
+    expect((await patch(id, { status: 'scheduled', note: 'late' }, captainCookie)).status).toBe(403)
+
+    expect((await patch(id, { status: 'scheduled' }, captainCookie)).status).toBe(200)
+    expect((await patch(id, { note: 'late thought' }, captainCookie)).status).toBe(200)
   })
 })
 
@@ -903,6 +922,9 @@ describe('POST /api/teams/:slug/matchdays/:matchId/enemy-players/import', () => 
       cookie: captainCookie,
     })
 
+    expect((await importInto(id, { multisearchUrl: MULTISEARCH_URL }, captainCookie)).status).toBe(
+      403,
+    )
     const res = await importInto(id, { multisearchUrl: MULTISEARCH_URL })
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({
@@ -1042,6 +1064,9 @@ describe('PATCH /api/teams/:slug/matchdays/:matchId/enemy-players/:playerId', ()
       cookie: captainCookie,
     })
 
+    expect((await setRole(matchdayId, playerId, { position: 'TOP' }, captainCookie)).status).toBe(
+      403,
+    )
     const res = await setRole(matchdayId, playerId, { position: 'TOP' })
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({

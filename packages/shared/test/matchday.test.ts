@@ -68,8 +68,8 @@ describe('matchday ownership (§12)', () => {
     expect(canEditMatchday({ ...member, status: 'played' })).toBe(true)
   })
 
-  test('an archived matchday is frozen until a captain unlocks it', () => {
+  test('an archived matchday is frozen for everyone — even a captain unarchives first', () => {
     expect(canEditMatchday({ ...member, status: 'archived' })).toBe(false)
-    expect(canEditMatchday({ ...captain, status: 'archived' })).toBe(true)
+    expect(canEditMatchday({ ...captain, status: 'archived' })).toBe(false)
   })
 })

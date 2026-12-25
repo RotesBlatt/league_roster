@@ -1,4 +1,9 @@
-import { buildMultisearchUrl, canDeleteMatchday } from '@lol/shared'
+import {
+  buildMultisearchUrl,
+  canDeleteMatchday,
+  canEditMatchday,
+  type MatchdayStatus,
+} from '@lol/shared'
 import { Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -80,6 +85,14 @@ export function MatchdayDetail({
         isCaptain: me.data.role === 'captain',
       })
     : false
+  const canEdit = me.data
+    ? canEditMatchday({
+        userId: me.data.id,
+        createdBy: matchday.createdBy,
+        isCaptain: me.data.role === 'captain',
+        status: matchday.status as MatchdayStatus,
+      })
+    : false
   const archive = archiveAction(matchday.status)
 
   return (
@@ -155,6 +168,7 @@ export function MatchdayDetail({
           <GamesTable
             games={matchday.games}
             savingId={record.isPending ? (record.variables?.gameId ?? null) : null}
+            canEdit={canEdit}
             onSave={(gameId, draft) => record.mutate({ gameId, body: gamePatch(draft) })}
           />
           {record.isError ? (
@@ -174,6 +188,7 @@ export function MatchdayDetail({
         opponentNote={matchday.opponentNote}
         multisearchUrl={matchday.opponentMultisearchUrl ?? matchday.multisearchUrl}
         teamMultisearchUrl={teamMultisearchUrl}
+        canEdit={canEdit}
       />
 
       {me.data ? (

@@ -550,6 +550,32 @@ describe('metadata, archive and delete (§9, §12)', () => {
     expect(screen.getByText(/ein Captain muss den Matchday erst entsperren/)).toBeDefined()
   })
 
+  test('an archived matchday disables the game and scouting controls for a member (§12)', async () => {
+    apiState.matchdayDetail = {
+      data: matchday({ status: 'archived', createdBy: 'someone-else' }),
+      error: null,
+      status: 200,
+    }
+    renderPage()
+    await screen.findByText('Chimmi Changa#POA')
+
+    const result = screen.getAllByRole('radio', { name: 'W' })[0] as HTMLInputElement
+    expect(result.disabled).toBe(true)
+    const side = screen.getAllByRole('button', { name: 'Side' })[0] as HTMLButtonElement
+    expect(side.disabled).toBe(true)
+    const note = screen.getAllByPlaceholderText(/Note, e.g./)[0] as HTMLInputElement
+    expect(note.disabled).toBe(true)
+
+    const role = screen.getAllByRole('combobox', { name: 'Rolle' })[0] as HTMLInputElement
+    expect(role.disabled).toBe(true)
+    const kind = screen.getAllByRole('button', { name: 'Kind' })[0] as HTMLButtonElement
+    expect(kind.disabled).toBe(true)
+    const paste = screen.getByPlaceholderText(/multisearch link or Name#TAG/) as HTMLTextAreaElement
+    expect(paste.disabled).toBe(true)
+    const submit = screen.getByRole('button', { name: /Import \(0\)/ }) as HTMLButtonElement
+    expect(submit.disabled).toBe(true)
+  })
+
   test('a captain may unlock an archived matchday they did not create', async () => {
     apiState.me = { data: { ...me, role: 'captain' }, error: null, status: 200 }
     apiState.matchdayDetail = {
@@ -559,6 +585,14 @@ describe('metadata, archive and delete (§9, §12)', () => {
     }
     renderPage()
     await screen.findByText('Notes & links')
+
+    // frozen for the captain too: unarchive first, then edit
+    expect((screen.getByLabelText('Note for this matchday') as HTMLInputElement).disabled).toBe(
+      true,
+    )
+    expect(
+      (screen.getAllByRole('combobox', { name: 'Rolle' })[0] as HTMLInputElement).disabled,
+    ).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Unarchive' }))
     await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())

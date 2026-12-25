@@ -592,8 +592,11 @@ export async function updateMatchday(
       message: 'Only the creator or a captain can archive this matchday.',
     }
   }
+  const editsOnlyStatus = Object.keys(patch).every((key) => key === 'status')
   const refusal = editRefusal(row, ownership)
-  if (refusal) return { ok: false, status: 403, message: refusal }
+  if (refusal && (!changesStatus || !editsOnlyStatus)) {
+    return { ok: false, status: 403, message: refusal }
+  }
 
   // §3, merged with the stored row: naming the competition can be done in either request
   const type = patch.type ?? row.type
