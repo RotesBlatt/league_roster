@@ -28,10 +28,12 @@ export function EnemyTable({
   players,
   platform,
   onChange,
+  disabled = false,
 }: {
   players: EnemyPlayerRow[]
   platform: string
   onChange: (playerId: string, change: Partial<EnemyState>) => void
+  disabled?: boolean
 }) {
   const change = (player: EnemyPlayerRow, patch: Partial<EnemyState>) => {
     const { patch: minimal } = applyEnemyChange(
@@ -66,6 +68,7 @@ export function EnemyTable({
                 <RoleSelect
                   compact
                   ariaLabel="Rolle"
+                  disabled={disabled}
                   value={player.position}
                   onChange={(position) => change(player, { position })}
                 />
@@ -106,6 +109,7 @@ export function EnemyTable({
               <Table.Td>
                 <Select
                   ariaLabel="Kind"
+                  disabled={disabled}
                   value={player.kind}
                   onChange={(value) => change(player, { kind: value as EnemyState['kind'] })}
                   options={[

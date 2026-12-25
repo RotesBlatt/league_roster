@@ -57,10 +57,11 @@ export function canDeleteMatchday({ userId, createdBy, isCaptain }: MatchdayOwne
 
 /**
  * Edit metadata, names, URLs, notes and enemy roles. Any member — the captain is not the team's
- * scheduler (§12) — **except** on an archived matchday, which is frozen until a captain unlocks it.
+ * scheduler (§12) — **except** on an archived matchday, which is frozen for everyone: a captain
+ * unarchives it first, then edits, then archives it again.
  */
-export function canEditMatchday(
-  ownership: MatchdayOwnership & { status: MatchdayStatus },
-): boolean {
-  return ownership.status !== 'archived' || ownership.isCaptain
+export function canEditMatchday({
+  status,
+}: MatchdayOwnership & { status: MatchdayStatus }): boolean {
+  return status !== 'archived'
 }

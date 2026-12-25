@@ -23,6 +23,7 @@ export function Select({
   placeholder,
   clearable = false,
   searchable = false,
+  disabled = false,
 }: {
   /** The visible field name. Omit it and name the control with `ariaLabel` instead. */
   label?: string
@@ -39,6 +40,8 @@ export function Select({
   clearable?: boolean
   /** A filter input above the open list. */
   searchable?: boolean
+  /** Refuses opening the list and dims the control. */
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -157,6 +160,7 @@ export function Select({
           className={styles.control}
           aria-haspopup="listbox"
           aria-expanded={open}
+          disabled={disabled}
           {...nameProps}
           onClick={() => (open ? close(true) : openList())}
         >
@@ -178,7 +182,7 @@ export function Select({
             />
           </svg>
         </button>
-        {clearable && value !== '' ? (
+        {clearable && value !== '' && !disabled ? (
           <button
             type="button"
             className={styles.clear}
