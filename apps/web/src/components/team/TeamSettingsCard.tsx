@@ -1,6 +1,6 @@
 import type { TeamDto, TeamSummary } from '@lol/api/schema-types'
 import { SHORT_NAME_MAX, TEAM_NAME_MAX } from '@lol/shared'
-import { Alert, Button, Card, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Group, Stack, Text, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -10,6 +10,9 @@ import { useLocation, useNavigate } from 'react-router'
 import { ApiError, api, unwrap } from '../../api/api.ts'
 import { teamPathWithSlug } from '../../lib/team/route.ts'
 import { draftRename, renameTeamMessage } from '../../lib/team/writes.ts'
+import { Button } from '../ui/Button.tsx'
+import { Panel } from '../ui/Panel.tsx'
+import styles from './TeamSettingsCard.module.css'
 
 /**
  * The captain's rename (team-rename.md §3–4). The slug follows the name, so saving usually
@@ -70,10 +73,10 @@ export function TeamSettingsCard({ team }: { team: TeamSummary }) {
   const shownError = draft.ok ? error : draft.message
 
   return (
-    <Card>
+    <Panel className={styles.panel}>
       <form onSubmit={submit}>
         <Stack gap="md">
-          <Title order={4}>Team</Title>
+          <h2 className={styles.sectionLabel}>Team</h2>
           <Text size="sm" c="dimmed">
             Renaming changes the team's URL too — links to the old one stop working.
           </Text>
@@ -95,7 +98,7 @@ export function TeamSettingsCard({ team }: { team: TeamSummary }) {
               value={shortName}
               onChange={(event) => setShortName(event.currentTarget.value)}
             />
-            <Button type="submit" disabled={blocked} loading={rename.isPending}>
+            <Button type="submit" variant="primary" disabled={blocked} loading={rename.isPending}>
               Save
             </Button>
           </Group>
@@ -107,6 +110,6 @@ export function TeamSettingsCard({ team }: { team: TeamSummary }) {
           ) : null}
         </Stack>
       </form>
-    </Card>
+    </Panel>
   )
 }

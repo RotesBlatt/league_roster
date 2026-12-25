@@ -120,10 +120,11 @@ describe('AdminPage', () => {
    * captain to the roster of the slug they had just renamed away from.
    */
   test('a slug the list does not have gets an answer, not a redirect', async () => {
-    renderAdmin('/t/gone/admin')
+    const { container } = renderAdmin('/t/gone/admin')
 
     expect(await screen.findByText('This team is not available')).toBeDefined()
     expect(screen.getByText('at /t/gone/admin')).toBeDefined()
+    expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
   })
 
   test('a plain member is sent to this team’s roster, not the default team’s', async () => {
