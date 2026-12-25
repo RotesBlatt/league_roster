@@ -1,5 +1,5 @@
 import type { ChampionStatDto } from '@lol/api/schema-types'
-import { Table, Text } from '@mantine/core'
+import { Group, Table, Text } from '@mantine/core'
 import { useState } from 'react'
 import { formatStatsDate, formatWinrate, formatWinsLosses } from '../../lib/matches/stats-view.ts'
 import { ChampionLabel } from '../champions/ChampionIcon.tsx'
@@ -70,10 +70,19 @@ export function ChampionStatsTable({
           ))}
         </Table.Tbody>
       </Table>
-      {remaining > 0 ? (
-        <Button variant="ghost" onClick={() => setLimit((current) => current + CHAMPION_BATCH)}>
-          Show more ({remaining})
-        </Button>
+      {remaining > 0 || limit > CHAMPION_BATCH ? (
+        <Group gap="xs">
+          {remaining > 0 ? (
+            <Button variant="ghost" onClick={() => setLimit((current) => current + CHAMPION_BATCH)}>
+              Show more ({remaining})
+            </Button>
+          ) : null}
+          {limit > CHAMPION_BATCH ? (
+            <Button variant="ghost" onClick={() => setLimit(CHAMPION_BATCH)}>
+              Show less
+            </Button>
+          ) : null}
+        </Group>
       ) : null}
     </>
   )
