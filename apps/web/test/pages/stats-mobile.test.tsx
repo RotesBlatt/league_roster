@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
-import type { ChampionsDto, PlayerStatsDto } from '@lol/api/schema-types'
+import type { ChampionsDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -12,6 +12,17 @@ import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
  */
 
 installApiMock()
+
+// happy-dom has no `document.fonts`; Mantine's autosizing Textarea (opened by "Enter a game")
+// subscribes to it on mount.
+if (!('fonts' in document)) {
+  Object.defineProperty(document, 'fonts', {
+    value: {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    },
+  })
+}
 
 const realMatchMedia = window.matchMedia
 window.matchMedia = ((query: string) => ({
@@ -38,6 +49,33 @@ const SNAPSHOT: ChampionsDto = {
   fetchedAt: 1_795_113_900_000,
   state: 'current',
   champions: [],
+}
+
+const game: MatchGameDto = {
+  matchId: 'g1',
+  gameStartAt: '2026-11-25T18:04:00.000Z',
+  kind: 'flex',
+  provenance: 'riot',
+  isRemake: false,
+  queueId: 440,
+  durationSeconds: 2100,
+  teamCount: 5,
+  player: { userId: 'u1', displayName: 'Lena', account: 'Lena#EUW' },
+  championId: 103,
+  role: 'TOP',
+  win: true,
+  kills: 1,
+  deaths: 4,
+  assists: 22,
+  cs: 201,
+  goldEarned: 9000,
+  visionScore: 20,
+  lane: {
+    partner: null,
+    laneOpponent: { puuid: 'enemy', userId: null, displayName: null, championId: 24 },
+    opponentPartner: null,
+  },
+  note: 'scrim note',
 }
 
 const players: PlayerStatsDto[] = [
@@ -76,6 +114,11 @@ beforeEach(() => {
   resetApiState()
   apiState.champions = { data: SNAPSHOT, error: null, status: 200 }
   apiState.statsList = { data: { players }, error: null, status: 200 }
+  apiState.matchGames = {
+    data: { games: [game], nextCursor: null, scope: 'all' },
+    error: null,
+    status: 200,
+  }
 })
 
 function renderPage() {
@@ -111,6 +154,19 @@ describe('StatsPage on mobile', () => {
     expect(card.textContent).toContain('21')
     expect(card.textContent).toContain('Champion #103')
     expect(card.textContent).toContain('Champion #90')
+  })
+
+  test('the expanded game log is compact rows, not a table', async () => {
+    renderPage()
+    await screen.findByTestId('player-card-u1')
+    fireEvent.click(screen.getByRole('button', { name: /Lena/ }))
+    const detail = await screen.findByTestId('player-detail-u1')
+
+    expect(await screen.findByText('scrim note')).toBeDefined()
+    expect(detail.textContent).toContain('25.11.2026')
+    // the game log's own table header never renders on mobile
+    expect(screen.queryByRole('columnheader', { name: 'Note' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Enter a game/ })).toBeDefined()
   })
 
   test('tapping the card expands its champion table', async () => {

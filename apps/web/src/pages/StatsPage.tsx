@@ -15,7 +15,7 @@ import { messageOf } from '../api/result.ts'
 import { ChampionLabel } from '../components/champions/ChampionIcon.tsx'
 import { PatchStatus } from '../components/champions/PatchStatus.tsx'
 import { BackfillPanel } from '../components/matches/BackfillPanel.tsx'
-import { ChampionStatsTable } from '../components/matches/ChampionStatsTable.tsx'
+import { PlayerDetail } from '../components/matches/PlayerDetail.tsx'
 import { RefreshButton } from '../components/matches/RefreshButton.tsx'
 import { TournamentCodesButton } from '../components/matches/TournamentCodesButton.tsx'
 import { RoleTag } from '../components/Tags.tsx'
@@ -161,7 +161,7 @@ export function StatsPage() {
                 </button>
                 {open ? (
                   <div className={styles.detail} data-testid={`player-detail-${player.userId}`}>
-                    <ChampionStatsTable champions={player.champions} />
+                    <PlayerDetail slug={slug} player={player} isMobile />
                   </div>
                 ) : null}
               </div>
@@ -246,7 +246,7 @@ export function StatsPage() {
                       <Table.Tr data-testid={`player-detail-${player.userId}`}>
                         <Table.Td colSpan={6}>
                           <div className={styles.detail}>
-                            <ChampionStatsTable champions={player.champions} />
+                            <PlayerDetail slug={slug} player={player} isMobile={false} />
                           </div>
                         </Table.Td>
                       </Table.Tr>

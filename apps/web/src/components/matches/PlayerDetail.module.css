@@ -1,0 +1,63 @@
+/* A player's expanded row (ui-rework.md §11.6 slice 8): champions, then the game log. */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 8px;
+}
+
+.logHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sectionLabel {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* mobile game log: compact stacked rows instead of a sideways-scrolling table */
+.logList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.logRow {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.logDate {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-soft);
+}
+
+.logMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.logOpponent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.logNote {
+  margin-top: 6px;
+}
