@@ -35,8 +35,13 @@ function renderAt(path: string) {
 const primaryButtons = (container: HTMLElement) =>
   [...container.querySelectorAll('button')].filter((button) => {
     const variant = button.getAttribute('data-variant')
-    return variant === null || variant === 'filled'
+    return variant === null || variant === 'filled' || variant === 'primary'
   })
+
+const consolePrimaryButtons = (container: HTMLElement) =>
+  [...container.querySelectorAll('button')].filter(
+    (button) => button.getAttribute('data-variant') === 'primary',
+  )
 
 const narrowColumn = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>('[style*="max-width"]')].find(
@@ -53,9 +58,9 @@ describe('auth entry pages', () => {
     const { container } = renderAt('/login')
 
     expect(await screen.findByText('Continue with Discord')).toBeDefined()
-    expect(narrowColumn(container)?.textContent).toContain('Team')
+    expect(narrowColumn(container)?.textContent).toContain('League Roster')
 
-    expect(primaryButtons(container)).toHaveLength(1)
+    expect(consolePrimaryButtons(container)).toHaveLength(1)
   })
 
   test('new-team sits in the narrow column with Create team as the one primary action', async () => {
@@ -75,5 +80,41 @@ describe('auth entry pages', () => {
 
     expect(await screen.findByText('You have been invited')).toBeDefined()
     expect(narrowColumn(container)?.textContent).toContain('You have been invited')
+  })
+
+  test('login and join sit on the console panel under the League Roster wordmark', async () => {
+    const login = renderAt('/login')
+    expect(await screen.findByText('Continue with Discord')).toBeDefined()
+    expect(login.container.textContent).toContain('League Roster')
+    expect(login.container.querySelector('[class*="mantine-Card"]')).toBeNull()
+    login.unmount()
+
+    apiState.me = { data: null, error: { value: { message: 'Not signed in' } }, status: 401 }
+    const join = renderAt('/join/abc')
+    expect(await screen.findByText('You have been invited')).toBeDefined()
+    expect(join.container.textContent).toContain('League Roster')
+    expect(join.container.querySelector('[class*="mantine-Card"]')).toBeNull()
+  })
+
+  test('every join state spends the one primary action as the console primary', async () => {
+    apiState.me = {
+      data: {
+        id: 'u1',
+        name: 'Julius',
+        email: '[EMAIL]',
+        image: null,
+        teamId: 't1',
+        teamSlug: 'alpha',
+        role: 'member',
+        status: 'active',
+      },
+      error: null,
+      status: 200,
+    }
+    const { container } = renderAt('/join/abc')
+
+    expect(await screen.findByText('Already on the team')).toBeDefined()
+    expect(consolePrimaryButtons(container)).toHaveLength(1)
+    expect(consolePrimaryButtons(container)[0]?.textContent).toContain('Go to roster')
   })
 })
