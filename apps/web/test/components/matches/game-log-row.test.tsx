@@ -146,6 +146,15 @@ describe('GameLogRow', () => {
     )
   })
 
+  test('a long note wraps inside a fixed-width note column', async () => {
+    const long = 'a very long note about the draft '.repeat(12).trim()
+    ui(<GameLogRow slug="team-a" game={game({ note: long })} />)
+
+    const text = await screen.findByText(long)
+    expect(text.style.overflowWrap).toBe('anywhere')
+    expect((text.parentElement as HTMLElement).style.width).toBe('240px')
+  })
+
   test('Escape abandons an edit without writing', async () => {
     ui(<GameLogRow slug="team-a" game={game()} />)
 

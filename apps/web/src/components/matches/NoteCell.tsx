@@ -6,6 +6,9 @@ import { useSetMatchNote } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
 import { noteDraft, noteEdited, noteWrite } from '../../lib/matches/note-draft.ts'
 
+/** The note column's fixed width, on the cell and its header, so adding a note never moves the table. */
+export const NOTE_COLUMN_WIDTH = 240
+
 /**
  * The note column of a game log, editable in place (match-history.md §9, §5.5).
  *
@@ -74,8 +77,8 @@ export function NoteCell({
 
   if (!editing) {
     return (
-      <Group gap={4} wrap="nowrap">
-        <Text size="xs" c="dimmed">
+      <Group gap={4} wrap="nowrap" style={{ width: NOTE_COLUMN_WIDTH, maxWidth: '100%' }}>
+        <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
           {note ?? '–'}
         </Text>
         <Tooltip label={note ? 'Edit note' : 'Add note'}>
@@ -83,6 +86,7 @@ export function NoteCell({
             size="xs"
             variant="subtle"
             aria-label={note ? 'Edit note' : 'Add note'}
+            style={{ flexShrink: 0 }}
             onClick={open}
           >
             <IconPencil size={12} />
@@ -93,7 +97,7 @@ export function NoteCell({
   }
 
   return (
-    <Stack gap={2}>
+    <Stack gap={2} style={{ width: NOTE_COLUMN_WIDTH, maxWidth: '100%' }}>
       <TextInput
         size="xs"
         autoFocus
