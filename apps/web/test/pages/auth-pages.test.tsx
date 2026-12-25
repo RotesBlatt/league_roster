@@ -33,12 +33,6 @@ function renderAt(path: string) {
 }
 
 const primaryButtons = (container: HTMLElement) =>
-  [...container.querySelectorAll('button')].filter((button) => {
-    const variant = button.getAttribute('data-variant')
-    return variant === null || variant === 'filled' || variant === 'primary'
-  })
-
-const consolePrimaryButtons = (container: HTMLElement) =>
   [...container.querySelectorAll('button')].filter(
     (button) => button.getAttribute('data-variant') === 'primary',
   )
@@ -60,7 +54,7 @@ describe('auth entry pages', () => {
     expect(await screen.findByText('Continue with Discord')).toBeDefined()
     expect(narrowColumn(container)?.textContent).toContain('League Roster')
 
-    expect(consolePrimaryButtons(container)).toHaveLength(1)
+    expect(primaryButtons(container)).toHaveLength(1)
   })
 
   test('new-team sits in the narrow column with Create team as the one primary action', async () => {
@@ -68,10 +62,14 @@ describe('auth entry pages', () => {
 
     expect(await screen.findByText('Create team')).toBeDefined()
     expect(narrowColumn(container)?.textContent).toContain('Create your team')
+    expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
 
     const primary = primaryButtons(container)
     expect(primary).toHaveLength(1)
     expect(primary[0]?.textContent).toContain('Create team')
+    expect(screen.getByRole('button', { name: 'Log out' }).getAttribute('data-variant')).toBe(
+      'ghost',
+    )
   })
 
   test('an invited signed-out visitor gets the narrow card too', async () => {
@@ -114,7 +112,7 @@ describe('auth entry pages', () => {
     const { container } = renderAt('/join/abc')
 
     expect(await screen.findByText('Already on the team')).toBeDefined()
-    expect(consolePrimaryButtons(container)).toHaveLength(1)
-    expect(consolePrimaryButtons(container)[0]?.textContent).toContain('Go to roster')
+    expect(primaryButtons(container)).toHaveLength(1)
+    expect(primaryButtons(container)[0]?.textContent).toContain('Go to roster')
   })
 })

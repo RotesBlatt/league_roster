@@ -35,8 +35,11 @@ import styles from './Profile.module.css'
  */
 export function AccountsSection({
   allowRemovingLast = false,
+  addVariant = 'primary',
 }: {
   allowRemovingLast?: boolean
+  /** welcome spends its one primary action on Continue, so adding an account there is ghost */
+  addVariant?: 'primary' | 'ghost'
 } = {}) {
   const accounts = useRiotAccounts()
   const add = useAddRiotAccount()
@@ -190,7 +193,7 @@ export function AccountsSection({
             ) : null}
 
             <Group justify="flex-end">
-              <Button type="submit" variant="primary" loading={add.isPending}>
+              <Button type="submit" variant={addVariant} loading={add.isPending}>
                 Add account
               </Button>
             </Group>
