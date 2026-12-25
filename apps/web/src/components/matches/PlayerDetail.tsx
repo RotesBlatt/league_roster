@@ -14,7 +14,7 @@ import { ChampionStatsTable } from './ChampionStatsTable.tsx'
 import { GameLogRow } from './GameLogRow.tsx'
 import { LaneCellView } from './LaneCell.tsx'
 import { ManualMatchForm } from './ManualMatchForm.tsx'
-import { NoteCell } from './NoteCell.tsx'
+import { NOTE_COLUMN_WIDTH, NoteCell } from './NoteCell.tsx'
 import styles from './PlayerDetail.module.css'
 
 /**
@@ -83,7 +83,7 @@ export function PlayerDetail({
                 <Table.Th>Stats</Table.Th>
                 <Table.Th>Opponent</Table.Th>
                 <Table.Th>Account</Table.Th>
-                <Table.Th>Note</Table.Th>
+                <Table.Th w={NOTE_COLUMN_WIDTH}>Note</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

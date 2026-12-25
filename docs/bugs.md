@@ -41,7 +41,6 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 | --- | --- | --- | --- | --- |
 | B4 | major | dev tooling | A hot-reload module error kills the dev API for good; Vite keeps serving and the page shows nothing | 2026-11-29 |
 | B8 | major | web + api | Archiving a matchday freezes only the note fields — games and enemy roles stay writable, in the UI and in the API | 2026-12-11 |
-| B9 | major | web | Adding a note to a game shifts the whole games display to the left and shrinks it; notes have no fixed width and do not wrap | 2026-12-25 |
 | B11 | minor | web | On the profile page the account level wraps to a second line, and the whole profile column feels compressed | 2026-12-25 |
 
 ### B4 — a broken import kills the dev server, permanently and silently
@@ -106,24 +105,6 @@ refuses the writes with the same sentence the metadata PATCH already uses.
 carries the `canEditMatchday` guard, the game and enemy writers never got one. The fix patch should
 guard all three writers — one shared check, not three copies — and disable the two panels, with a
 regression test per writer.
-
----
-
-### B9 — adding a note shifts and shrinks the games table
-
-**Repro.** In the games list / match history, add a note to a game.
-
-**Actual.** The entire games display shifts to the left and the table gets narrower (other columns
-are squeezed). Long notes run on without wrapping.
-
-**Expected.** The note column keeps a fixed, already configured maximum width at all times, so the
-rest of the table never moves. Notes longer than that width wrap onto multiple lines so the whole
-text is readable.
-
-**Suspects (not established).** `NoteCell` (`apps/web/src/components/matches/NoteCell.tsx`) renders
-its text and edit input with no width bound inside a flexible table cell (`GamesTable` gives the
-note column no fixed width, unlike the fixed columns before it), so the cell grows with its content
-and the table redistributes space.
 
 ---
 
