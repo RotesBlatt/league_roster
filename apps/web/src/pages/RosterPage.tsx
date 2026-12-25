@@ -47,6 +47,27 @@ import styles from './RosterPage.module.css'
 
 const roleData = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
+type RosterModal =
+  | { kind: 'add' }
+  | { kind: 'edit'; entry: RosterEntryDto }
+  | { kind: 'remove'; entry: RosterEntryDto }
+
+type RosterDraft = {
+  userId: string | null
+  accountId: string | null
+  note: string
+  roleOverride: Role | null
+  isActive: boolean
+}
+
+const emptyDraft: RosterDraft = {
+  userId: null,
+  accountId: null,
+  note: '',
+  roleOverride: null,
+  isActive: true,
+}
+
 /**
  * The roster is a **join**, and this page is where it shows: name and accounts come from the
  * player, the note / active flag / position override / **account used for this team** from the
@@ -67,15 +88,11 @@ export function RosterPage() {
 
   // the selected row drives the inspector (slice 4); the first row starts selected
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
-  const [editing, setEditing] = useState<RosterEntryDto | null>(null)
-  const [confirming, setConfirming] = useState<RosterEntryDto | null>(null)
+  const [modal, setModal] = useState<RosterModal | null>(null)
+  const [draft, setDraft] = useState<RosterDraft>(emptyDraft)
 
-  const [userId, setUserId] = useState<string | null>(null)
-  const [accountId, setAccountId] = useState<string | null>(null)
-  const [note, setNote] = useState('')
-  const [roleOverride, setRoleOverride] = useState<Role | null>(null)
-  const [isActive, setIsActive] = useState(true)
+  const patchDraft = (patch: Partial<RosterDraft>) =>
+    setDraft((current) => ({ ...current, ...patch }))
 
   const rows = roster.data ?? []
   const selected = rows.find((entry) => entry.id === selectedId) ?? rows[0] ?? null
@@ -106,34 +123,38 @@ export function RosterPage() {
   const onError = (error: Error) => notifications.show({ message: error.message, color: 'red' })
 
   const openAdd = () => {
-    setUserId(null)
-    setAccountId(null)
-    setNote('')
-    setRoleOverride(null)
-    setAdding(true)
+    setDraft(emptyDraft)
+    setModal({ kind: 'add' })
   }
 
   /** Picking a member preselects his main account; the captain may choose another. */
   const pickMember = (id: string | null) => {
-    setUserId(id)
-    setAccountId(defaultAccountId(id ? memberOf(id) : undefined))
+    patchDraft({ userId: id, accountId: defaultAccountId(id ? memberOf(id) : undefined) })
   }
 
   const openEdit = (entry: RosterEntryDto) => {
-    setEditing(entry)
-    setAccountId(entry.account?.id ?? null)
-    setNote(entry.note ?? '')
-    setRoleOverride(entry.role)
-    setIsActive(entry.isActive)
+    setDraft({
+      userId: entry.userId,
+      accountId: entry.account?.id ?? null,
+      note: entry.note ?? '',
+      roleOverride: entry.role,
+      isActive: entry.isActive,
+    })
+    setModal({ kind: 'edit', entry })
   }
 
   const submitAdd = () => {
-    if (!userId) return
+    if (!draft.userId) return
     add.mutate(
-      { userId, accountId, note: note || null, roleOverride },
+      {
+        userId: draft.userId,
+        accountId: draft.accountId,
+        note: draft.note || null,
+        roleOverride: draft.roleOverride,
+      },
       {
         onSuccess: () => {
-          setAdding(false)
+          setModal(null)
           notifications.show({ message: 'Added to the roster', color: 'brand' })
         },
         onError,
@@ -142,12 +163,18 @@ export function RosterPage() {
   }
 
   const submitEdit = () => {
-    if (!editing) return
+    if (modal?.kind !== 'edit') return
     update.mutate(
-      { id: editing.id, accountId, note: note || null, roleOverride, isActive },
+      {
+        id: modal.entry.id,
+        accountId: draft.accountId,
+        note: draft.note || null,
+        roleOverride: draft.roleOverride,
+        isActive: draft.isActive,
+      },
       {
         onSuccess: () => {
-          setEditing(null)
+          setModal(null)
           notifications.show({ message: 'Roster entry updated', color: 'brand' })
         },
         onError,
@@ -156,15 +183,19 @@ export function RosterPage() {
   }
 
   const confirmRemove = () => {
-    if (!confirming) return
-    remove.mutate(confirming.id, {
+    if (modal?.kind !== 'remove') return
+    remove.mutate(modal.entry.id, {
       onSuccess: () => {
-        setConfirming(null)
+        setModal(null)
         notifications.show({ message: 'Removed from the roster', color: 'brand' })
       },
       onError,
     })
   }
+
+  const adding = modal?.kind === 'add'
+  const editing = modal?.kind === 'edit' ? modal.entry : null
+  const confirming = modal?.kind === 'remove' ? modal.entry : null
 
   return (
     <Stack gap="md">
@@ -191,7 +222,7 @@ export function RosterPage() {
           rows={rows}
           isCaptain={isCaptain}
           onEdit={openEdit}
-          onRemove={setConfirming}
+          onRemove={(entry) => setModal({ kind: 'remove', entry })}
           onToggleActive={(entry, active) =>
             update.mutate({ id: entry.id, isActive: active }, { onError })
           }
@@ -281,7 +312,7 @@ export function RosterPage() {
                           <Menu.Item
                             color="red"
                             leftSection={<IconTrash size={14} />}
-                            onClick={() => setConfirming(entry)}
+                            onClick={() => setModal({ kind: 'remove', entry })}
                           >
                             Remove
                           </Menu.Item>
@@ -368,13 +399,13 @@ export function RosterPage() {
         </div>
       )}
 
-      <Modal opened={adding} onClose={() => setAdding(false)} title="Add a team member">
+      <Modal opened={adding} onClose={() => setModal(null)} title="Add a team member">
         <Stack>
           <Select
             label="Member"
             description="Only people who already joined this team can be added"
             data={pickable}
-            value={userId}
+            value={draft.userId}
             onChange={pickMember}
             searchable
             nothingFoundMessage="Everyone on the team is already on the roster"
@@ -382,43 +413,43 @@ export function RosterPage() {
           <Select
             label="Account for this team"
             description="Defaults to his main — pick another if he plays on a different account here"
-            data={accountOptions(userId)}
-            value={accountId}
-            onChange={setAccountId}
+            data={accountOptions(draft.userId)}
+            value={draft.accountId}
+            onChange={(accountId) => patchDraft({ accountId })}
             clearable
-            placeholder={userId ? 'His main account' : 'Pick a member first'}
-            disabled={!userId}
+            placeholder={draft.userId ? 'His main account' : 'Pick a member first'}
+            disabled={!draft.userId}
           />
           <Select
             label="Role override"
             description="Optional — blank uses the position the player stated"
             data={roleData}
-            value={roleOverride}
-            onChange={(value) => setRoleOverride(value as Role | null)}
+            value={draft.roleOverride}
+            onChange={(value) => patchDraft({ roleOverride: value as Role | null })}
             clearable
           />
           <TextInput
             label="Note"
             placeholder="sub, coach, …"
-            value={note}
-            onChange={(event) => setNote(event.currentTarget.value)}
+            value={draft.note}
+            onChange={(event) => patchDraft({ note: event.currentTarget.value })}
           />
           <Group justify="flex-end">
-            <Button onClick={submitAdd} disabled={!userId} loading={add.isPending}>
+            <Button onClick={submitAdd} disabled={!draft.userId} loading={add.isPending}>
               Add
             </Button>
           </Group>
         </Stack>
       </Modal>
 
-      <Modal opened={editing !== null} onClose={() => setEditing(null)} title="Edit roster entry">
+      <Modal opened={editing !== null} onClose={() => setModal(null)} title="Edit roster entry">
         <Stack>
           <Select
             label="Account for this team"
             description="Blank follows his main account"
             data={accountOptions(editing?.userId ?? null)}
-            value={accountId}
-            onChange={setAccountId}
+            value={draft.accountId}
+            onChange={(accountId) => patchDraft({ accountId })}
             clearable
             placeholder="His main account"
           />
@@ -426,19 +457,19 @@ export function RosterPage() {
             label="Role override"
             description="Blank uses the position the player stated"
             data={roleData}
-            value={roleOverride}
-            onChange={(value) => setRoleOverride(value as Role | null)}
+            value={draft.roleOverride}
+            onChange={(value) => patchDraft({ roleOverride: value as Role | null })}
             clearable
           />
           <TextInput
             label="Note"
-            value={note}
-            onChange={(event) => setNote(event.currentTarget.value)}
+            value={draft.note}
+            onChange={(event) => patchDraft({ note: event.currentTarget.value })}
           />
           <Switch
             label="On the roster"
-            checked={isActive}
-            onChange={(event) => setIsActive(event.currentTarget.checked)}
+            checked={draft.isActive}
+            onChange={(event) => patchDraft({ isActive: event.currentTarget.checked })}
           />
           <Group justify="flex-end">
             <Button onClick={submitEdit} loading={update.isPending}>
@@ -450,7 +481,7 @@ export function RosterPage() {
 
       <Modal
         opened={confirming !== null}
-        onClose={() => setConfirming(null)}
+        onClose={() => setModal(null)}
         title="Remove from the roster?"
       >
         <Stack>
@@ -459,7 +490,7 @@ export function RosterPage() {
             accounts stay untouched.
           </Text>
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setConfirming(null)}>
+            <Button variant="default" onClick={() => setModal(null)}>
               Cancel
             </Button>
             <Button color="red" onClick={confirmRemove} loading={remove.isPending}>
