@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { ChampionsDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
@@ -143,6 +143,8 @@ describe('StatsPage on mobile', () => {
     const card = await screen.findByTestId('player-card-u1')
     expect(card.textContent).toContain('Lena')
     expect(screen.queryByRole('table')).toBeNull()
+    // the log is prefetched even on mobile, where there is no hover to trigger it
+    await waitFor(() => expect(apiState.calls.gamesGet).toBe(1))
   })
 
   test('the card carries role, winrate, figures and top champions', async () => {

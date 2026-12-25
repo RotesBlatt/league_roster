@@ -8,9 +8,10 @@ import {
   IconStarFilled,
   IconSwords,
 } from '@tabler/icons-react'
-import { Fragment, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Fragment, useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { useTeamStats } from '../api/hooks.ts'
+import { prefetchPlayerGames, useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { ChampionLabel } from '../components/champions/ChampionIcon.tsx'
 import { PatchStatus } from '../components/champions/PatchStatus.tsx'
@@ -48,6 +49,16 @@ export function StatsPage() {
   // accordion: one row expanded at a time, so only one player's detail is on screen
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const isMobile = useIsMobile()
+  const queryClient = useQueryClient()
+  const playerList = stats.data?.players
+
+  // warm every player's first log page once the stats arrive: expanding a row then renders from
+  // cache instead of making the click wait on a request (mobile has no hover to prefetch on)
+  useEffect(() => {
+    for (const player of playerList ?? []) {
+      prefetchPlayerGames(queryClient, slug, player.userId)
+    }
+  }, [queryClient, slug, playerList])
 
   if (stats.isPending) return <Loader size="sm" />
   if (stats.isError) return <Text c="red">{messageOf(stats.error)}</Text>
