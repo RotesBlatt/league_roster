@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { MatchGameDto } from '@lol/api/schema-types'
+import type { ChampionStatDto, MatchGameDto } from '@lol/api/schema-types'
 import {
   formatStatsDate,
   formatWinrate,
@@ -7,6 +7,7 @@ import {
   gameLine,
   minutesLabel,
   playerKpis,
+  topChampions,
 } from '../../src/lib/matches/stats-view.ts'
 
 /**
@@ -153,5 +154,68 @@ describe('playerKpis', () => {
       champions: [],
     })
     expect(kpis).toEqual({ games: '0', winrate: '–', record: '0 / 0', lastPlayed: '–' })
+  })
+})
+
+describe('topChampions', () => {
+  const champion = (overrides: Partial<ChampionStatDto> = {}): ChampionStatDto => ({
+    championId: 1,
+    games: 5,
+    wins: 3,
+    losses: 2,
+    winrate: 60,
+    lastPlayedAt: '2026-11-25T18:04:00.000Z',
+    ...overrides,
+  })
+
+  test('takes the most-played champions first', () => {
+    const result = topChampions(
+      [champion({ championId: 1, games: 4 }), champion({ championId: 2, games: 9 })],
+      1,
+    )
+    expect(result.top.map((entry) => entry.championId)).toEqual([2])
+    expect(result.more).toBe(1)
+  })
+
+  test('breaks a games tie by winrate, then by champion id', () => {
+    const result = topChampions(
+      [
+        champion({ championId: 3, games: 5, winrate: 50 }),
+        champion({ championId: 2, games: 5, winrate: 70 }),
+        champion({ championId: 1, games: 5, winrate: 50 }),
+      ],
+      3,
+    )
+    expect(result.top.map((entry) => entry.championId)).toEqual([2, 1, 3])
+  })
+
+  test('a null winrate sorts after any real number', () => {
+    const result = topChampions(
+      [
+        champion({ championId: 1, games: 5, winrate: null }),
+        champion({ championId: 2, games: 5, winrate: 40 }),
+      ],
+      2,
+    )
+    expect(result.top.map((entry) => entry.championId)).toEqual([2, 1])
+  })
+
+  test('reports the remainder without listing it', () => {
+    const result = topChampions(
+      [
+        champion({ championId: 1, games: 9 }),
+        champion({ championId: 2, games: 7 }),
+        champion({ championId: 3, games: 5 }),
+        champion({ championId: 4, games: 2 }),
+        champion({ championId: 5, games: 1 }),
+      ],
+      3,
+    )
+    expect(result.top).toHaveLength(3)
+    expect(result.more).toBe(2)
+  })
+
+  test('an empty champion list is empty with nothing left over', () => {
+    expect(topChampions([], 3)).toEqual({ top: [], more: 0 })
   })
 })
