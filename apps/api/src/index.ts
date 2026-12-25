@@ -14,6 +14,7 @@ import {
 import { createLogger } from './lib/log/logger.ts'
 import { drainBackfills } from './lib/match-backfill-run.ts'
 import { runMatchSyncTick } from './lib/match-sync-tick.ts'
+import { installProcessErrorHandlers } from './lib/process-errors.ts'
 import { createTokenBucket } from './riot/bucket.ts'
 import { createRiotClient } from './riot/client.ts'
 
@@ -103,12 +104,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   })
 }
 
-process.on('uncaughtException', (error) => {
-  logUnhandled(logger, 'uncaughtException', error)
-  void destinations.close().finally(() => process.exit(1))
-})
-
-process.on('unhandledRejection', (reason) => {
-  logUnhandled(logger, 'unhandledRejection', reason)
-  void destinations.close().finally(() => process.exit(1))
+installProcessErrorHandlers({
+  logger,
+  isProduction: env.isProduction,
+  close: () => destinations.close(),
 })
