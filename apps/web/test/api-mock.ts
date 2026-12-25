@@ -41,6 +41,8 @@ export const apiState: {
   matchNote: Result
   /** GET /api/teams/:slug/matches */
   matchGames: Result
+  /** Cursor-keyed GET /matches pages for infinite queries; '' is the first page */
+  matchGamesByCursor: Record<string, Result>
   /** the query handed to GET /api/teams/:slug/matches, for assertions */
   sentGamesQuery: unknown | undefined
   /** GET /api/teams/:slug/matchdays — the fixture list, with the team's today */
@@ -182,6 +184,7 @@ export const apiState: {
     error: null,
     status: 200,
   },
+  matchGamesByCursor: {},
   sentGamesQuery: undefined,
   matchdayList: { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 },
   matchdayCreate: { data: { matchdayId: 'md-new' }, error: null, status: 200 },
@@ -280,6 +283,7 @@ export function resetApiState() {
     error: null,
     status: 200,
   }
+  apiState.matchGamesByCursor = {}
   apiState.sentGamesQuery = undefined
   apiState.matchdayList = { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 }
   apiState.matchdayCreate = { data: { matchdayId: 'md-new' }, error: null, status: 200 }
@@ -461,7 +465,9 @@ export function installApiMock() {
               get: (opts?: { query?: unknown }) => {
                 apiState.sentGamesQuery = opts?.query
                 apiState.calls.gamesGet += 1
-                return Promise.resolve(apiState.matchGames)
+                const query = (opts?.query ?? {}) as { cursor?: string }
+                const page = apiState.matchGamesByCursor[query.cursor ?? ''] ?? apiState.matchGames
+                return Promise.resolve(page)
               },
               refresh: {
                 get: () => Promise.resolve(apiState.refreshState),

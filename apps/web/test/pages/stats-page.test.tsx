@@ -306,6 +306,38 @@ describe('StatsPage player table', () => {
     expect(await screen.findByRole('button', { name: /Load more/ })).toBeDefined()
   })
 
+  test('Show less collapses loaded game-log pages back to the first page', async () => {
+    apiState.matchGamesByCursor = {
+      '': {
+        data: { games: [game()], nextCursor: 'c2', scope: 'all' },
+        error: null,
+        status: 200,
+      },
+      c2: {
+        data: {
+          games: [game({ matchId: 'g2', note: 'second page note' })],
+          nextCursor: null,
+          scope: 'all',
+        },
+        error: null,
+        status: 200,
+      },
+    }
+    renderPage()
+    fireEvent.click(await screen.findByTestId('player-row-u1'))
+    await screen.findByTestId('player-detail-u1')
+    expect(screen.queryByRole('button', { name: 'Show less' })).toBeNull()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Load more/ }))
+    expect(await screen.findByText('second page note')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+
+    expect(screen.queryByText('second page note')).toBeNull()
+    expect(screen.getByText('scrim note')).toBeDefined()
+    expect(screen.getByRole('button', { name: /Load more/ })).toBeDefined()
+  })
+
   test('expanding slides open from above and closing goes back up', async () => {
     renderPage()
     fireEvent.click(await screen.findByTestId('player-row-u1'))

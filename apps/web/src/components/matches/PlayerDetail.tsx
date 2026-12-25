@@ -33,7 +33,21 @@ export function PlayerDetail({
 }) {
   const games = usePlayerGames(slug, player.userId)
   const [formOpen, setFormOpen] = useState(false)
-  const rows = games.data?.pages.flatMap((page) => page.games) ?? []
+  const [visiblePages, setVisiblePages] = useState(1)
+  const pages = games.data?.pages ?? []
+  const rows = pages.slice(0, visiblePages).flatMap((page) => page.games)
+  const hasHiddenPages = pages.length > visiblePages
+  const canLoadMore = hasHiddenPages || games.hasNextPage
+
+  const loadMore = () => {
+    if (hasHiddenPages) {
+      setVisiblePages((current) => current + 1)
+      return
+    }
+    void games.fetchNextPage().then((result) => {
+      if (result.data) setVisiblePages((current) => current + 1)
+    })
+  }
 
   return (
     <div className={styles.detail}>
@@ -99,16 +113,24 @@ export function PlayerDetail({
         </Table.ScrollContainer>
       ) : null}
 
-      {games.hasNextPage ? (
-        <Button
-          mt="xs"
-          size="xs"
-          variant="subtle"
-          loading={games.isFetchingNextPage}
-          onClick={() => void games.fetchNextPage()}
-        >
-          Load more
-        </Button>
+      {canLoadMore || visiblePages > 1 ? (
+        <Group gap="xs" mt="xs">
+          {canLoadMore ? (
+            <Button
+              size="xs"
+              variant="subtle"
+              loading={games.isFetchingNextPage}
+              onClick={loadMore}
+            >
+              Load more
+            </Button>
+          ) : null}
+          {visiblePages > 1 ? (
+            <Button size="xs" variant="subtle" onClick={() => setVisiblePages(1)}>
+              Show less
+            </Button>
+          ) : null}
+        </Group>
       ) : null}
 
       <ManualMatchForm opened={formOpen} onClose={() => setFormOpen(false)} slug={slug} />
