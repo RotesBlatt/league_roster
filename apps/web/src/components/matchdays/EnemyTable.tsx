@@ -1,6 +1,7 @@
-import { buildEnemyProfileLinks, ROLE_LABELS, ROLES, type Role } from '@lol/shared'
+import { buildEnemyProfileLinks } from '@lol/shared'
 import { Anchor, Table, Text } from '@mantine/core'
 import { applyEnemyChange, type EnemyState } from '../../lib/matchdays/scouting.ts'
+import { RoleSelect } from '../ui/RoleSelect.tsx'
 import { Select } from '../ui/Select.tsx'
 
 export interface EnemyPlayerRow extends EnemyState {
@@ -62,16 +63,11 @@ export function EnemyTable({
           return (
             <Table.Tr key={player.id}>
               <Table.Td>
-                <Select
+                <RoleSelect
+                  compact
                   ariaLabel="Rolle"
-                  value={player.position ?? 'none'}
-                  onChange={(value) =>
-                    change(player, { position: value === 'none' ? null : (value as Role) })
-                  }
-                  options={[
-                    { value: 'none', label: '–' },
-                    ...ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] })),
-                  ]}
+                  value={player.position}
+                  onChange={(position) => change(player, { position })}
                 />
               </Table.Td>
 

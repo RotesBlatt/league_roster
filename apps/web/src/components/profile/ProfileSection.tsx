@@ -1,6 +1,5 @@
-import type { Role } from '@lol/shared'
-import { DISPLAY_NAME_MAX, ROLE_LABELS, ROLES } from '@lol/shared'
-import { Alert, Select, Stack, Text, TextInput } from '@mantine/core'
+import { DISPLAY_NAME_MAX } from '@lol/shared'
+import { Alert, Stack, Text, TextInput } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useMe, useProfile, useSaveProfile } from '../../api/hooks.ts'
@@ -11,9 +10,8 @@ import {
   profileChanged,
   todayIso,
 } from '../../lib/profile/profile-form.ts'
+import { RoleSelect } from '../ui/RoleSelect.tsx'
 import { SectionPanel } from '../ui/SectionPanel.tsx'
-
-const roleOptions = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
 /**
  * The player's own details — name, position, optional birthday — shared by `/profile` (edit any
@@ -101,13 +99,9 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
               maxLength={DISPLAY_NAME_MAX}
               required
             />
-            <Select
-              label="Role"
-              description="The position you want to play, not a permission"
-              data={roleOptions}
+            <RoleSelect
               value={current.preferredRole}
-              onChange={(value) => update({ preferredRole: value as Role | null })}
-              allowDeselect={false}
+              onChange={(preferredRole) => update({ preferredRole })}
             />
             <TextInput
               label="Birthday"
