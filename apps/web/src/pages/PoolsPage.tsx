@@ -17,6 +17,7 @@ import { EmptyPoolColumn } from '../components/pools/EmptyPoolColumn.tsx'
 import { PoolColumn } from '../components/pools/PoolColumn.tsx'
 import { TrashZone } from '../components/pools/TrashZone.tsx'
 import { HelpPopover } from '../components/ui/HelpPopover.tsx'
+import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { applyDrop, type DragTarget, parseDragId } from '../lib/pools/drag.ts'
 import { poolColumns } from '../lib/pools/pool-columns.ts'
@@ -78,34 +79,36 @@ export function PoolsPage() {
     // the shell's 1240px column owns the width (ui-rework.md §11.7.2): five console columns fit
     // with three 56px chips to a row, and the page carries no width of its own
     <Stack gap="md">
-      <div className={styles.headerRow}>
-        <h1 className={styles.title}>Champion pools</h1>
-        <div className={styles.headerActions}>
-          <HelpPopover label="How pool bands work">
-            <div className={styles.legendTitle}>How a pool reads</div>
-            <div className={styles.legendRow}>
-              <span className={styles.legendDot} /> Main — your default answer
-            </div>
-            <div className={styles.legendRow}>
-              <span className={styles.legendDot} /> Situational — into specific matchups
-            </div>
-            <div className={styles.legendRow}>
-              <span className={styles.legendDot} /> Blind-pickable — safe into anything
-            </div>
-            <div className={styles.legendRow}>
-              <span className={styles.legendDot} /> Learning — what they want to learn
-            </div>
-            <p className={styles.legendNote}>
-              Up to 15 champions per list. Every player keeps their own.
-            </p>
-          </HelpPopover>
-          {/* the pill is the autosave state: the team's pick count when quiet, "saving…" while a
-              write is in flight */}
-          <StatusPill tone="info">
-            {editor.saving ? 'saving…' : `${poolPickTotal(people)} picks`}
-          </StatusPill>
-        </div>
-      </div>
+      <PageHeader
+        title="Champion pools"
+        actions={
+          <>
+            <HelpPopover label="How pool bands work">
+              <div className={styles.legendTitle}>How a pool reads</div>
+              <div className={styles.legendRow}>
+                <span className={styles.legendDot} /> Main — your default answer
+              </div>
+              <div className={styles.legendRow}>
+                <span className={styles.legendDot} /> Situational — into specific matchups
+              </div>
+              <div className={styles.legendRow}>
+                <span className={styles.legendDot} /> Blind-pickable — safe into anything
+              </div>
+              <div className={styles.legendRow}>
+                <span className={styles.legendDot} /> Learning — what they want to learn
+              </div>
+              <p className={styles.legendNote}>
+                Up to 15 champions per list. Every player keeps their own.
+              </p>
+            </HelpPopover>
+            {/* the pill is the autosave state: the team's pick count when quiet, "saving…" while a
+                write is in flight */}
+            <StatusPill tone="info">
+              {editor.saving ? 'saving…' : `${poolPickTotal(people)} picks`}
+            </StatusPill>
+          </>
+        }
+      />
 
       {completion.text ? (
         <Text size="sm" c="dimmed">

@@ -2,21 +2,6 @@
    list on the left, the detail on the right. Below `md` the two stack, list on top; two columns on
    a phone would be the cramped thing again. */
 
-.headerRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 /* one card per Bilanz type plus the next fixture; auto-fit stretches whatever count there is */
 .metrics {
   display: grid;

@@ -1,16 +1,5 @@
 import { canDeleteMatchday, type MatchdayStatus } from '@lol/shared'
-import {
-  ActionIcon,
-  Button,
-  Loader,
-  Menu,
-  Modal,
-  Paper,
-  Progress,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
+import { ActionIcon, Loader, Menu, Modal, Paper, Progress, Stack, Text } from '@mantine/core'
 import { IconCalendarWeek, IconDotsVertical, IconSwords } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
@@ -18,7 +7,9 @@ import { useDeleteMatchday, useMatchdays, useMe, useUpdateMatchday } from '../ap
 import { messageOf } from '../api/result.ts'
 import { MatchdayDetail } from '../components/matchdays/MatchdayDetail.tsx'
 import { NewMatchdayForm } from '../components/matchdays/NewMatchdayForm.tsx'
+import { Button } from '../components/ui/Button.tsx'
 import { MetricCard } from '../components/ui/MetricCard.tsx'
+import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
 import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
@@ -93,10 +84,11 @@ export function MatchesPage() {
   return (
     <Stack gap="lg">
       {/* the page's identity: title left, the window toggle and the create action right */}
-      <Paper withBorder p="sm" data-testid="matches-header">
-        <div className={styles.headerRow}>
-          <Title order={2}>Matches</Title>
-          <div className={styles.headerActions}>
+      <PageHeader
+        title="Matches"
+        testId="matches-header"
+        actions={
+          <>
             <SegmentedControl
               value={showAll ? 'all' : 'window'}
               onChange={(value) => setShowAll(value === 'all')}
@@ -106,12 +98,12 @@ export function MatchesPage() {
                 { label: 'All', value: 'all' },
               ]}
             />
-            <Button size="xs" variant="filled" onClick={() => setCreating(true)}>
+            <Button variant="primary" onClick={() => setCreating(true)}>
               + Match
             </Button>
-          </div>
-        </div>
-      </Paper>
+          </>
+        }
+      />
 
       {/*
        * The Bilanz as the metric strip (§10, slice 7): one card per type, never combined (§10.2) —

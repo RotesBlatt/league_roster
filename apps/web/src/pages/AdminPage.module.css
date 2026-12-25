@@ -1,12 +1,4 @@
-/* The admin page (ui-rework.md §11.3): console title scale and the unavailable-team answer. */
-
-.title {
-  margin: 2px 0 0;
-  font-size: 32px;
-  line-height: 1.1;
-  font-weight: 600;
-  color: var(--text);
-}
+/* The admin page (ui-rework.md §11.3): section panels and the unavailable-team answer. */
 
 .panel {
   display: flex;
@@ -31,10 +23,4 @@
   max-width: 460px;
   margin-top: 28px;
   padding: 18px;
-}
-
-@media (max-width: 62em) {
-  .title {
-    font-size: 26px;
-  }
 }

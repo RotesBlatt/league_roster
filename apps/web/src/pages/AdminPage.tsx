@@ -23,6 +23,7 @@ import { MemberList } from '../components/team/MemberList.tsx'
 import { TeamSettingsCard } from '../components/team/TeamSettingsCard.tsx'
 import { Button } from '../components/ui/Button.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
+import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { INVITE_TONES, inviteState } from '../lib/team/invites.ts'
@@ -108,7 +109,7 @@ export function AdminPage() {
 
   return (
     <Stack gap="lg">
-      <h1 className={styles.title}>Admin</h1>
+      <PageHeader title="Admin" />
 
       {/* keyed by id: the form seeds its state once, so another team must not reuse it */}
       {team ? <TeamSettingsCard key={team.id} team={team} /> : null}

@@ -143,6 +143,19 @@ beforeEach(() => {
 const itemOf = (opponent: string) =>
   screen.getByRole('button', { name: new RegExp(`^${opponent}`) }) as HTMLElement
 
+describe('MatchesPage header', () => {
+  test('uses the shared page header, not a card, with a console primary create action', async () => {
+    renderPage()
+
+    const header = await screen.findByTestId('matches-header')
+    expect(header.className).not.toContain('mantine-Paper')
+    expect(screen.getByRole('heading', { level: 1, name: 'Matches' })).toBeDefined()
+    expect(screen.getByRole('button', { name: /Match/ }).getAttribute('data-variant')).toBe(
+      'primary',
+    )
+  })
+})
+
 describe('the metric strip (§10, slice 7)', () => {
   test('one card per type, matches and games as different numbers (§10.1, §10.2)', async () => {
     renderPage()

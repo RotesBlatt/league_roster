@@ -86,28 +86,6 @@
 
 /* page header (ui-rework.md §11.2): 32px title, status pill + one primary CTA right */
 
-.headerRow {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.title {
-  margin: 2px 0 0;
-  font-size: 32px;
-  line-height: 1.1;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .statusPill {
   display: inline-flex;
   align-items: center;
@@ -124,10 +102,4 @@
   height: 6px;
   border-radius: 50%;
   background: var(--success);
-}
-
-@media (max-width: 62em) {
-  .title {
-    font-size: 26px;
-  }
 }
