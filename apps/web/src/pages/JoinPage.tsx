@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Center, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Alert, Center, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { IconAlertCircle, IconBrandDiscord, IconUsersGroup } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -6,7 +6,8 @@ import { useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
 import { signInWithDiscord } from '../api/auth.ts'
 import { isUnauthorized, useMe } from '../api/hooks.ts'
-import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
+import { AuthPanel } from '../components/layout/AuthPanel.tsx'
+import { Button } from '../components/ui/Button.tsx'
 
 /** /join/:code — signs the visitor in (if needed) and claims the invite. */
 export function JoinPage() {
@@ -49,71 +50,67 @@ export function JoinPage() {
   // not signed in (or session expired) -> offer OAuth, come back to this same URL
   if (isUnauthorized(me.error) || !me.data) {
     return (
-      <Center h="100vh" p="md">
-        <Card maw={PAGE_WIDTHS.narrow} w="100%" padding="xl">
-          <Stack>
-            <Title order={3}>You have been invited</Title>
-            <Text size="sm" c="dimmed">
-              Sign in with Discord to join the team.
-            </Text>
-            <Button
-              leftSection={<IconBrandDiscord size={20} />}
-              onClick={() =>
-                void signInWithDiscord(`${window.location.origin}/join/${encodeURIComponent(code)}`)
-              }
-            >
-              Continue with Discord
-            </Button>
-          </Stack>
-        </Card>
-      </Center>
+      <AuthPanel>
+        <Stack>
+          <Title order={3}>You have been invited</Title>
+          <Text size="sm" c="dimmed">
+            Sign in with Discord to join the team.
+          </Text>
+          <Button
+            variant="primary"
+            onClick={() =>
+              void signInWithDiscord(`${window.location.origin}/join/${encodeURIComponent(code)}`)
+            }
+          >
+            <IconBrandDiscord size={20} />
+            Continue with Discord
+          </Button>
+        </Stack>
+      </AuthPanel>
     )
   }
 
   if (me.data.status === 'active') {
     return (
-      <Center h="100vh" p="md">
-        <Card maw={PAGE_WIDTHS.narrow} w="100%">
-          <Stack>
-            <Title order={3}>Already on the team</Title>
-            <Text size="sm" c="dimmed">
-              You are signed in as {me.data.name}.
-            </Text>
-            <Button
-              leftSection={<IconUsersGroup size={18} />}
-              onClick={() =>
-                navigate(me.data?.teamSlug ? `/t/${me.data.teamSlug}/roster` : '/', {
-                  replace: true,
-                })
-              }
-            >
-              Go to roster
-            </Button>
-          </Stack>
-        </Card>
-      </Center>
+      <AuthPanel>
+        <Stack>
+          <Title order={3}>Already on the team</Title>
+          <Text size="sm" c="dimmed">
+            You are signed in as {me.data.name}.
+          </Text>
+          <Button
+            variant="primary"
+            onClick={() =>
+              navigate(me.data?.teamSlug ? `/t/${me.data.teamSlug}/roster` : '/', {
+                replace: true,
+              })
+            }
+          >
+            <IconUsersGroup size={18} />
+            Go to roster
+          </Button>
+        </Stack>
+      </AuthPanel>
     )
   }
 
   if (error) {
     return (
-      <Center h="100vh" p="md">
-        <Card maw={PAGE_WIDTHS.narrow} w="100%">
-          <Stack>
-            <Alert color="red" icon={<IconAlertCircle size={16} />} title="Could not claim invite">
-              {error}
-            </Alert>
-            <Text size="sm" c="dimmed">
-              Ask a captain for a fresh invite link, or wait until they approve you manually.
-            </Text>
-            <Group>
-              <Button variant="default" onClick={() => navigate(0)}>
-                Try again
-              </Button>
-            </Group>
-          </Stack>
-        </Card>
-      </Center>
+      <AuthPanel>
+        <Stack>
+          <Alert color="red" icon={<IconAlertCircle size={16} />} title="Could not claim invite">
+            {error}
+          </Alert>
+          <Text size="sm" c="dimmed">
+            Ask a captain for a fresh invite link, or wait until they approve you manually.
+          </Text>
+          <Group>
+            <Button variant="ghost" onClick={() => navigate(0)}>
+              Try again
+            </Button>
+          </Group>
+        </Stack>
+      </AuthPanel>
     )
   }
 

@@ -26,4 +26,8 @@ describe('index.html dark-only chrome', () => {
     expect(html).toContain('background: #07080f')
     expect(html).not.toContain('#1a1b1e')
   })
+
+  test('the static title names the product, not a placeholder', () => {
+    expect(html).toContain('<title>League Roster</title>')
+  })
 })
