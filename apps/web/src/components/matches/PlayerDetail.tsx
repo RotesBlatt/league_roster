@@ -8,6 +8,7 @@ import { kindLabel, resultText, resultTone } from '../../lib/matches/games-view.
 import { formatStatsDate, gameLine } from '../../lib/matches/stats-view.ts'
 import { ChampionLabel } from '../champions/ChampionIcon.tsx'
 import { Button as UiButton } from '../ui/Button.tsx'
+import { SectionLabel } from '../ui/SectionLabel.tsx'
 import { Tag } from '../ui/Tag.tsx'
 import { ChampionStatsTable } from './ChampionStatsTable.tsx'
 import { GameLogRow } from './GameLogRow.tsx'
@@ -39,7 +40,7 @@ export function PlayerDetail({
       <ChampionStatsTable champions={player.champions} />
 
       <div className={styles.logHead}>
-        <span className={styles.sectionLabel}>Game log · newest first</span>
+        <SectionLabel>Game log · newest first</SectionLabel>
         {/* the games Riot cannot see: a scrim entered by hand, in the same list as the rest */}
         <UiButton variant="ghost" onClick={() => setFormOpen(true)}>
           <IconPlus size={14} /> Enter a game

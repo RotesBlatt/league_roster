@@ -29,6 +29,7 @@ import { RegularSlots } from '../components/planner/RegularSlots.tsx'
 // the console button, aliased: Mantine's Button still serves the captain card until slice 8
 import { Button as ConsoleButton } from '../components/ui/Button.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
+import { SectionLabel } from '../components/ui/SectionLabel.tsx'
 import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { Select } from '../components/ui/Select.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
@@ -358,7 +359,9 @@ function ArchiveCard({
 }) {
   return (
     <section className={plannerStyles.sideCard}>
-      <div className={plannerStyles.cardLabel}>Archive</div>
+      <SectionLabel as="div" className={plannerStyles.cardLabel}>
+        Archive
+      </SectionLabel>
       <Select
         width={210}
         label="Past week"
@@ -396,7 +399,9 @@ function CaptainCard({
 
   return (
     <section className={plannerStyles.sideCard}>
-      <div className={plannerStyles.cardLabel}>Captain</div>
+      <SectionLabel as="div" className={plannerStyles.cardLabel}>
+        Captain
+      </SectionLabel>
       <Stack gap={8}>
         <Group gap="xs" align="center" wrap="wrap">
           <Tag tone="gold" shape="marker">
@@ -470,7 +475,9 @@ function PastWeekCaptainCard({ slug, startsOn }: { slug: string; startsOn: strin
 
   return (
     <section className={plannerStyles.sideCard}>
-      <div className={plannerStyles.cardLabel}>Captain</div>
+      <SectionLabel as="div" className={plannerStyles.cardLabel}>
+        Captain
+      </SectionLabel>
       <Stack gap={8} role="group" aria-label="Captain controls for a past week">
         <Group gap="xs" align="center" wrap="wrap">
           <Tag tone="gold" shape="marker">

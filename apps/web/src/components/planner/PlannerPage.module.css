@@ -34,11 +34,6 @@
 }
 
 .cardLabel {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
   margin-bottom: 10px;
 }
 

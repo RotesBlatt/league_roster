@@ -11,8 +11,7 @@ import { ApiError, api, unwrap } from '../../api/api.ts'
 import { teamPathWithSlug } from '../../lib/team/route.ts'
 import { draftRename, renameTeamMessage } from '../../lib/team/writes.ts'
 import { Button } from '../ui/Button.tsx'
-import { Panel } from '../ui/Panel.tsx'
-import styles from './TeamSettingsCard.module.css'
+import { SectionPanel } from '../ui/SectionPanel.tsx'
 
 /**
  * The captain's rename (team-rename.md §3–4). The slug follows the name, so saving usually
@@ -73,10 +72,9 @@ export function TeamSettingsCard({ team }: { team: TeamSummary }) {
   const shownError = draft.ok ? error : draft.message
 
   return (
-    <Panel className={styles.panel}>
+    <SectionPanel label="Team">
       <form onSubmit={submit}>
         <Stack gap="md">
-          <h2 className={styles.sectionLabel}>Team</h2>
           <Text size="sm" c="dimmed">
             Renaming changes the team's URL too — links to the old one stop working.
           </Text>
@@ -110,6 +108,6 @@ export function TeamSettingsCard({ team }: { team: TeamSummary }) {
           ) : null}
         </Stack>
       </form>
-    </Panel>
+    </SectionPanel>
   )
 }
