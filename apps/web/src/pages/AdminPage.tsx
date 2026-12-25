@@ -12,6 +12,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
+
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
 import { IconCheck, IconCopy, IconDotsVertical, IconPlus } from '@tabler/icons-react'
@@ -22,11 +23,13 @@ import { useInvites, useMe, useMembers, useMyTeams } from '../api/hooks.ts'
 import { InviteList } from '../components/team/InviteList.tsx'
 import { MemberList } from '../components/team/MemberList.tsx'
 import { TeamSettingsCard } from '../components/team/TeamSettingsCard.tsx'
+import { Panel } from '../components/ui/Panel.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { INVITE_TONES, inviteState } from '../lib/team/invites.ts'
 import type { MemberPatch } from '../lib/team/members.ts'
 import { teamRole } from '../lib/team/route.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
+import styles from './AdminPage.module.css'
 
 export function AdminPage() {
   const { slug = '' } = useParams()
@@ -89,13 +92,13 @@ export function AdminPage() {
   // navigation that follows the rename resolves it, and a stale link gets an answer either way.
   if (access === 'unavailable') {
     return (
-      <Card maw={460} mt="xl">
+      <Panel className={styles.unavailable}>
         <Title order={3}>This team is not available</Title>
-        <Text c="dimmed" mt="xs">
+        <Text c="dimmed">
           No team of yours has this address. It may have been renamed — ask a captain for the
           current link.
         </Text>
-      </Card>
+      </Panel>
     )
   }
 
@@ -105,7 +108,7 @@ export function AdminPage() {
 
   return (
     <Stack gap="lg">
-      <Title order={2}>Admin</Title>
+      <h1 className={styles.title}>Admin</h1>
 
       {/* keyed by id: the form seeds its state once, so another team must not reuse it */}
       {team ? <TeamSettingsCard key={team.id} team={team} /> : null}

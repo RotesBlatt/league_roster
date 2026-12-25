@@ -71,6 +71,14 @@ describe('TeamSettingsCard', () => {
     expect(shortNameField().value).toBe('AL')
   })
 
+  test('sits on a console panel with Save as a primary button', () => {
+    const { container } = renderCard()
+
+    expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
+    expect(screen.getByText('Team')).toBeDefined()
+    expect(save().getAttribute('data-variant')).toBe('primary')
+  })
+
   test('Save is disabled until something actually changes', async () => {
     renderCard()
     expect(save().disabled).toBe(true)
