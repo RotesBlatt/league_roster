@@ -110,14 +110,19 @@ describe('WelcomePage', () => {
       (node) => node.style.maxWidth === '40rem',
     )
     expect(narrow).toBeDefined()
+    expect(narrow?.textContent).toContain('League Roster')
     expect(narrow?.textContent).toContain('Set up your profile')
+    expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
 
-    const primary = [...container.querySelectorAll('button')].filter((button) => {
-      const variant = button.getAttribute('data-variant')
-      return variant === null || variant === 'filled'
-    })
+    const primary = [...container.querySelectorAll('button')].filter(
+      (button) => button.getAttribute('data-variant') === 'primary',
+    )
     expect(primary).toHaveLength(1)
     expect(primary[0]?.textContent).toContain('Continue')
+    // adding an account on welcome is secondary: Continue is the one primary here
+    expect(screen.getByRole('button', { name: 'Add account' }).getAttribute('data-variant')).toBe(
+      'ghost',
+    )
   })
 
   test('Continue is unavailable while something is missing', async () => {

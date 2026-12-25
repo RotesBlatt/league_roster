@@ -1,5 +1,5 @@
 import { SHORT_NAME_MAX, TEAM_NAME_MAX } from '@lol/shared'
-import { Alert, Button, Card, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Stack, Text, TextInput, Title } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { type SubmitEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -9,6 +9,9 @@ import { useCreateTeam } from '../../api/hooks.ts'
 import { ApiError } from '../../api/result.ts'
 import { draftTeam, rosterPath, teamWriteMessage } from '../../lib/team/writes.ts'
 import { PAGE_WIDTHS } from '../../lib/ui/page-container.ts'
+import { Button } from '../ui/Button.tsx'
+import { Panel } from '../ui/Panel.tsx'
+import styles from './CreateTeamCard.module.css'
 
 /**
  * The other way into the app besides an invite link: creating a team is what makes you its
@@ -46,7 +49,7 @@ export function CreateTeamCard({ signedInAs }: { signedInAs?: string }) {
   }
 
   return (
-    <Card maw={PAGE_WIDTHS.narrow} w="100%" padding="xl">
+    <Panel className={styles.panel} style={{ maxWidth: PAGE_WIDTHS.narrow, width: '100%' }}>
       <form onSubmit={submit}>
         <Stack gap="md">
           <Title order={3}>Create your team</Title>
@@ -79,20 +82,19 @@ export function CreateTeamCard({ signedInAs }: { signedInAs?: string }) {
             </Alert>
           ) : null}
 
-          <Button type="submit" loading={createTeam.isPending}>
+          <Button type="submit" variant="primary" loading={createTeam.isPending}>
             Create team
           </Button>
           {/* type="button": inside a form this would otherwise submit as well */}
           <Button
             type="button"
-            variant="subtle"
-            size="xs"
+            variant="ghost"
             onClick={() => void signOut().then(() => location.reload())}
           >
             Log out
           </Button>
         </Stack>
       </form>
-    </Card>
+    </Panel>
   )
 }

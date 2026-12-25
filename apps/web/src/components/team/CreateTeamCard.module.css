@@ -1,0 +1,4 @@
+/* The create-team card (ui-rework.md §11.2): a narrow Panel with the form's own spacing. */
+.panel {
+  padding: 28px;
+}
