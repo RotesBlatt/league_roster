@@ -247,6 +247,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             matchdayId: params.matchId,
             gameId: params.gameId,
             recordedBy: me.id,
+            isCaptain: me.role === 'captain',
             patch: parsed.value,
           })
           if (!result.ok) return status(result.status, { message: result.message })
@@ -265,7 +266,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
        */
       .post(
         '/:matchId/enemy-players/import',
-        async ({ team, body, params, status }) => {
+        async ({ team, me, body, params, status }) => {
           const input = (body ?? {}) as { multisearchUrl?: unknown; accounts?: unknown }
           let parsed: MultisearchResult
           if (typeof input.multisearchUrl === 'string' && input.multisearchUrl.trim() !== '') {
@@ -279,6 +280,8 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
 
           const result = await importEnemyPlayers(db, {
             teamId: team.id,
+            userId: me.id,
+            isCaptain: me.role === 'captain',
             matchdayId: params.matchId,
             accounts: parsed.accounts,
             // §5.1: stored verbatim, only when a URL is what was pasted
@@ -302,12 +305,14 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
        */
       .patch(
         '/:matchId/enemy-players/:playerId',
-        async ({ team, body, params, status }) => {
+        async ({ team, me, body, params, status }) => {
           const parsed = validateEnemyPatch(body)
           if (!parsed.ok) return status(parsed.status, { message: parsed.message })
 
           const result = await updateEnemyPlayer(db, {
             teamId: team.id,
+            userId: me.id,
+            isCaptain: me.role === 'captain',
             matchdayId: params.matchId,
             playerId: params.playerId,
             patch: parsed.value,
@@ -324,10 +329,12 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
        */
       .post(
         '/:matchId/games',
-        async ({ team, body, params, status }) => {
+        async ({ team, me, body, params, status }) => {
           const idx = (body as { idx?: unknown } | null | undefined)?.idx
           const result = await addGame(db, {
             teamId: team.id,
+            userId: me.id,
+            isCaptain: me.role === 'captain',
             matchdayId: params.matchId,
             idx,
           })
