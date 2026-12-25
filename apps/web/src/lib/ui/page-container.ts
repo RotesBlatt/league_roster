@@ -1,12 +1,10 @@
 /**
  * The page column widths, centred (ui-rework.md §11.2/§11.7.2). 1240px is the one column for all
- * team pages — header and main share it; narrow is prose/forms (auth, profile); wide is kept for
- * future pages that genuinely need more room.
+ * team pages — header and main share it; narrow is prose/forms (auth, profile).
  */
 export const PAGE_WIDTHS = {
   narrow: '40rem',
   default: '1240px',
-  wide: '88rem',
 } as const
 
 export type PageWidth = keyof typeof PAGE_WIDTHS

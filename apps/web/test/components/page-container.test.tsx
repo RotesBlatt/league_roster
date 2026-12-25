@@ -19,16 +19,14 @@ describe('PageContainer', () => {
     expect(screen.getByText('page body').style.maxWidth).toBe('1240px')
   })
 
-  test('a narrow or wide page gets its width from the same map', () => {
+  test('a narrow page gets its width from the same map', () => {
     render(
       <MantineProvider>
         <PageContainer width="narrow">auth body</PageContainer>
-        <PageContainer width="wide">planner body</PageContainer>
       </MantineProvider>,
     )
 
     expect(screen.getByText('auth body').style.maxWidth).toBe('40rem')
-    expect(screen.getByText('planner body').style.maxWidth).toBe('88rem')
   })
 
   test('every team page, planner included, lives in the default column', () => {
