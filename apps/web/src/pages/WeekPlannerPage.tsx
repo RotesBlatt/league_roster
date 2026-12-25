@@ -8,13 +8,11 @@ import {
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useMe, usePlanner, usePlannerTemplate, useRoster } from '../api/hooks.ts'
+import { ArchiveCard } from '../components/planner/ArchiveCard.tsx'
+import { CaptainCard } from '../components/planner/CaptainCard.tsx'
+import { PastWeekCaptainCard } from '../components/planner/PastWeekCaptainCard.tsx'
 import { PastWeekView } from '../components/planner/PastWeekView.tsx'
 import { PlannerBoard } from '../components/planner/PlannerBoard.tsx'
-import {
-  ArchiveCard,
-  CaptainCard,
-  PastWeekCaptainCard,
-} from '../components/planner/PlannerSideCards.tsx'
 import { PlayableView } from '../components/planner/PlayableView.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
 // the console button, aliased: Mantine's Button still serves the captain card until slice 8
