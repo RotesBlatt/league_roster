@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import type { ChampionsDto } from '@lol/api/schema-types'
+import type { ChampionsDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -13,6 +13,53 @@ import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 installApiMock()
 
 const { StatsPage } = await import('../../src/pages/StatsPage.tsx')
+
+const player = (overrides: Partial<PlayerStatsDto> = {}): PlayerStatsDto => ({
+  userId: 'u1',
+  displayName: 'Lena',
+  role: 'TOP',
+  isActive: true,
+  games: 34,
+  wins: 21,
+  losses: 13,
+  winrate: 61,
+  lastPlayedAt: '2026-11-25T18:04:00.000Z',
+  champions: [
+    {
+      championId: 103,
+      games: 9,
+      wins: 6,
+      losses: 3,
+      winrate: 67,
+      lastPlayedAt: '2026-11-25T18:04:00.000Z',
+    },
+    {
+      championId: 2,
+      games: 6,
+      wins: 4,
+      losses: 2,
+      winrate: 67,
+      lastPlayedAt: '2026-11-24T18:04:00.000Z',
+    },
+    {
+      championId: 5,
+      games: 4,
+      wins: 2,
+      losses: 2,
+      winrate: 50,
+      lastPlayedAt: '2026-11-23T18:04:00.000Z',
+    },
+    {
+      championId: 90,
+      games: 1,
+      wins: 1,
+      losses: 0,
+      winrate: 100,
+      lastPlayedAt: '2026-11-22T18:04:00.000Z',
+    },
+  ],
+  ...overrides,
+})
 
 const SNAPSHOT: ChampionsDto = {
   patch: '16.23.1',
@@ -88,5 +135,96 @@ describe('StatsPage header', () => {
       expect(dialog.closest('[aria-hidden="true"]')).toBeNull()
     })
     expect(dialog.isConnected).toBe(true)
+  })
+})
+
+describe('StatsPage player table', () => {
+  const players = [
+    player(),
+    player({
+      userId: 'u2',
+      displayName: 'Marco',
+      role: 'JGL',
+      games: 29,
+      wins: 17,
+      losses: 12,
+      winrate: 58,
+      champions: [
+        {
+          championId: 64,
+          games: 8,
+          wins: 5,
+          losses: 3,
+          winrate: 62,
+          lastPlayedAt: '2026-11-25T18:04:00.000Z',
+        },
+        {
+          championId: 62,
+          games: 3,
+          wins: 1,
+          losses: 2,
+          winrate: 33,
+          lastPlayedAt: '2026-11-24T18:04:00.000Z',
+        },
+      ],
+    }),
+  ]
+
+  beforeEach(() => {
+    apiState.statsList = { data: { players }, error: null, status: 200 }
+  })
+
+  test('shows one row per player with role, winrate, games and record', async () => {
+    renderPage()
+    const row = await screen.findByTestId('player-row-u1')
+    expect(row.textContent).toContain('Lena')
+    expect(row.textContent).toContain('Top')
+    expect(row.textContent).toContain('61%')
+    expect(row.textContent).toContain('34')
+    expect(row.textContent).toContain('21 / 13')
+    expect(screen.getByTestId('player-row-u2').textContent).toContain('Marco')
+  })
+
+  test('collapsed row lists the top three champions and counts the rest', async () => {
+    renderPage()
+    const row = await screen.findByTestId('player-row-u1')
+    expect(row.textContent).toContain('Champion #103')
+    expect(row.textContent).toContain('Champion #2')
+    expect(row.textContent).toContain('Champion #5')
+    // the fourth champion is only in the expanded champion table
+    expect(row.textContent).not.toContain('Champion #90')
+    expect(row.textContent).toContain('+1')
+  })
+
+  test('clicking a row expands its champion table, one row at a time', async () => {
+    renderPage()
+    const row = await screen.findByTestId('player-row-u1')
+    expect(screen.queryByTestId('player-detail-u1')).toBeNull()
+
+    fireEvent.click(row)
+    const detail = await screen.findByTestId('player-detail-u1')
+    expect(detail.textContent).toContain('Champion #90')
+
+    // opening another row closes the first
+    fireEvent.click(screen.getByTestId('player-row-u2'))
+    await screen.findByTestId('player-detail-u2')
+    expect(screen.queryByTestId('player-detail-u1')).toBeNull()
+
+    // clicking the open row again collapses it
+    fireEvent.click(screen.getByTestId('player-row-u2'))
+    await waitFor(() => expect(screen.queryByTestId('player-detail-u2')).toBeNull())
+  })
+
+  test('the metric strip sums the players into four cards', async () => {
+    renderPage()
+    const strip = await screen.findByTestId('metric-strip')
+    expect(strip.textContent).toContain('Games')
+    expect(strip.textContent).toContain('63')
+    expect(strip.textContent).toContain('Winrate')
+    expect(strip.textContent).toContain('60%')
+    expect(strip.textContent).toContain('W / L')
+    expect(strip.textContent).toContain('38 / 25')
+    expect(strip.textContent).toContain('Last played')
+    expect(strip.textContent).toContain('25.11.2026')
   })
 })
