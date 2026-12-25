@@ -1,6 +1,6 @@
 import type { Role } from '@lol/shared'
 import { DISPLAY_NAME_MAX, ROLE_LABELS, ROLES } from '@lol/shared'
-import { Alert, Card, Select, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Select, Stack, Text, TextInput } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useMe, useProfile, useSaveProfile } from '../../api/hooks.ts'
@@ -11,6 +11,8 @@ import {
   profileChanged,
   todayIso,
 } from '../../lib/profile/profile-form.ts'
+import { Panel } from '../ui/Panel.tsx'
+import styles from './Profile.module.css'
 
 const roleOptions = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
@@ -71,19 +73,21 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
   // so — an old API process without the route is the usual cause.
   if (profile.isError) {
     return (
-      <Card padding="lg">
+      <Panel className={styles.panel}>
+        <h2 className={styles.sectionLabel}>Player details</h2>
         <Alert color="red" icon={<IconAlertCircle size={16} />}>
           Could not load your profile: {profile.error.message}
         </Alert>
-      </Card>
+      </Panel>
     )
   }
 
   return (
-    <Card padding="lg">
+    <Panel className={styles.panel}>
       {/* no submit: the fields save themselves; Enter just must not reload the page */}
       <form onSubmit={(event) => event.preventDefault()}>
         <Stack gap="md">
+          <h2 className={styles.sectionLabel}>Player details</h2>
           <TextInput
             label="Display name"
             value={current.displayName}
@@ -118,6 +122,6 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
           )}
         </Stack>
       </form>
-    </Card>
+    </Panel>
   )
 }

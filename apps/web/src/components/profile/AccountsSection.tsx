@@ -1,5 +1,5 @@
 import { DEFAULT_RIOT_PLATFORM, PLATFORM_LABELS, type Platform, RIOT_PLATFORMS } from '@lol/shared'
-import { Alert, Button, Card, Group, Select, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Group, Select, Stack, Text, TextInput } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { type SubmitEvent, useState } from 'react'
 import {
@@ -16,6 +16,9 @@ import {
 import { draftAccount } from '../../lib/profile/profile-form.ts'
 import { levelLabel } from '../../lib/profile/rank.ts'
 import { MainTag, RankTags, ReResolvedTag, UnreadableTag, UnverifiedTag } from '../Tags.tsx'
+import { Button } from '../ui/Button.tsx'
+import { Panel } from '../ui/Panel.tsx'
+import styles from './Profile.module.css'
 
 /**
  * The player's League accounts: list, add, remove, and exactly one main. Shared by `/profile` and
@@ -70,10 +73,10 @@ export function AccountsSection({
   }
 
   return (
-    <Card padding="lg">
+    <Panel className={styles.panel}>
       <Stack gap="md">
-        <div>
-          <Title order={4}>League accounts</Title>
+        <div className={styles.head}>
+          <h2 className={styles.sectionLabel}>League accounts</h2>
           <Text size="sm" c="dimmed">
             Your Riot IDs, exactly as in the client: name#tag. Mark the one you play real games on
             as main.
@@ -105,8 +108,7 @@ export function AccountsSection({
                 <Group gap="xs">
                   {!account.isMain && (
                     <Button
-                      variant="default"
-                      size="compact-sm"
+                      variant="ghost"
                       onClick={() => setMain.mutate(account.id)}
                       loading={setMain.isPending}
                     >
@@ -114,9 +116,7 @@ export function AccountsSection({
                     </Button>
                   )}
                   <Button
-                    variant="subtle"
-                    color="red"
-                    size="compact-sm"
+                    variant="danger"
                     onClick={() => remove.mutate(account.id)}
                     loading={remove.isPending}
                     disabled={removeBlocked}
@@ -190,13 +190,13 @@ export function AccountsSection({
             ) : null}
 
             <Group justify="flex-end">
-              <Button type="submit" variant="light" loading={add.isPending}>
+              <Button type="submit" variant="primary" loading={add.isPending}>
                 Add account
               </Button>
             </Group>
           </Stack>
         </form>
       </Stack>
-    </Card>
+    </Panel>
   )
 }
