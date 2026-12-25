@@ -87,6 +87,26 @@ describe('the profile form', () => {
     expect(narrow?.textContent).toContain('My profile')
   })
 
+  test('the sections sit on console panels with Add account as the one primary', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+    const { container } = renderPage()
+
+    await screen.findByDisplayValue('Jules')
+    expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
+    expect(screen.getByText('Player details')).toBeDefined()
+    expect(screen.getByText('League accounts')).toBeDefined()
+
+    const primaries = [...container.querySelectorAll('button')].filter(
+      (button) => button.getAttribute('data-variant') === 'primary',
+    )
+    expect(primaries).toHaveLength(1)
+    expect(primaries[0]?.textContent).toContain('Add account')
+    expect(screen.getByRole('button', { name: 'Remove' }).getAttribute('data-variant')).toBe(
+      'danger',
+    )
+  })
+
   test('a failed load says so, instead of showing an empty form', async () => {
     apiState.profile = {
       data: null,

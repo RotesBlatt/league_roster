@@ -12,10 +12,25 @@ export type ButtonVariant = (typeof BUTTON_VARIANTS)[number]
  */
 export function Button({
   variant = 'ghost',
+  loading = false,
+  disabled,
   className,
   type = 'button',
+  children,
   ...props
-}: ComponentPropsWithoutRef<'button'> & { variant?: ButtonVariant }) {
+}: ComponentPropsWithoutRef<'button'> & { variant?: ButtonVariant; loading?: boolean }) {
   const classes = [styles.button, styles[variant], className].filter(Boolean).join(' ')
-  return <button type={type} data-variant={variant} className={classes} {...props} />
+  return (
+    <button
+      type={type}
+      data-variant={variant}
+      className={classes}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading ? <span className={styles.spinner} aria-hidden /> : null}
+      {children}
+    </button>
+  )
 }

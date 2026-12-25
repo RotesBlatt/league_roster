@@ -36,4 +36,12 @@ describe('Button', () => {
 
     expect(screen.getByRole('button', { name: 'Send' }).getAttribute('type')).toBe('submit')
   })
+
+  test('loading disables the button and marks it busy', () => {
+    render(<Button loading>Add account</Button>)
+
+    const button = screen.getByRole('button', { name: 'Add account' })
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.getAttribute('aria-busy')).toBe('true')
+  })
 })
