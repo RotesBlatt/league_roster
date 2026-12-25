@@ -1,37 +1,23 @@
-import type { ChampionStatDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { Loader, Menu, Stack, Table, Text } from '@mantine/core'
-import {
-  IconChartBar,
-  IconChevronRight,
-  IconClock,
-  IconStarFilled,
-  IconSwords,
-} from '@tabler/icons-react'
+import { IconChartBar, IconClock, IconStarFilled, IconSwords } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { prefetchPlayerGames, useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
-import { ChampionLabel } from '../components/champions/ChampionIcon.tsx'
 import { PatchStatus } from '../components/champions/PatchStatus.tsx'
 import { BackfillPanel } from '../components/matches/BackfillPanel.tsx'
-import { PlayerDetail } from '../components/matches/PlayerDetail.tsx'
 import { RefreshButton } from '../components/matches/RefreshButton.tsx'
 import { TournamentCodesButton } from '../components/matches/TournamentCodesButton.tsx'
-import { RoleTag } from '../components/Tags.tsx'
+import { PlayerCard } from '../components/stats/PlayerCard.tsx'
+import { PlayerRow } from '../components/stats/PlayerRow.tsx'
+import styles from '../components/stats/Stats.module.css'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { MetricCard } from '../components/ui/MetricCard.tsx'
 import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
-import {
-  formatStatsDate,
-  formatWinrate,
-  formatWinsLosses,
-  topChampions,
-} from '../lib/matches/stats-view.ts'
+import { formatStatsDate, formatWinrate, formatWinsLosses } from '../lib/matches/stats-view.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
-import { useRevealPresence } from '../lib/ui/use-reveal.ts'
-import styles from './StatsPage.module.css'
 
 /**
  * The team's season at a glance (match-history.md §9, ui-rework.md §11.3 slice 8): a metric strip
@@ -171,157 +157,5 @@ export function StatsPage() {
         </DataTable>
       )}
     </Stack>
-  )
-}
-
-/** One desktop row; its detail stays mounted for the closing slide-up. */
-function PlayerRow({
-  slug,
-  player,
-  open,
-  onToggle,
-}: {
-  slug: string
-  player: PlayerStatsDto
-  open: boolean
-  onToggle: () => void
-}) {
-  const { present, closing } = useRevealPresence(open)
-
-  return (
-    <Fragment>
-      <Table.Tr
-        data-testid={`player-row-${player.userId}`}
-        data-selected={open ? 'true' : undefined}
-        onClick={(event) => {
-          if ((event.target as HTMLElement).closest('button, a')) return
-          onToggle()
-        }}
-      >
-        <Table.Td>
-          {player.role ? (
-            <RoleTag role={player.role} />
-          ) : (
-            <Text size="sm" c="dimmed">
-              unassigned
-            </Text>
-          )}
-        </Table.Td>
-        <Table.Td>
-          <div className={styles.playerCell}>
-            <button
-              type="button"
-              className={styles.toggle}
-              aria-expanded={open}
-              onClick={(event) => {
-                event.stopPropagation()
-                onToggle()
-              }}
-            >
-              <IconChevronRight size={14} className={styles.chevron} aria-hidden />
-              <span>{player.displayName}</span>
-            </button>
-          </div>
-        </Table.Td>
-        <Table.Td>
-          <div className={styles.rateCell}>
-            <span className={styles.mono}>{formatWinrate(player.winrate)}</span>
-            <div className={styles.rateBar} aria-hidden>
-              <span className={styles.rateFill} style={{ width: `${player.winrate ?? 0}%` }} />
-            </div>
-          </div>
-        </Table.Td>
-        <Table.Td>
-          <span className={styles.mono}>{player.games}</span>
-        </Table.Td>
-        <Table.Td>
-          <span className={styles.mono}>{formatWinsLosses(player.wins, player.losses)}</span>
-        </Table.Td>
-        <Table.Td>
-          <ChampionsCell champions={player.champions} />
-        </Table.Td>
-      </Table.Tr>
-      {present ? (
-        <Table.Tr>
-          <Table.Td colSpan={6}>
-            <div
-              className={styles.detailReveal}
-              data-testid={`player-detail-${player.userId}`}
-              data-state={closing ? 'closing' : 'open'}
-            >
-              <PlayerDetail slug={slug} player={player} isMobile={false} />
-            </div>
-          </Table.Td>
-        </Table.Tr>
-      ) : null}
-    </Fragment>
-  )
-}
-
-/** One mobile card; its detail stays mounted for the closing slide-up. */
-function PlayerCard({
-  slug,
-  player,
-  open,
-  onToggle,
-}: {
-  slug: string
-  player: PlayerStatsDto
-  open: boolean
-  onToggle: () => void
-}) {
-  const { present, closing } = useRevealPresence(open)
-
-  return (
-    <div
-      className={`${styles.card} ${open ? styles.cardOpen : ''}`}
-      data-testid={`player-card-${player.userId}`}
-      data-selected={open ? 'true' : undefined}
-    >
-      <button type="button" className={styles.tapTarget} aria-expanded={open} onClick={onToggle}>
-        <div className={styles.cardHead}>
-          <span className={styles.cardName}>{player.displayName}</span>
-          <span className={styles.cardMeta}>
-            {player.role ? <RoleTag role={player.role} /> : null}
-            <span className={styles.cardRate}>{formatWinrate(player.winrate)}</span>
-          </span>
-        </div>
-        <div className={styles.cardFigures}>
-          {player.games} games · {player.wins}W / {player.losses}L
-        </div>
-        <div className={styles.cardChampions}>
-          <ChampionsCell champions={player.champions} />
-        </div>
-      </button>
-      {present ? (
-        <div
-          className={styles.detailReveal}
-          data-testid={`player-detail-${player.userId}`}
-          data-state={closing ? 'closing' : 'open'}
-        >
-          <PlayerDetail slug={slug} player={player} isMobile />
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-/** Collapsed row cell: the top three champions by games, plus a count of the rest. */
-function ChampionsCell({ champions }: { champions: ChampionStatDto[] }) {
-  const { top, more } = topChampions(champions, 3)
-  if (top.length === 0) return null
-
-  return (
-    <span className={styles.championCell}>
-      {top.map((champion) => (
-        <span key={champion.championId} className={styles.championEntry}>
-          <ChampionLabel championId={champion.championId} size={16} />
-          <span className={styles.mono}>
-            {champion.games}g {formatWinrate(champion.winrate)}
-          </span>
-        </span>
-      ))}
-      {more > 0 ? <span className={styles.more}>+{more}</span> : null}
-    </span>
   )
 }
