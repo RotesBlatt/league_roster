@@ -85,6 +85,7 @@ describe('the profile form', () => {
     )
     expect(narrow).toBeDefined()
     expect(narrow?.textContent).toContain('My profile')
+    expect(screen.getByRole('heading', { level: 1, name: 'My profile' })).toBeDefined()
   })
 
   test('the sections sit on console panels with Add account as the one primary', async () => {

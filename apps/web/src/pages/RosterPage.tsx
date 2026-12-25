@@ -32,6 +32,7 @@ import { RosterList } from '../components/team/RosterList.tsx'
 import { Button as UiButton } from '../components/ui/Button.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { Inspector, InspectorBlock, InspectorLabel } from '../components/ui/Inspector.tsx'
+import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
 import { QUEUE_SHORT_LABELS, rankLabel } from '../lib/profile/rank.ts'
 import {
@@ -166,22 +167,24 @@ export function RosterPage() {
 
   return (
     <Stack gap="md">
-      <div className={styles.headerRow}>
-        <h1 className={styles.title}>Roster</h1>
-        <div className={styles.headerActions}>
-          {rows.length > 0 && (
-            <span className={styles.statusPill}>
-              <span className={styles.statusDot} />
-              {rosterStatusSummary(rows)}
-            </span>
-          )}
-          {isCaptain && (
-            <UiButton variant="primary" onClick={openAdd}>
-              <IconPlus size={15} /> Add from team
-            </UiButton>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Roster"
+        actions={
+          <>
+            {rows.length > 0 && (
+              <span className={styles.statusPill}>
+                <span className={styles.statusDot} />
+                {rosterStatusSummary(rows)}
+              </span>
+            )}
+            {isCaptain && (
+              <UiButton variant="primary" onClick={openAdd}>
+                <IconPlus size={15} /> Add from team
+              </UiButton>
+            )}
+          </>
+        }
+      />
 
       {rows.length === 0 ? (
         <Text c="dimmed">

@@ -1,5 +1,5 @@
 import type { ChampionStatDto, PlayerStatsDto } from '@lol/api/schema-types'
-import { ActionIcon, Box, Group, Loader, Menu, Stack, Table, Text, Title } from '@mantine/core'
+import { ActionIcon, Loader, Menu, Stack, Table, Text } from '@mantine/core'
 import {
   IconChartBar,
   IconChevronRight,
@@ -22,6 +22,7 @@ import { TournamentCodesButton } from '../components/matches/TournamentCodesButt
 import { RoleTag } from '../components/Tags.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { MetricCard } from '../components/ui/MetricCard.tsx'
+import { PageHeader } from '../components/ui/PageHeader.tsx'
 import {
   formatStatsDate,
   formatWinrate,
@@ -78,27 +79,24 @@ export function StatsPage() {
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="center" wrap="wrap">
-        <Group gap="sm" align="center" wrap="wrap">
-          <Title order={2}>Stats</Title>
-          {/* the chip's line box centres ~2px high against the h2 glyphs */}
-          <Box style={{ transform: 'translateY(2px)' }}>
-            <PatchStatus />
-          </Box>
-        </Group>
-        {/* both actions are secondary: one overflow trigger, never two competing buttons */}
-        <Menu position="bottom-end" width={240} withinPortal>
-          <Menu.Target>
-            <ActionIcon variant="subtle" size="lg" aria-label="Stats actions">
-              <IconDotsVertical size={18} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <RefreshButton slug={slug} />
-            <Menu.Item onClick={() => setCodesOpen(true)}>Tournament codes</Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </Group>
+      <PageHeader
+        title="Stats"
+        accessory={<PatchStatus />}
+        actions={
+          /* both actions are secondary: one overflow trigger, never two competing buttons */
+          <Menu position="bottom-end" width={240} withinPortal>
+            <Menu.Target>
+              <ActionIcon variant="subtle" size="lg" aria-label="Stats actions">
+                <IconDotsVertical size={18} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <RefreshButton slug={slug} />
+              <Menu.Item onClick={() => setCodesOpen(true)}>Tournament codes</Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        }
+      />
 
       {/*
        * A new team's table is empty, and this is the only way to fill it with the past (§4.5). It

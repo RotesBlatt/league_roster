@@ -134,6 +134,7 @@ describe('StatsPage header', () => {
     renderPage()
 
     const title = await screen.findByRole('heading', { name: 'Stats' })
+    expect(title.tagName).toBe('H1')
     const chip = await screen.findByText(/^Patch 16\.23\.1/)
     expect(chip.getAttribute('data-shape')).toBe('chip')
 

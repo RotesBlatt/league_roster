@@ -28,6 +28,7 @@ import { PlayableGrid } from '../components/planner/PlayableGrid.tsx'
 import { RegularSlots } from '../components/planner/RegularSlots.tsx'
 // the console button, aliased: Mantine's Button still serves the captain card until slice 8
 import { Button as ConsoleButton } from '../components/ui/Button.tsx'
+import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { SegmentedControl } from '../components/ui/SegmentedControl.tsx'
 import { Select } from '../components/ui/Select.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
@@ -119,30 +120,27 @@ export function WeekPlannerPage() {
 
   return (
     <Stack gap="lg" mx="auto" w="100%">
-      <Group justify="space-between" align="center">
-        <Stack gap={2}>
-          <Title order={2}>Week planner</Title>
-          {/* the zone is a fact about the grid, not a headline: it sits under the title, quiet */}
-          <Text size="xs" c="dimmed">
-            {data.timezone}
-          </Text>
-        </Stack>
-        <Group gap="sm">
-          <StatusPill tone="info">{playableWindowLabel(week)}</StatusPill>
-          <ConsoleButton
-            variant="primary"
-            disabled={currentIndex < 0}
-            onClick={() => {
-              // leaving a past week and landing on the current one are the same journey home
-              if (pastWeek) setPastWeek(null)
-              if (currentIndex >= 0) setSelected(String(currentIndex))
-            }}
-          >
-            <IconCalendarWeek size={15} aria-hidden />
-            This week
-          </ConsoleButton>
-        </Group>
-      </Group>
+      <PageHeader
+        title="Week planner"
+        meta={data.timezone}
+        actions={
+          <>
+            <StatusPill tone="info">{playableWindowLabel(week)}</StatusPill>
+            <ConsoleButton
+              variant="primary"
+              disabled={currentIndex < 0}
+              onClick={() => {
+                // leaving a past week and landing on the current one are the same journey home
+                if (pastWeek) setPastWeek(null)
+                if (currentIndex >= 0) setSelected(String(currentIndex))
+              }}
+            >
+              <IconCalendarWeek size={15} aria-hidden />
+              This week
+            </ConsoleButton>
+          </>
+        }
+      />
 
       {/*
         One row of "what am I looking at": the view switch, the week tabs (or the past-week /

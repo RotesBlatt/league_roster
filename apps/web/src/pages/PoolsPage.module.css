@@ -1,33 +1,4 @@
-/* The pools page's own chrome (ui-rework.md §11.3): the page header and the hint line above the
-   board. The header shape is the roster page's — 32px title, quiet actions right. */
-
-.headerRow {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.title {
-  margin: 2px 0 0;
-  font-size: 32px;
-  line-height: 1.1;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-@media (max-width: 62em) {
-  .title {
-    font-size: 26px;
-  }
-}
+/* The pools page's own chrome (ui-rework.md §11.3): the hint line above the board. */
 
 /* the ? legend's rows: a violet dot, the band's meaning, and one closing note */
 
