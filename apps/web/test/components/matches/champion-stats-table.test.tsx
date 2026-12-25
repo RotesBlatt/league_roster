@@ -68,6 +68,19 @@ describe('ChampionStatsTable', () => {
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull()
   })
 
+  test('show less collapses the list back to the first batch', () => {
+    ui(Array.from({ length: 20 }, (_, index) => champion(index)))
+
+    fireEvent.click(screen.getByRole('button', { name: /Show more/ }))
+    expect(screen.getByText('Champion #1019')).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+
+    expect(screen.getByText('Champion #1014')).toBeDefined()
+    expect(screen.queryByText('Champion #1015')).toBeNull()
+    expect(screen.getByRole('button', { name: /Show more/ }).textContent).toContain('5')
+  })
+
   test('no button when 15 or fewer champions', () => {
     ui(Array.from({ length: 15 }, (_, index) => champion(index)))
 
