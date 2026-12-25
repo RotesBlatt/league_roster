@@ -1,5 +1,4 @@
 import {
-  ActionIcon,
   CopyButton,
   Group,
   Menu,
@@ -13,7 +12,7 @@ import {
 
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
-import { IconCheck, IconCopy, IconDotsVertical, IconPlus } from '@tabler/icons-react'
+import { IconCheck, IconCopy, IconPlus } from '@tabler/icons-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
@@ -23,6 +22,7 @@ import { MemberList } from '../components/team/MemberList.tsx'
 import { TeamSettingsCard } from '../components/team/TeamSettingsCard.tsx'
 import { Button } from '../components/ui/Button.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
+import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
 import { SectionPanel } from '../components/ui/SectionPanel.tsx'
@@ -195,36 +195,25 @@ export function AdminPage() {
                           </Tag>
                         </Table.Td>
                         <Table.Td align="right">
-                          <Menu position="bottom-end" width={180} withinPortal>
-                            <Menu.Target>
-                              <ActionIcon
-                                variant="subtle"
-                                size="lg"
-                                aria-label={`Actions for ${invite.path}`}
-                              >
-                                <IconDotsVertical size={16} />
-                              </ActionIcon>
-                            </Menu.Target>
-                            <Menu.Dropdown>
-                              <CopyButton value={`${window.location.origin}${invite.path}`}>
-                                {({ copied, copy }) => (
-                                  <Menu.Item
-                                    leftSection={
-                                      copied ? <IconCheck size={14} /> : <IconCopy size={14} />
-                                    }
-                                    onClick={copy}
-                                  >
-                                    {copied ? 'Copied' : 'Copy link'}
-                                  </Menu.Item>
-                                )}
-                              </CopyButton>
-                              {state === 'active' && (
-                                <Menu.Item color="red" onClick={() => revoke.mutate(invite.id)}>
-                                  Revoke
+                          <OverflowMenu label={`Actions for ${invite.path}`}>
+                            <CopyButton value={`${window.location.origin}${invite.path}`}>
+                              {({ copied, copy }) => (
+                                <Menu.Item
+                                  leftSection={
+                                    copied ? <IconCheck size={14} /> : <IconCopy size={14} />
+                                  }
+                                  onClick={copy}
+                                >
+                                  {copied ? 'Copied' : 'Copy link'}
                                 </Menu.Item>
                               )}
-                            </Menu.Dropdown>
-                          </Menu>
+                            </CopyButton>
+                            {state === 'active' && (
+                              <Menu.Item color="red" onClick={() => revoke.mutate(invite.id)}>
+                                Revoke
+                              </Menu.Item>
+                            )}
+                          </OverflowMenu>
                         </Table.Td>
                       </Table.Tr>
                     )
@@ -300,48 +289,37 @@ export function AdminPage() {
                         </Text>
                       </Table.Td>
                       <Table.Td align="right">
-                        <Menu position="bottom-end" width={180} withinPortal>
-                          <Menu.Target>
-                            <ActionIcon
-                              variant="subtle"
-                              size="lg"
-                              aria-label={`Actions for ${member.name}`}
-                            >
-                              <IconDotsVertical size={16} />
-                            </ActionIcon>
-                          </Menu.Target>
-                          <Menu.Dropdown>
-                            {member.status === 'disabled' && (
-                              <Menu.Item
-                                onClick={() =>
-                                  updateMember.mutate({ id: member.id, status: 'active' })
-                                }
-                              >
-                                Re-enable
-                              </Menu.Item>
-                            )}
+                        <OverflowMenu label={`Actions for ${member.name}`}>
+                          {member.status === 'disabled' && (
                             <Menu.Item
                               onClick={() =>
-                                updateMember.mutate({
-                                  id: member.id,
-                                  role: member.role === 'captain' ? 'member' : 'captain',
-                                })
+                                updateMember.mutate({ id: member.id, status: 'active' })
                               }
                             >
-                              {member.role === 'captain' ? 'Demote' : 'Make captain'}
+                              Re-enable
                             </Menu.Item>
-                            {member.status === 'active' && member.id !== me.data?.id && (
-                              <Menu.Item
-                                color="red"
-                                onClick={() =>
-                                  updateMember.mutate({ id: member.id, status: 'disabled' })
-                                }
-                              >
-                                Disable
-                              </Menu.Item>
-                            )}
-                          </Menu.Dropdown>
-                        </Menu>
+                          )}
+                          <Menu.Item
+                            onClick={() =>
+                              updateMember.mutate({
+                                id: member.id,
+                                role: member.role === 'captain' ? 'member' : 'captain',
+                              })
+                            }
+                          >
+                            {member.role === 'captain' ? 'Demote' : 'Make captain'}
+                          </Menu.Item>
+                          {member.status === 'active' && member.id !== me.data?.id && (
+                            <Menu.Item
+                              color="red"
+                              onClick={() =>
+                                updateMember.mutate({ id: member.id, status: 'disabled' })
+                              }
+                            >
+                              Disable
+                            </Menu.Item>
+                          )}
+                        </OverflowMenu>
                       </Table.Td>
                     </Table.Tr>
                   ))}

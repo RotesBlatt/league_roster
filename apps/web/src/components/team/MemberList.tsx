@@ -1,7 +1,7 @@
 import type { MemberDto } from '@lol/api/schema-types'
-import { ActionIcon, Box, Group, Menu, Stack, Text } from '@mantine/core'
-import { IconDotsVertical } from '@tabler/icons-react'
+import { Box, Group, Menu, Stack, Text } from '@mantine/core'
 import type { MemberPatch } from '../../lib/team/members.ts'
+import { OverflowMenu } from '../ui/OverflowMenu.tsx'
 import { Tag } from '../ui/Tag.tsx'
 import styles from './AdminList.module.css'
 
@@ -44,53 +44,43 @@ export function MemberList({
               )}
             </Group>
 
-            <Menu position="bottom-end" width={260} withinPortal>
-              <Menu.Target>
-                <ActionIcon variant="subtle" size="lg" aria-label={`Actions for ${member.name}`}>
-                  <IconDotsVertical size={18} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Email</Menu.Label>
-                <Box px="sm" pb="xs">
-                  <Text size="sm" c="dimmed">
-                    {member.email}
-                  </Text>
-                </Box>
+            <OverflowMenu label={`Actions for ${member.name}`} width={260}>
+              <Menu.Label>Email</Menu.Label>
+              <Box px="sm" pb="xs">
+                <Text size="sm" c="dimmed">
+                  {member.email}
+                </Text>
+              </Box>
 
-                <Menu.Label>Joined</Menu.Label>
-                <Box px="sm" pb="xs">
-                  <Text size="sm" c="dimmed" ff="monospace">
-                    {new Date(member.createdAt).toLocaleDateString()}
-                  </Text>
-                </Box>
+              <Menu.Label>Joined</Menu.Label>
+              <Box px="sm" pb="xs">
+                <Text size="sm" c="dimmed" ff="monospace">
+                  {new Date(member.createdAt).toLocaleDateString()}
+                </Text>
+              </Box>
 
-                <Menu.Divider />
+              <Menu.Divider />
 
-                {member.status === 'disabled' && (
-                  <Menu.Item onClick={() => onUpdate(member.id, { status: 'active' })}>
-                    Re-enable
-                  </Menu.Item>
-                )}
-                <Menu.Item
-                  onClick={() =>
-                    onUpdate(member.id, {
-                      role: member.role === 'captain' ? 'member' : 'captain',
-                    })
-                  }
-                >
-                  {member.role === 'captain' ? 'Demote' : 'Make captain'}
+              {member.status === 'disabled' && (
+                <Menu.Item onClick={() => onUpdate(member.id, { status: 'active' })}>
+                  Re-enable
                 </Menu.Item>
-                {member.status === 'active' && member.id !== meId && (
-                  <Menu.Item
-                    color="red"
-                    onClick={() => onUpdate(member.id, { status: 'disabled' })}
-                  >
-                    Disable
-                  </Menu.Item>
-                )}
-              </Menu.Dropdown>
-            </Menu>
+              )}
+              <Menu.Item
+                onClick={() =>
+                  onUpdate(member.id, {
+                    role: member.role === 'captain' ? 'member' : 'captain',
+                  })
+                }
+              >
+                {member.role === 'captain' ? 'Demote' : 'Make captain'}
+              </Menu.Item>
+              {member.status === 'active' && member.id !== meId && (
+                <Menu.Item color="red" onClick={() => onUpdate(member.id, { status: 'disabled' })}>
+                  Disable
+                </Menu.Item>
+              )}
+            </OverflowMenu>
           </Group>
         </div>
       ))}

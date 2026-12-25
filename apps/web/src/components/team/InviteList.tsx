@@ -1,7 +1,8 @@
 import type { InviteDto } from '@lol/api/schema-types'
-import { ActionIcon, Box, CopyButton, Group, Menu, Stack, Text } from '@mantine/core'
-import { IconCheck, IconCopy, IconDotsVertical } from '@tabler/icons-react'
+import { Box, CopyButton, Group, Menu, Stack, Text } from '@mantine/core'
+import { IconCheck, IconCopy } from '@tabler/icons-react'
 import { INVITE_TONES, inviteState } from '../../lib/team/invites.ts'
+import { OverflowMenu } from '../ui/OverflowMenu.tsx'
 import { Tag } from '../ui/Tag.tsx'
 import styles from './AdminList.module.css'
 
@@ -47,47 +48,40 @@ export function InviteList({
                 </Text>
               </Group>
 
-              <Menu position="bottom-end" width={260} withinPortal>
-                <Menu.Target>
-                  <ActionIcon variant="subtle" size="lg" aria-label={`Actions for ${invite.path}`}>
-                    <IconDotsVertical size={18} />
-                  </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Label>Link</Menu.Label>
-                  <Box px="sm" pb="xs">
-                    <Text size="sm" ff="monospace">
-                      {invite.path}
-                    </Text>
-                  </Box>
-                  <CopyButton value={`${window.location.origin}${invite.path}`}>
-                    {({ copied, copy }) => (
-                      <Menu.Item
-                        leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                        onClick={copy}
-                      >
-                        {copied ? 'Copied' : 'Copy link'}
-                      </Menu.Item>
-                    )}
-                  </CopyButton>
-
-                  <Menu.Label>Expires</Menu.Label>
-                  <Box px="sm" pb="xs">
-                    <Text size="sm" c="dimmed" ff="monospace">
-                      {invite.expiresAt ? new Date(invite.expiresAt).toLocaleDateString() : 'never'}
-                    </Text>
-                  </Box>
-
-                  {state === 'active' && (
-                    <>
-                      <Menu.Divider />
-                      <Menu.Item color="red" onClick={() => onRevoke(invite.id)}>
-                        Revoke
-                      </Menu.Item>
-                    </>
+              <OverflowMenu label={`Actions for ${invite.path}`} width={260}>
+                <Menu.Label>Link</Menu.Label>
+                <Box px="sm" pb="xs">
+                  <Text size="sm" ff="monospace">
+                    {invite.path}
+                  </Text>
+                </Box>
+                <CopyButton value={`${window.location.origin}${invite.path}`}>
+                  {({ copied, copy }) => (
+                    <Menu.Item
+                      leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                      onClick={copy}
+                    >
+                      {copied ? 'Copied' : 'Copy link'}
+                    </Menu.Item>
                   )}
-                </Menu.Dropdown>
-              </Menu>
+                </CopyButton>
+
+                <Menu.Label>Expires</Menu.Label>
+                <Box px="sm" pb="xs">
+                  <Text size="sm" c="dimmed" ff="monospace">
+                    {invite.expiresAt ? new Date(invite.expiresAt).toLocaleDateString() : 'never'}
+                  </Text>
+                </Box>
+
+                {state === 'active' && (
+                  <>
+                    <Menu.Divider />
+                    <Menu.Item color="red" onClick={() => onRevoke(invite.id)}>
+                      Revoke
+                    </Menu.Item>
+                  </>
+                )}
+              </OverflowMenu>
             </Group>
           </div>
         )

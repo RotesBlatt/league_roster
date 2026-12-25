@@ -1,6 +1,6 @@
 import { canDeleteMatchday, type MatchdayStatus } from '@lol/shared'
-import { ActionIcon, Loader, Menu, Modal, Paper, Progress, Stack, Text } from '@mantine/core'
-import { IconCalendarWeek, IconDotsVertical, IconSwords } from '@tabler/icons-react'
+import { Loader, Menu, Modal, Paper, Progress, Stack, Text } from '@mantine/core'
+import { IconCalendarWeek, IconSwords } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { useDeleteMatchday, useMatchdays, useMe, useUpdateMatchday } from '../api/hooks.ts'
@@ -9,6 +9,7 @@ import { MatchdayDetail } from '../components/matchdays/MatchdayDetail.tsx'
 import { NewMatchdayForm } from '../components/matchdays/NewMatchdayForm.tsx'
 import { Button } from '../components/ui/Button.tsx'
 import { MetricCard } from '../components/ui/MetricCard.tsx'
+import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
 import { SectionLabel } from '../components/ui/SectionLabel.tsx'
@@ -297,38 +298,27 @@ function FixtureItem({
         </span>
       </button>
 
-      <Menu position="bottom-end" width={180} withinPortal>
-        <Menu.Target>
-          <ActionIcon
-            variant="subtle"
-            size="lg"
-            aria-label={`Row actions for ${row.opponentName ?? 'matchday'}`}
-          >
-            <IconDotsVertical size={18} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown>
-          <Menu.Item onClick={() => onSelect(row.id)}>View</Menu.Item>
-          <Menu.Item disabled={!mayDelete} onClick={() => update.mutate({ status: archive.next })}>
-            {archive.label}
-          </Menu.Item>
-          <Menu.Item
-            color="red"
-            disabled={!mayDelete}
-            // the first tap only asks — the menu stays open until the row actually goes
-            closeMenuOnClick={confirmDelete}
-            onClick={() => {
-              if (confirmDelete) {
-                remove.mutate(row.id, { onSuccess: () => onDeleted(row.id) })
-              } else {
-                setConfirmDelete(true)
-              }
-            }}
-          >
-            {confirmDelete ? 'Confirm delete' : 'Delete'}
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+      <OverflowMenu label={`Row actions for ${row.opponentName ?? 'matchday'}`}>
+        <Menu.Item onClick={() => onSelect(row.id)}>View</Menu.Item>
+        <Menu.Item disabled={!mayDelete} onClick={() => update.mutate({ status: archive.next })}>
+          {archive.label}
+        </Menu.Item>
+        <Menu.Item
+          color="red"
+          disabled={!mayDelete}
+          // the first tap only asks — the menu stays open until the row actually goes
+          closeMenuOnClick={confirmDelete}
+          onClick={() => {
+            if (confirmDelete) {
+              remove.mutate(row.id, { onSuccess: () => onDeleted(row.id) })
+            } else {
+              setConfirmDelete(true)
+            }
+          }}
+        >
+          {confirmDelete ? 'Confirm delete' : 'Delete'}
+        </Menu.Item>
+      </OverflowMenu>
     </div>
   )
 }
