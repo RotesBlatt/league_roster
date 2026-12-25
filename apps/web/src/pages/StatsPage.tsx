@@ -1,10 +1,9 @@
 import type { ChampionStatDto, PlayerStatsDto } from '@lol/api/schema-types'
-import { ActionIcon, Loader, Menu, Stack, Table, Text } from '@mantine/core'
+import { Loader, Menu, Stack, Table, Text } from '@mantine/core'
 import {
   IconChartBar,
   IconChevronRight,
   IconClock,
-  IconDotsVertical,
   IconStarFilled,
   IconSwords,
 } from '@tabler/icons-react'
@@ -22,6 +21,7 @@ import { TournamentCodesButton } from '../components/matches/TournamentCodesButt
 import { RoleTag } from '../components/Tags.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { MetricCard } from '../components/ui/MetricCard.tsx'
+import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import {
   formatStatsDate,
@@ -84,17 +84,10 @@ export function StatsPage() {
         accessory={<PatchStatus />}
         actions={
           /* both actions are secondary: one overflow trigger, never two competing buttons */
-          <Menu position="bottom-end" width={240} withinPortal>
-            <Menu.Target>
-              <ActionIcon variant="subtle" size="lg" aria-label="Stats actions">
-                <IconDotsVertical size={18} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <RefreshButton slug={slug} />
-              <Menu.Item onClick={() => setCodesOpen(true)}>Tournament codes</Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <OverflowMenu label="Stats actions" width={240}>
+            <RefreshButton slug={slug} />
+            <Menu.Item onClick={() => setCodesOpen(true)}>Tournament codes</Menu.Item>
+          </OverflowMenu>
         }
       />
 

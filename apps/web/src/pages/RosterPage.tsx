@@ -2,7 +2,6 @@ import type { RosterEntryDto } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
 import { ROLE_LABELS, ROLES } from '@lol/shared'
 import {
-  ActionIcon,
   Button,
   Group,
   Menu,
@@ -15,7 +14,7 @@ import {
   TextInput,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconDots, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import type { MouseEvent } from 'react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -32,6 +31,7 @@ import { RosterList } from '../components/team/RosterList.tsx'
 import { Button as UiButton } from '../components/ui/Button.tsx'
 import { DataTable } from '../components/ui/DataTable.tsx'
 import { Inspector, InspectorBlock, InspectorLabel } from '../components/ui/Inspector.tsx'
+import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
@@ -271,31 +271,21 @@ export function RosterPage() {
                     </Table.Td>
                     {isCaptain && (
                       <Table.Td align="right">
-                        <Menu position="bottom-end" withinPortal>
-                          <Menu.Target>
-                            <ActionIcon
-                              variant="subtle"
-                              aria-label={`Row actions for ${entry.displayName}`}
-                            >
-                              <IconDots size={16} />
-                            </ActionIcon>
-                          </Menu.Target>
-                          <Menu.Dropdown>
-                            <Menu.Item
-                              leftSection={<IconPencil size={14} />}
-                              onClick={() => openEdit(entry)}
-                            >
-                              Edit
-                            </Menu.Item>
-                            <Menu.Item
-                              color="red"
-                              leftSection={<IconTrash size={14} />}
-                              onClick={() => setConfirming(entry)}
-                            >
-                              Remove
-                            </Menu.Item>
-                          </Menu.Dropdown>
-                        </Menu>
+                        <OverflowMenu label={`Row actions for ${entry.displayName}`}>
+                          <Menu.Item
+                            leftSection={<IconPencil size={14} />}
+                            onClick={() => openEdit(entry)}
+                          >
+                            Edit
+                          </Menu.Item>
+                          <Menu.Item
+                            color="red"
+                            leftSection={<IconTrash size={14} />}
+                            onClick={() => setConfirming(entry)}
+                          >
+                            Remove
+                          </Menu.Item>
+                        </OverflowMenu>
                       </Table.Td>
                     )}
                   </Table.Tr>

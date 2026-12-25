@@ -1,7 +1,7 @@
 import type { RosterEntryDto } from '@lol/api/schema-types'
-import { ActionIcon, Box, Group, Menu, Paper, Stack, Switch, Text } from '@mantine/core'
-import { IconDotsVertical } from '@tabler/icons-react'
+import { Box, Group, Menu, Paper, Stack, Switch, Text } from '@mantine/core'
 import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../Tags.tsx'
+import { OverflowMenu } from '../ui/OverflowMenu.tsx'
 import { Tag } from '../ui/Tag.tsx'
 
 /**
@@ -48,68 +48,57 @@ export function RosterList({
               )}
             </Group>
 
-            <Menu position="bottom-end" width={280} withinPortal>
-              <Menu.Target>
-                <ActionIcon
-                  variant="subtle"
-                  size="lg"
-                  aria-label={`${entry.displayName} row actions`}
-                >
-                  <IconDotsVertical size={18} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Account for this team</Menu.Label>
-                <Box px="sm" pb="xs">
-                  {entry.account ? (
-                    <Group gap="xs" wrap="wrap">
-                      <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
-                      {entry.account.isMain ? <MainTag /> : null}
-                      <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
-                      <UnreadableTag unreadable={entry.account.unreadable} />
-                    </Group>
-                  ) : (
-                    <Text size="sm" c="dimmed">
-                      no account
-                    </Text>
-                  )}
-                </Box>
-
-                <Menu.Label>Note</Menu.Label>
-                <Box px="sm" pb="xs">
-                  <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
-                    {entry.note ?? '—'}
-                  </Text>
-                </Box>
-
-                {isCaptain ? (
-                  <Box px="sm" pb="xs">
-                    <Switch
-                      label="On the roster"
-                      checked={entry.isActive}
-                      onChange={(event) => onToggleActive(entry, event.currentTarget.checked)}
-                    />
-                  </Box>
+            <OverflowMenu label={`${entry.displayName} row actions`} width={280}>
+              <Menu.Label>Account for this team</Menu.Label>
+              <Box px="sm" pb="xs">
+                {entry.account ? (
+                  <Group gap="xs" wrap="wrap">
+                    <Text size="sm">{`${entry.account.gameName}#${entry.account.tagLine}`}</Text>
+                    {entry.account.isMain ? <MainTag /> : null}
+                    <UnverifiedTag verifiedAt={entry.account.verifiedAt} />
+                    <UnreadableTag unreadable={entry.account.unreadable} />
+                  </Group>
                 ) : (
-                  <>
-                    <Menu.Label>Active</Menu.Label>
-                    <Box px="sm" pb="xs">
-                      <Text size="sm">{entry.isActive ? 'yes' : 'no'}</Text>
-                    </Box>
-                  </>
+                  <Text size="sm" c="dimmed">
+                    no account
+                  </Text>
                 )}
+              </Box>
 
-                {isCaptain && (
-                  <>
-                    <Menu.Divider />
-                    <Menu.Item onClick={() => onEdit(entry)}>Edit</Menu.Item>
-                    <Menu.Item color="red" onClick={() => onRemove(entry)}>
-                      Remove from roster
-                    </Menu.Item>
-                  </>
-                )}
-              </Menu.Dropdown>
-            </Menu>
+              <Menu.Label>Note</Menu.Label>
+              <Box px="sm" pb="xs">
+                <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
+                  {entry.note ?? '—'}
+                </Text>
+              </Box>
+
+              {isCaptain ? (
+                <Box px="sm" pb="xs">
+                  <Switch
+                    label="On the roster"
+                    checked={entry.isActive}
+                    onChange={(event) => onToggleActive(entry, event.currentTarget.checked)}
+                  />
+                </Box>
+              ) : (
+                <>
+                  <Menu.Label>Active</Menu.Label>
+                  <Box px="sm" pb="xs">
+                    <Text size="sm">{entry.isActive ? 'yes' : 'no'}</Text>
+                  </Box>
+                </>
+              )}
+
+              {isCaptain && (
+                <>
+                  <Menu.Divider />
+                  <Menu.Item onClick={() => onEdit(entry)}>Edit</Menu.Item>
+                  <Menu.Item color="red" onClick={() => onRemove(entry)}>
+                    Remove from roster
+                  </Menu.Item>
+                </>
+              )}
+            </OverflowMenu>
           </Group>
         </Paper>
       ))}
