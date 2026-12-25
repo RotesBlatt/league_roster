@@ -1,7 +1,5 @@
 import {
   ActionIcon,
-  Button,
-  Card,
   CopyButton,
   Group,
   Menu,
@@ -23,6 +21,8 @@ import { useInvites, useMe, useMembers, useMyTeams } from '../api/hooks.ts'
 import { InviteList } from '../components/team/InviteList.tsx'
 import { MemberList } from '../components/team/MemberList.tsx'
 import { TeamSettingsCard } from '../components/team/TeamSettingsCard.tsx'
+import { Button } from '../components/ui/Button.tsx'
+import { DataTable } from '../components/ui/DataTable.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { INVITE_TONES, inviteState } from '../lib/team/invites.ts'
@@ -113,9 +113,9 @@ export function AdminPage() {
       {/* keyed by id: the form seeds its state once, so another team must not reuse it */}
       {team ? <TeamSettingsCard key={team.id} team={team} /> : null}
 
-      <Card>
+      <Panel className={styles.panel}>
         <Stack>
-          <Title order={4}>Invites</Title>
+          <h2 className={styles.sectionLabel}>Invites</h2>
           <form onSubmit={form.onSubmit((values) => createInvite.mutate(values))}>
             <Group align="flex-end" wrap="wrap">
               <TextInput
@@ -139,11 +139,8 @@ export function AdminPage() {
                 w={150}
                 {...form.getInputProps('expiresInDays')}
               />
-              <Button
-                type="submit"
-                leftSection={<IconPlus size={16} />}
-                loading={createInvite.isPending}
-              >
+              <Button type="submit" variant="primary" loading={createInvite.isPending}>
+                <IconPlus size={16} />
                 Create
               </Button>
             </Group>
@@ -152,8 +149,8 @@ export function AdminPage() {
           {isMobile ? (
             <InviteList invites={invites.data ?? []} onRevoke={(id) => revoke.mutate(id)} />
           ) : (
-            <Table.ScrollContainer minWidth={620}>
-              <Table>
+            <DataTable>
+              <Table style={{ minWidth: 620 }}>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Link</Table.Th>
@@ -180,10 +177,12 @@ export function AdminPage() {
                           </Text>
                         </Table.Td>
                         <Table.Td>
-                          {invite.uses}/{invite.maxUses}
+                          <Text size="sm" ff="monospace">
+                            {invite.uses}/{invite.maxUses}
+                          </Text>
                         </Table.Td>
                         <Table.Td>
-                          <Text size="sm" c="dimmed">
+                          <Text size="sm" c="dimmed" ff="monospace">
                             {invite.expiresAt
                               ? new Date(invite.expiresAt).toLocaleDateString()
                               : 'never'}
@@ -240,14 +239,14 @@ export function AdminPage() {
                   )}
                 </Table.Tbody>
               </Table>
-            </Table.ScrollContainer>
+            </DataTable>
           )}
         </Stack>
-      </Card>
+      </Panel>
 
-      <Card>
+      <Panel className={styles.panel}>
         <Stack>
-          <Title order={4}>Members</Title>
+          <h2 className={styles.sectionLabel}>Members</h2>
           {isMobile ? (
             <MemberList
               members={members.data ?? []}
@@ -255,8 +254,8 @@ export function AdminPage() {
               onUpdate={(id, patch) => updateMember.mutate({ id, ...patch })}
             />
           ) : (
-            <Table.ScrollContainer minWidth={640}>
-              <Table>
+            <DataTable>
+              <Table style={{ minWidth: 640 }}>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>Name</Table.Th>
@@ -296,7 +295,7 @@ export function AdminPage() {
                         )}
                       </Table.Td>
                       <Table.Td>
-                        <Text size="sm" c="dimmed">
+                        <Text size="sm" c="dimmed" ff="monospace">
                           {new Date(member.createdAt).toLocaleDateString()}
                         </Text>
                       </Table.Td>
@@ -348,10 +347,10 @@ export function AdminPage() {
                   ))}
                 </Table.Tbody>
               </Table>
-            </Table.ScrollContainer>
+            </DataTable>
           )}
         </Stack>
-      </Card>
+      </Panel>
     </Stack>
   )
 }

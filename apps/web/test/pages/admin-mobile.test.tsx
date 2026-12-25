@@ -160,10 +160,11 @@ describe('AdminPage on mobile', () => {
   // every test asserts the table is gone *after* the data has landed — before that, a desktop
   // render has not painted its table yet and the assertion would pass trivially
   test('the tables are not rendered — the invite form stays', async () => {
-    renderAdmin()
+    const { container } = renderAdmin()
 
     expect(await screen.findByText('for Julius')).toBeDefined()
     expect(screen.queryByRole('table')).toBeNull()
+    expect(container.querySelector('[class*="mantine-Paper"]')).toBeNull()
     // the create form is a form, not a table: it survives the mobile shape
     expect(screen.getByRole('button', { name: /Create/ })).toBeDefined()
   })
