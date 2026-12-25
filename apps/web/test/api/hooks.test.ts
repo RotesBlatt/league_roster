@@ -14,6 +14,7 @@ installApiMock()
 
 const {
   useAddRiotAccount,
+  usePlayerGames,
   useAddRosterEntry,
   useProfile,
   useRiotAccounts,
@@ -154,5 +155,48 @@ describe('useRoster', () => {
     await waitFor(() => expect(result.current.add.isSuccess).toBe(true))
     expect(apiState.sentRoster).toEqual({ userId: 'u2', note: 'sub' })
     await waitFor(() => expect(apiState.calls.rosterGet).toBe(readsBefore + 1))
+  })
+})
+
+describe('usePlayerGames', () => {
+  test('asks for ten games per page and keeps the page size when loading more', async () => {
+    apiState.matchGames = {
+      data: { games: [], nextCursor: 'c2', scope: 'all' },
+      error: null,
+      status: 200,
+    }
+
+    const { result } = renderWithQuery(() => usePlayerGames('alpha', 'u1'))
+    await waitFor(() => expect(apiState.sentGamesQuery).toBeDefined())
+    expect(apiState.sentGamesQuery).toMatchObject({ player: 'u1', limit: 10 })
+    expect(apiState.sentGamesQuery).not.toHaveProperty('cursor')
+
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true))
+    await result.current.fetchNextPage()
+    await waitFor(() =>
+      expect(apiState.sentGamesQuery).toMatchObject({ player: 'u1', limit: 10, cursor: 'c2' }),
+    )
+  })
+})
+
+describe('usePlayerGames caching', () => {
+  test('a fresh cached page is reused on remount instead of refetching', async () => {
+    apiState.matchGames = {
+      data: { games: [], nextCursor: null, scope: 'all' },
+      error: null,
+      status: 200,
+    }
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children)
+
+    const first = renderHook(() => usePlayerGames('alpha', 'u1'), { wrapper })
+    await waitFor(() => expect(apiState.calls.gamesGet).toBe(1))
+    first.unmount()
+
+    renderHook(() => usePlayerGames('alpha', 'u1'), { wrapper })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(apiState.calls.gamesGet).toBe(1)
   })
 })

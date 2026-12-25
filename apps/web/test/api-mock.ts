@@ -41,6 +41,8 @@ export const apiState: {
   matchNote: Result
   /** GET /api/teams/:slug/matches */
   matchGames: Result
+  /** the query handed to GET /api/teams/:slug/matches, for assertions */
+  sentGamesQuery: unknown | undefined
   /** GET /api/teams/:slug/matchdays — the fixture list, with the team's today */
   matchdayList: Result
   /** POST /api/teams/:slug/matchdays */
@@ -141,6 +143,7 @@ export const apiState: {
     poolsGet: number
     plannerGet: number
     championsGet: number
+    gamesGet: number
   }
   /** a never-resolving request, for testing loaders/saving states without a real slow network */
   pending: { me: boolean; poolsSave: boolean }
@@ -179,6 +182,7 @@ export const apiState: {
     error: null,
     status: 200,
   },
+  sentGamesQuery: undefined,
   matchdayList: { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 },
   matchdayCreate: { data: { matchdayId: 'md-new' }, error: null, status: 200 },
   matchdayDetail: { data: null, error: null, status: 200 },
@@ -236,6 +240,7 @@ export const apiState: {
     poolsGet: 0,
     plannerGet: 0,
     championsGet: 0,
+    gamesGet: 0,
   },
   pending: { me: false, poolsSave: false },
 }
@@ -275,6 +280,7 @@ export function resetApiState() {
     error: null,
     status: 200,
   }
+  apiState.sentGamesQuery = undefined
   apiState.matchdayList = { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 }
   apiState.matchdayCreate = { data: { matchdayId: 'md-new' }, error: null, status: 200 }
   apiState.matchdayDetail = { data: null, error: null, status: 200 }
@@ -336,6 +342,7 @@ export function resetApiState() {
     poolsGet: 0,
     plannerGet: 0,
     championsGet: 0,
+    gamesGet: 0,
   }
   apiState.pending = { me: false, poolsSave: false }
 }
@@ -451,7 +458,11 @@ export function installApiMock() {
               },
             }),
             {
-              get: () => Promise.resolve(apiState.matchGames),
+              get: (opts?: { query?: unknown }) => {
+                apiState.sentGamesQuery = opts?.query
+                apiState.calls.gamesGet += 1
+                return Promise.resolve(apiState.matchGames)
+              },
               refresh: {
                 get: () => Promise.resolve(apiState.refreshState),
                 post: () => Promise.resolve({ data: { ok: true }, error: null, status: 200 }),

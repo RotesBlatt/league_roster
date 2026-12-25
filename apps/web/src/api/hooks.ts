@@ -1,6 +1,12 @@
 import type { Me, ProfileDto } from '@lol/api/schema-types'
 import type { PoolLists, Role } from '@lol/shared'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import type { GamePatchBody } from '../lib/matchdays/game-row.ts'
 import type { MatchdayBody } from '../lib/matchdays/matchday-form.ts'
 import type { MatchdayPatchBody } from '../lib/matchdays/metadata.ts'
@@ -424,24 +430,47 @@ export function useTeamStats(slug: string) {
   })
 }
 
+const PLAYER_GAMES_PAGE_SIZE = 10
+const PLAYER_GAMES_STALE_MS = 60_000
+
 /**
  * One player's games, newest first — the log beside their champion table (§9).
  *
  * Reuses the games endpoint with `player` set: the filter narrows the team's rows to this person, so
  * a teammate in the same match does not appear in somebody else's log.
+ *
+ * Ten games per page: the log opens inside a row expansion, so the full 50-row default makes opening
+ * a player wait on more rows than fit on screen. The query options are shared with the prefetch
+ * below so the cache key and page size cannot drift.
  */
-export function usePlayerGames(slug: string, userId: string) {
-  return useInfiniteQuery({
-    queryKey: [...GAMES_KEY, slug, 'player', userId],
+function playerGamesOptions(slug: string, userId: string) {
+  return {
+    queryKey: [...GAMES_KEY, slug, 'player', userId] as const,
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => {
-      const query: { player: string; cursor?: string } = { player: userId }
+    queryFn: ({ pageParam }: { pageParam: string | null }) => {
+      const query: { player: string; cursor?: string; limit: number } = {
+        player: userId,
+        limit: PLAYER_GAMES_PAGE_SIZE,
+      }
       if (pageParam) query.cursor = pageParam
       return unwrap(api.teams({ slug }).matches.get({ query }))
     },
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    getNextPageParam: (lastPage: { nextCursor: string | null }) => lastPage.nextCursor,
+    staleTime: PLAYER_GAMES_STALE_MS,
+  }
+}
+
+export function usePlayerGames(slug: string, userId: string) {
+  return useInfiniteQuery({
+    ...playerGamesOptions(slug, userId),
     enabled: slug.length > 0 && userId.length > 0,
   })
+}
+
+/** Warm the first page of one player's log so opening their row does not wait on a request. */
+export function prefetchPlayerGames(queryClient: QueryClient, slug: string, userId: string) {
+  if (slug.length === 0 || userId.length === 0) return
+  void queryClient.infiniteQuery(playerGamesOptions(slug, userId)).catch(() => undefined)
 }
 
 const REFRESH_KEY = ['match-refresh'] as const

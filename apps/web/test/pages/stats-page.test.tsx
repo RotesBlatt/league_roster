@@ -259,6 +259,16 @@ describe('StatsPage player table', () => {
     await waitFor(() => expect(screen.queryByTestId('player-detail-u2')).toBeNull())
   })
 
+  test("prefetches every player's first log page so expanding is instant", async () => {
+    renderPage()
+    await screen.findByTestId('player-row-u1')
+    await waitFor(() => expect(apiState.calls.gamesGet).toBe(2))
+
+    fireEvent.click(screen.getByTestId('player-row-u1'))
+    await screen.findByTestId('player-detail-u1')
+    expect(apiState.calls.gamesGet).toBe(2)
+  })
+
   test("expanding a row reveals that player's game log and Enter a game", async () => {
     renderPage()
     const row = await screen.findByTestId('player-row-u1')
