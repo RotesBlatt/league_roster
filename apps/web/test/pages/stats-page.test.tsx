@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import type { ChampionsDto, PlayerStatsDto } from '@lol/api/schema-types'
+import type { ChampionsDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
@@ -11,6 +11,17 @@ import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
  * that page is where champion labels actually appear, so the patch fact belongs beside its title.
  */
 installApiMock()
+
+// happy-dom has no `document.fonts`; Mantine's autosizing Textarea (opened by "Enter a game")
+// subscribes to it on mount.
+if (!('fonts' in document)) {
+  Object.defineProperty(document, 'fonts', {
+    value: {
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    },
+  })
+}
 
 const { StatsPage } = await import('../../src/pages/StatsPage.tsx')
 
@@ -58,6 +69,34 @@ const player = (overrides: Partial<PlayerStatsDto> = {}): PlayerStatsDto => ({
       lastPlayedAt: '2026-11-22T18:04:00.000Z',
     },
   ],
+  ...overrides,
+})
+
+const game = (overrides: Partial<MatchGameDto> = {}): MatchGameDto => ({
+  matchId: 'g1',
+  gameStartAt: '2026-11-25T18:04:00.000Z',
+  kind: 'flex',
+  provenance: 'riot',
+  isRemake: false,
+  queueId: 440,
+  durationSeconds: 2100,
+  teamCount: 5,
+  player: { userId: 'u1', displayName: 'Lena', account: 'Lena#EUW' },
+  championId: 103,
+  role: 'TOP',
+  win: true,
+  kills: 1,
+  deaths: 4,
+  assists: 22,
+  cs: 201,
+  goldEarned: 9000,
+  visionScore: 20,
+  lane: {
+    partner: null,
+    laneOpponent: { puuid: 'enemy', userId: null, displayName: null, championId: 24 },
+    opponentPartner: null,
+  },
+  note: 'scrim note',
   ...overrides,
 })
 
@@ -172,6 +211,11 @@ describe('StatsPage player table', () => {
 
   beforeEach(() => {
     apiState.statsList = { data: { players }, error: null, status: 200 }
+    apiState.matchGames = {
+      data: { games: [game()], nextCursor: null, scope: 'all' },
+      error: null,
+      status: 200,
+    }
   })
 
   test('shows one row per player with role, winrate, games and record', async () => {
@@ -213,6 +257,42 @@ describe('StatsPage player table', () => {
     // clicking the open row again collapses it
     fireEvent.click(screen.getByTestId('player-row-u2'))
     await waitFor(() => expect(screen.queryByTestId('player-detail-u2')).toBeNull())
+  })
+
+  test("expanding a row reveals that player's game log and Enter a game", async () => {
+    renderPage()
+    const row = await screen.findByTestId('player-row-u1')
+    expect(screen.queryByRole('button', { name: /Enter a game/ })).toBeNull()
+
+    fireEvent.click(row)
+    const detail = await screen.findByTestId('player-detail-u1')
+    expect(await screen.findByText('scrim note')).toBeDefined()
+    expect(detail.textContent).toContain('25.11.2026')
+    expect(screen.getByRole('button', { name: /Enter a game/ })).toBeDefined()
+  })
+
+  test('Enter a game in the expansion opens the manual match form', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByTestId('player-row-u1'))
+    fireEvent.click(await screen.findByRole('button', { name: /Enter a game/ }))
+    expect(await screen.findByRole('dialog', { name: 'Enter a game' })).toBeDefined()
+  })
+
+  test('Load more appears only when another page exists', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByTestId('player-row-u1'))
+    await screen.findByTestId('player-detail-u1')
+    expect(screen.queryByRole('button', { name: /Load more/ })).toBeNull()
+
+    cleanup()
+    apiState.matchGames = {
+      data: { games: [game()], nextCursor: 'c2', scope: 'all' },
+      error: null,
+      status: 200,
+    }
+    renderPage()
+    fireEvent.click(await screen.findByTestId('player-row-u1'))
+    expect(await screen.findByRole('button', { name: /Load more/ })).toBeDefined()
   })
 
   test('the metric strip sums the players into four cards', async () => {

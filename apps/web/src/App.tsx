@@ -8,7 +8,6 @@ import { LoginPage } from './pages/LoginPage.tsx'
 import { MatchdayPage } from './pages/MatchdayPage.tsx'
 import { MatchesPage } from './pages/MatchesPage.tsx'
 import { NewTeamPage } from './pages/NewTeamPage.tsx'
-import { PlayerStatsPage } from './pages/PlayerStatsPage.tsx'
 import { PoolsPage } from './pages/PoolsPage.tsx'
 import { ProfilePage } from './pages/ProfilePage.tsx'
 import { RosterPage } from './pages/RosterPage.tsx'
@@ -48,7 +47,6 @@ export function App() {
           <Route path="/t/:slug/matches" element={<MatchesPage />} />
           <Route path="/t/:slug/matches/:matchId" element={<MatchdayPage />} />
           <Route path="/t/:slug/stats" element={<StatsPage />} />
-          <Route path="/t/:slug/stats/:userId" element={<PlayerStatsPage />} />
           <Route path="/t/:slug/admin" element={<AdminPage />} />
           {/* the data is global, but the URL carries the team so the shell cannot switch under you */}
           <Route path="/t/:slug/profile" element={<ProfilePage />} />
