@@ -1,4 +1,4 @@
-import type { MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
+import type { ChampionStatDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { ROLE_LABELS } from '@lol/shared'
 
 /**
@@ -77,5 +77,28 @@ export function playerKpis(player: PlayerStatsDto): {
     winrate: formatWinrate(player.winrate),
     record: formatWinsLosses(player.wins, player.losses),
     lastPlayed: formatStatsDate(player.lastPlayedAt),
+  }
+}
+
+/**
+ * The collapsed stats row's champion cell: the most-played champions, plus how many were left out.
+ *
+ * Ordered by games, then winrate (a null sorts last), then champion id so the row is stable.
+ */
+export function topChampions(
+  champions: ChampionStatDto[],
+  limit: number,
+): { top: ChampionStatDto[]; more: number } {
+  const sorted = [...champions].sort((a, b) => {
+    if (a.games !== b.games) return b.games - a.games
+    const aRate = a.winrate ?? Number.NEGATIVE_INFINITY
+    const bRate = b.winrate ?? Number.NEGATIVE_INFINITY
+    if (aRate !== bRate) return bRate - aRate
+    return a.championId - b.championId
+  })
+
+  return {
+    top: sorted.slice(0, limit),
+    more: Math.max(0, sorted.length - limit),
   }
 }
