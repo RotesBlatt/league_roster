@@ -1,0 +1,182 @@
+/* The stats page (ui-rework.md §11.3, slice 8): a metric strip over a player table whose rows
+   expand into the player's champions. Below `md` the table is replaced by compact cards. */
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 62em) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the player cell: name + a toggle button that carries the expanded state for keyboard users */
+.playerCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+
+.chevron {
+  color: var(--text-faint);
+  transition: transform 0.15s ease;
+}
+
+.toggle[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+/* winrate: number + a thin bar below it */
+.rateCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 72px;
+}
+
+.rateBar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.rateFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--violet), var(--magenta));
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* top champions in the collapsed row */
+.championCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.championEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.more {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* expanded row: the champion table inside the row */
+.detail {
+  padding: 4px 0 8px;
+}
+
+/* the selected row marks the open player — wash + left bar, the one halo rule allows here */
+.shell :global(tbody tr[data-selected="true"]) {
+  background: linear-gradient(90deg, rgba(193, 103, 242, 0.16), rgba(193, 103, 242, 0.03) 70%);
+}
+
+.shell :global(tbody tr[data-selected="true"] > td:first-child) {
+  box-shadow: inset 3px 0 0 var(--violet-bright);
+}
+
+/* ---- mobile cards (< md) ---- */
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+
+.cardOpen {
+  border-color: var(--border-strong);
+  background: linear-gradient(90deg, rgba(193, 103, 242, 0.1), transparent 70%);
+  box-shadow: inset 3px 0 0 var(--violet-bright);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cardName {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardRate {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cardFigures {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.cardChampions {
+  margin-top: 6px;
+}
+
+.tapTarget {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tapTarget:focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}

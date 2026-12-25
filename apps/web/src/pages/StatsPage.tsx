@@ -1,43 +1,53 @@
-import { ROLE_LABELS } from '@lol/shared'
+import type { ChampionStatDto } from '@lol/api/schema-types'
+import { ActionIcon, Box, Group, Loader, Menu, Stack, Table, Text, Title } from '@mantine/core'
 import {
-  ActionIcon,
-  Box,
-  Group,
-  Loader,
-  Menu,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
-import { IconDotsVertical } from '@tabler/icons-react'
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+  IconChartBar,
+  IconChevronRight,
+  IconClock,
+  IconDotsVertical,
+  IconStarFilled,
+  IconSwords,
+} from '@tabler/icons-react'
+import { Fragment, useState } from 'react'
+import { useParams } from 'react-router'
 import { useTeamStats } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
+import { ChampionLabel } from '../components/champions/ChampionIcon.tsx'
 import { PatchStatus } from '../components/champions/PatchStatus.tsx'
 import { BackfillPanel } from '../components/matches/BackfillPanel.tsx'
 import { ChampionStatsTable } from '../components/matches/ChampionStatsTable.tsx'
 import { RefreshButton } from '../components/matches/RefreshButton.tsx'
 import { TournamentCodesButton } from '../components/matches/TournamentCodesButton.tsx'
-import { formatStatsDate, formatWinrate, formatWinsLosses } from '../lib/matches/stats-view.ts'
+import { RoleTag } from '../components/Tags.tsx'
+import { DataTable } from '../components/ui/DataTable.tsx'
+import { MetricCard } from '../components/ui/MetricCard.tsx'
+import {
+  formatStatsDate,
+  formatWinrate,
+  formatWinsLosses,
+  topChampions,
+} from '../lib/matches/stats-view.ts'
+import { useIsMobile } from '../lib/ui/mobile.ts'
+import styles from './StatsPage.module.css'
 
 /**
- * The team's season at a glance (match-history.md §9): one column per player, each with the four
- * numbers of the target screenshot and the champions they actually played.
+ * The team's season at a glance (match-history.md §9, ui-rework.md §11.3 slice 8): a metric strip
+ * over a player table, each row expanding into that player's champions. Below `md` the table is
+ * replaced by compact cards with the same tap-to-expand.
  *
  * **No scope selector.** All games count — SoloQ, Flex, Ranked 5v5, scrims and tournaments together —
- * because that is the product decision: this page answers "how is *this person* doing", and a filter
- * that silently excluded a third of their games would answer a different question.
+ * because that is the product decision: this page answers "how is *this person* doing".
  *
- * Player columns follow the roster order the API returns (role first), so the page does not reshuffle
+ * Player rows follow the roster order the API returns (role first), so the page does not reshuffle
  * when someone plays a game.
  */
 export function StatsPage() {
   const { slug = '' } = useParams()
   const stats = useTeamStats(slug)
   const [codesOpen, setCodesOpen] = useState(false)
+  // accordion: one row expanded at a time, so only one player's detail is on screen
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const isMobile = useIsMobile()
 
   if (stats.isPending) return <Loader size="sm" />
   if (stats.isError) return <Text c="red">{messageOf(stats.error)}</Text>
@@ -50,6 +60,9 @@ export function StatsPage() {
     .filter((value): value is string => value !== null)
     .sort((a, b) => a.localeCompare(b))
     .at(-1)
+
+  const toggle = (userId: string) =>
+    setExpandedId((current) => (current === userId ? null : userId))
 
   return (
     <Stack gap="lg">
@@ -85,55 +98,186 @@ export function StatsPage() {
       {/* the dialog lives outside the menu: a portal inside the dropdown dies when the menu closes */}
       <TournamentCodesButton slug={slug} opened={codesOpen} onClose={() => setCodesOpen(false)} />
 
-      {/* team totals: the same four numbers, summed over the columns below */}
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-        <Kpi label="Games" value={String(games)} />
-        <Kpi
+      <div className={styles.metrics} data-testid="metric-strip">
+        <MetricCard
+          icon={<IconSwords size={15} />}
+          label="Games"
+          value={String(games)}
+          meta="across all queues"
+        />
+        <MetricCard
+          accent="gold"
+          icon={<IconStarFilled size={14} />}
           label="Winrate"
           value={formatWinrate(games === 0 ? null : Math.round((wins / games) * 100))}
+          meta={`${wins} W · ${games - wins} L`}
         />
-        <Kpi label="W / L" value={formatWinsLosses(wins, games - wins)} />
-        <Kpi label="Last played" value={formatStatsDate(lastPlayed)} />
-      </SimpleGrid>
+        <MetricCard
+          accent="cyan"
+          icon={<IconChartBar size={15} />}
+          label="W / L"
+          value={formatWinsLosses(wins, games - wins)}
+        />
+        <MetricCard
+          icon={<IconClock size={15} />}
+          label="Last played"
+          value={formatStatsDate(lastPlayed)}
+          meta="most recent game"
+        />
+      </div>
 
-      {players.length === 0 ? <Text c="dimmed">No members yet.</Text> : null}
-
-      <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
-        {players.map((player) => (
-          <Paper key={player.userId} withBorder p="sm">
-            <Group justify="space-between" align="baseline" mb={6} wrap="wrap">
-              <Group gap={6} align="baseline">
-                <Text fw={700} size="sm">
-                  {player.role ? ROLE_LABELS[player.role] : '–'}
-                </Text>
-                <Link to={`/t/${slug}/stats/${player.userId}`}>
-                  <Text size="sm" c="brand.4">
-                    {player.displayName}
-                  </Text>
-                </Link>
-              </Group>
-              <Text size="xs" c="dimmed">
-                {player.games} games · {formatWinrate(player.winrate)} winrate
-              </Text>
-            </Group>
-
-            <ChampionStatsTable champions={player.champions} compact />
-          </Paper>
-        ))}
-      </SimpleGrid>
+      {players.length === 0 ? (
+        <Text c="dimmed">No members yet.</Text>
+      ) : isMobile ? (
+        <div className={styles.cardList}>
+          {players.map((player) => {
+            const open = expandedId === player.userId
+            return (
+              <div
+                key={player.userId}
+                className={`${styles.card} ${open ? styles.cardOpen : ''}`}
+                data-testid={`player-card-${player.userId}`}
+                data-selected={open ? 'true' : undefined}
+              >
+                <button
+                  type="button"
+                  className={styles.tapTarget}
+                  aria-expanded={open}
+                  onClick={() => toggle(player.userId)}
+                >
+                  <div className={styles.cardHead}>
+                    <span className={styles.cardName}>{player.displayName}</span>
+                    <span className={styles.cardMeta}>
+                      {player.role ? <RoleTag role={player.role} /> : null}
+                      <span className={styles.cardRate}>{formatWinrate(player.winrate)}</span>
+                    </span>
+                  </div>
+                  <div className={styles.cardFigures}>
+                    {player.games} games · {player.wins}W / {player.losses}L
+                  </div>
+                  <div className={styles.cardChampions}>
+                    <ChampionsCell champions={player.champions} />
+                  </div>
+                </button>
+                {open ? (
+                  <div className={styles.detail} data-testid={`player-detail-${player.userId}`}>
+                    <ChampionStatsTable champions={player.champions} />
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <DataTable className={styles.shell}>
+          <Table verticalSpacing="sm" highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Role</Table.Th>
+                <Table.Th>Player</Table.Th>
+                <Table.Th>Winrate</Table.Th>
+                <Table.Th>Games</Table.Th>
+                <Table.Th>W / L</Table.Th>
+                <Table.Th>Top champions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {players.map((player) => {
+                const open = expandedId === player.userId
+                return (
+                  <Fragment key={player.userId}>
+                    <Table.Tr
+                      data-testid={`player-row-${player.userId}`}
+                      data-selected={open ? 'true' : undefined}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest('button, a')) return
+                        toggle(player.userId)
+                      }}
+                    >
+                      <Table.Td>
+                        {player.role ? (
+                          <RoleTag role={player.role} />
+                        ) : (
+                          <Text size="sm" c="dimmed">
+                            unassigned
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <div className={styles.playerCell}>
+                          <button
+                            type="button"
+                            className={styles.toggle}
+                            aria-expanded={open}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              toggle(player.userId)
+                            }}
+                          >
+                            <IconChevronRight size={14} className={styles.chevron} aria-hidden />
+                            <span>{player.displayName}</span>
+                          </button>
+                        </div>
+                      </Table.Td>
+                      <Table.Td>
+                        <div className={styles.rateCell}>
+                          <span className={styles.mono}>{formatWinrate(player.winrate)}</span>
+                          <div className={styles.rateBar} aria-hidden>
+                            <span
+                              className={styles.rateFill}
+                              style={{ width: `${player.winrate ?? 0}%` }}
+                            />
+                          </div>
+                        </div>
+                      </Table.Td>
+                      <Table.Td>
+                        <span className={styles.mono}>{player.games}</span>
+                      </Table.Td>
+                      <Table.Td>
+                        <span className={styles.mono}>
+                          {formatWinsLosses(player.wins, player.losses)}
+                        </span>
+                      </Table.Td>
+                      <Table.Td>
+                        <ChampionsCell champions={player.champions} />
+                      </Table.Td>
+                    </Table.Tr>
+                    {open ? (
+                      <Table.Tr data-testid={`player-detail-${player.userId}`}>
+                        <Table.Td colSpan={6}>
+                          <div className={styles.detail}>
+                            <ChampionStatsTable champions={player.champions} />
+                          </div>
+                        </Table.Td>
+                      </Table.Tr>
+                    ) : null}
+                  </Fragment>
+                )
+              })}
+            </Table.Tbody>
+          </Table>
+        </DataTable>
+      )}
     </Stack>
   )
 }
 
-function Kpi({ label, value }: { label: string; value: string }) {
+/** Collapsed row cell: the top three champions by games, plus a count of the rest. */
+function ChampionsCell({ champions }: { champions: ChampionStatDto[] }) {
+  const { top, more } = topChampions(champions, 3)
+  if (top.length === 0) return null
+
   return (
-    <Paper withBorder p="sm">
-      <Text size="xs" c="dimmed" tt="uppercase">
-        {label}
-      </Text>
-      <Text fz={22} fw={700}>
-        {value}
-      </Text>
-    </Paper>
+    <span className={styles.championCell}>
+      {top.map((champion) => (
+        <span key={champion.championId} className={styles.championEntry}>
+          <ChampionLabel championId={champion.championId} size={16} />
+          <span className={styles.mono}>
+            {champion.games}g {formatWinrate(champion.winrate)}
+          </span>
+        </span>
+      ))}
+      {more > 0 ? <span className={styles.more}>+{more}</span> : null}
+    </span>
   )
 }
