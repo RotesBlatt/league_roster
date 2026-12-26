@@ -22,6 +22,7 @@ const DOCUMENTED_PAIRS: Array<[keyof typeof PALETTE, keyof typeof PALETTE]> = [
   ['cyan', 'surface0'],
   ['gold', 'surface0'],
   ['danger', 'surface0'],
+  ['dangerStrong', 'surface0'],
   ['success', 'surface0'],
   ['text', 'surface1'],
   ['textMuted', 'surface1'],
@@ -29,6 +30,7 @@ const DOCUMENTED_PAIRS: Array<[keyof typeof PALETTE, keyof typeof PALETTE]> = [
   ['cyan', 'surface1'],
   ['gold', 'surface1'],
   ['danger', 'surface1'],
+  ['dangerStrong', 'surface1'],
   ['success', 'surface1'],
 ]
 
@@ -129,6 +131,7 @@ describe('tokens.css mirrors palette.ts', () => {
     ['success', 'success'],
     ['danger', 'danger'],
     ['dangerSoft', 'danger-soft'],
+    ['dangerStrong', 'danger-strong'],
     ['sideBlue', 'side-blue'],
     ['sideRed', 'side-red'],
     ['primaryGradientStart', 'primary-gradient-start'],

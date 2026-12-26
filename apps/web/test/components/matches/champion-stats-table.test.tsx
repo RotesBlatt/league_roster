@@ -94,4 +94,11 @@ describe('ChampionStatsTable', () => {
     const table = screen.getByRole('table')
     expect(table.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
   })
+
+  test('a low win rate uses the saturated readable danger token, not Mantine red-6', () => {
+    ui([{ ...champion(0), games: 10, wins: 2, losses: 8, winrate: 20 }])
+
+    const wr = screen.getByText('20%')
+    expect(wr.style.color).toBe('var(--danger-strong)')
+  })
 })

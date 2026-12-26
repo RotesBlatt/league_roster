@@ -99,5 +99,5 @@ function winrateToneFor(winrate: number | null, games: number): string {
   if (games === 0 || winrate === null) return 'var(--mantine-color-dimmed)'
   if (winrate >= 55) return 'var(--mantine-color-teal-6)'
   if (winrate >= 45) return 'var(--mantine-color-yellow-6)'
-  return 'var(--mantine-color-red-6)'
+  return 'var(--danger-strong)'
 }

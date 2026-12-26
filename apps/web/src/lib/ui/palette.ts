@@ -46,6 +46,8 @@ export const PALETTE = {
   success: '#69db9a',
   /** delete/loss text */
   danger: '#ff9b9b',
+  /** saturated danger accent for low win rates */
+  dangerStrong: '#ef4444',
   /** warnings */
   dangerSoft: '#ffb3b3',
   /** Blue side label */
