@@ -3,10 +3,10 @@ import { Group, Stack, Text, Title } from '@mantine/core'
 import { Navigate, useNavigate } from 'react-router'
 import { isUnauthorized, useMe, useProfile, useRiotAccounts } from '../api/hooks.ts'
 import { BrandWordmark } from '../components/layout/BrandWordmark.tsx'
+import { PageContainer } from '../components/layout/PageContainer.tsx'
 import { AccountsSection } from '../components/profile/AccountsSection.tsx'
 import { ProfileSection } from '../components/profile/ProfileSection.tsx'
 import { Button } from '../components/ui/Button.tsx'
-import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
 
 /** What a person reads in place of a field name. */
 const MISSING_LABELS: Record<ProfileField, string> = {
@@ -42,35 +42,37 @@ export function WelcomePage() {
   })
 
   return (
-    <Stack gap="lg" maw={PAGE_WIDTHS.narrow} mx="auto" py="xl">
-      <BrandWordmark />
-      <div>
-        <Title order={2}>Set up your profile</Title>
-        <Text size="sm" c="dimmed" mt="xs">
-          The roster is built from this: the name your team sees, the position you play, and at
-          least one League account. You can change all of it later on your profile page.
-        </Text>
-      </div>
-
-      <ProfileSection />
-      {/* setup: a wrong Riot ID must be removable, even if it is the only one */}
-      <AccountsSection allowRemovingLast addVariant="ghost" />
-
-      <Group justify="space-between" align="center">
-        {missing.length > 0 ? (
-          <Text data-missing size="sm" c="dimmed">
-            Still missing: {missing.map((field) => MISSING_LABELS[field]).join(', ')}.
+    <PageContainer width="narrow">
+      <Stack gap="lg" py="xl">
+        <BrandWordmark />
+        <div>
+          <Title order={2}>Set up your profile</Title>
+          <Text size="sm" c="dimmed" mt="xs">
+            The roster is built from this: the name your team sees, the position you play, and at
+            least one League account. You can change all of it later on your profile page.
           </Text>
-        ) : (
-          <Text size="sm" c="green">
-            All set.
-          </Text>
-        )}
+        </div>
 
-        <Button variant="primary" disabled={missing.length > 0} onClick={() => navigate('/')}>
-          Continue
-        </Button>
-      </Group>
-    </Stack>
+        <ProfileSection />
+        {/* setup: a wrong Riot ID must be removable, even if it is the only one */}
+        <AccountsSection allowRemovingLast addVariant="ghost" />
+
+        <Group justify="space-between" align="center">
+          {missing.length > 0 ? (
+            <Text data-missing size="sm" c="dimmed">
+              Still missing: {missing.map((field) => MISSING_LABELS[field]).join(', ')}.
+            </Text>
+          ) : (
+            <Text size="sm" c="green">
+              All set.
+            </Text>
+          )}
+
+          <Button variant="primary" disabled={missing.length > 0} onClick={() => navigate('/')}>
+            Continue
+          </Button>
+        </Group>
+      </Stack>
+    </PageContainer>
   )
 }

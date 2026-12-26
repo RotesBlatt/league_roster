@@ -110,6 +110,7 @@ describe('WelcomePage', () => {
       (node) => node.style.maxWidth === '40rem',
     )
     expect(narrow).toBeDefined()
+    expect(narrow?.style.paddingInline).toBe('var(--mantine-spacing-md)')
     expect(narrow?.textContent).toContain('League Roster')
     expect(narrow?.textContent).toContain('Set up your profile')
     expect(container.querySelector('[class*="mantine-Card"]')).toBeNull()
