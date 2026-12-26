@@ -96,8 +96,8 @@ export function ChampionStatsTable({
 
 /** Theme tokens, not colour names — the same reasoning as `RESULT_TONE` in `games-view.ts`. */
 function winrateToneFor(winrate: number | null, games: number): string {
-  if (games === 0 || winrate === null) return 'var(--mantine-color-dimmed)'
-  if (winrate >= 55) return 'var(--mantine-color-teal-6)'
-  if (winrate >= 45) return 'var(--mantine-color-yellow-6)'
+  if (games === 0 || winrate === null) return 'var(--text-muted)'
+  if (winrate >= 55) return 'var(--success)'
+  if (winrate >= 45) return 'var(--gold)'
   return 'var(--danger-strong)'
 }

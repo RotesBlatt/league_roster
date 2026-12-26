@@ -148,6 +148,7 @@ describe('WelcomePage', () => {
 
     const button = await screen.findByRole('button', { name: 'Continue' })
     expect(button.hasAttribute('disabled')).toBe(false)
+    expect(screen.getByText('All set.').style.color).toBe('var(--success)')
 
     fireEvent.click(button)
 

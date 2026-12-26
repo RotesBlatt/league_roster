@@ -95,10 +95,17 @@ describe('ChampionStatsTable', () => {
     expect(table.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
   })
 
-  test('a low win rate uses the saturated readable danger token, not Mantine red-6', () => {
-    ui([{ ...champion(0), games: 10, wins: 2, losses: 8, winrate: 20 }])
+  test('winrate tones use palette tokens, not Mantine colours', () => {
+    ui([
+      { ...champion(0), games: 10, wins: 7, losses: 3, winrate: 70 },
+      { ...champion(1), games: 10, wins: 5, losses: 5, winrate: 50 },
+      { ...champion(2), games: 10, wins: 2, losses: 8, winrate: 20 },
+      { ...champion(3), games: 0, wins: 0, losses: 0, winrate: null },
+    ])
 
-    const wr = screen.getByText('20%')
-    expect(wr.style.color).toBe('var(--danger-strong)')
+    expect(screen.getByText('70%').style.color).toBe('var(--success)')
+    expect(screen.getByText('50%').style.color).toBe('var(--gold)')
+    expect(screen.getByText('20%').style.color).toBe('var(--danger-strong)')
+    expect(screen.getByText('–').style.color).toBe('var(--text-muted)')
   })
 })

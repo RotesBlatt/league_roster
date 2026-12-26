@@ -63,7 +63,7 @@ export function WelcomePage() {
               Still missing: {missing.map((field) => MISSING_LABELS[field]).join(', ')}.
             </Text>
           ) : (
-            <Text size="sm" c="green">
+            <Text size="sm" c="var(--success)">
               All set.
             </Text>
           )}
