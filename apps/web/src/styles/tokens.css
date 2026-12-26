@@ -34,6 +34,17 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* §11.4: one focus ring everywhere; :root raises specificity above Mantine's own focus rules. */
+:root :focus-visible {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+
+:root input:focus-visible + .mantine-SegmentedControl-label {
+  outline: 2px solid var(--violet-bright);
+  outline-offset: 2px;
+}
+
 /* §11.4: on phones every control is at least 44px. min-height/min-width raise the floor over
    fixed button/input sizes without touching desktop density or the component's own padding. */
 @media (max-width: 62em) {
