@@ -33,3 +33,24 @@
   /* mirrors theme.ts fontFamilyMonospace so CSS modules and Mantine agree on mono */
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+
+/* §11.4: on phones every control is at least 44px. min-height/min-width raise the floor over
+   fixed button/input sizes without touching desktop density or the component's own padding. */
+@media (max-width: 62em) {
+  button:not([aria-hidden="true"]),
+  [role="button"],
+  [role="option"],
+  [role="menuitem"],
+  [class*="SegmentedControl-label"],
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    min-height: 44px;
+  }
+
+  button:not([aria-hidden="true"]),
+  [role="button"],
+  [class*="SegmentedControl-label"] {
+    min-width: 44px;
+  }
+}
