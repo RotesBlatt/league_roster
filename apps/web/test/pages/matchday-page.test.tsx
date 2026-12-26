@@ -452,7 +452,7 @@ describe('metadata, archive and delete (§9, §12)', () => {
     expect(strip).not.toBeNull()
 
     // archive and delete act on the matchday, so they are not buried in the note's panel —
-    // they sit in the actions row at the bottom of the detail, like the prototype
+    // they sit in the actions row at the bottom of the detail
     expect(strip!.contains(archive)).toBe(false)
     expect(strip!.contains(remove)).toBe(false)
     expect(strip!.compareDocumentPosition(archive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

@@ -121,7 +121,7 @@ describe('read', () => {
     expect(legend.textContent).toContain('Main — your default answer')
     expect(legend.textContent).toContain('Situational — into specific matchups')
     expect(legend.textContent).toContain('Blind-pickable — safe into anything')
-    // the prototype's legend predates the learning band; the ported one must not
+    // the legend includes the learning band alongside the three pickable bands
     expect(legend.textContent).toContain('Learning')
   })
 

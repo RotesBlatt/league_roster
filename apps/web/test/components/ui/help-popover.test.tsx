@@ -9,8 +9,8 @@ function ui(node: React.ReactNode) {
 
 /**
  * §11.4: no hover-only facts. The `?` trigger names itself for screen readers, describes the
- * legend, and the legend opens on hover *and* on keyboard focus (the prototype's Pools panel is
- * the pattern) — Escape closes it again.
+ * legend, and the legend opens on hover *and* on keyboard focus (the Pools `?` legend is the
+ * pattern) — Escape closes it again.
  */
 describe('HelpPopover', () => {
   test('the trigger is an icon-only control with an accessible name', () => {

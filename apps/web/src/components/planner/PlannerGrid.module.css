@@ -3,7 +3,7 @@
  * (`AvailabilityGrid`) and the grid you read (`PlayableGrid`) so the two can never drift apart in
  * cell shape — the same rule `WeekGridFrame` follows for the axis.
  *
- * The window outline is the prototype's connected-block pattern: cyan side borders on every
+ * The window outline is a connected-block pattern: cyan side borders on every
  * playable cell, a top cap on the window's first cell, a bottom cap on its last, and a 3px
  * `::after` bridge that spans the grid's row gap so a contiguous window reads as one block.
  */

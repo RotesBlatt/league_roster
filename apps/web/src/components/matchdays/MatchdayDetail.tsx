@@ -196,8 +196,8 @@ export function MatchdayDetail({
       ) : null}
 
       {/*
-       * The sheet's own actions at the bottom, like the prototype (§19 #3): they act on the
-       * matchday, so they are not buried in the note strip.
+       * The sheet's own actions at the bottom: they act on the matchday, so they are not buried
+       * in the note strip.
        */}
       {mayDelete ? (
         <Group justify="flex-end" gap={6}>

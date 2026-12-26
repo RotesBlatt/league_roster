@@ -7,8 +7,8 @@
  * the outline can round the caps and bridge the row gap between contiguous slots.
  *
  * The visible grid is a *slice* of the 48-cell day: windows reaching above 09:00 or down to
- * midnight cap on the first/last visible slot, exactly as the prototype's `isPlayable(day, slot ± 1)`
- * does at its array bounds. The data model never learns about this — stored availability stays
+ * midnight cap on the first/last visible slot, matching an `isPlayable(day, slot ± 1)` probe at its
+ * array bounds. The data model never learns about this — stored availability stays
  * `[start, end)` in minutes.
  */
 

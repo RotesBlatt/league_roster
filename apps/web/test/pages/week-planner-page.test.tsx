@@ -581,13 +581,13 @@ describe('the planner’s side panel', () => {
     await cell('Tue 20:00')
 
     expect(await screen.findByText('Playable windows')).toBeDefined()
-    // the window names its day with the date under it, like the prototype's side card
+    // the window names its day with the date under it
     expect(screen.getByText('Tue 24.11')).toBeDefined()
     expect(screen.getByText('20:00–23:00')).toBeDefined()
     expect(screen.getByText('4 free')).toBeDefined()
     expect(screen.getByText('missing: Cem')).toBeDefined()
     expect(screen.getByRole('group', { name: 'Waiting on' })).toBeDefined()
-    // the prototype's side column carries the autosave note beside the grid it describes
+    // the side column carries the autosave note beside the grid it describes
     expect(screen.getByText('Autosave')).toBeDefined()
     expect(screen.getByText('Changes are saved as you paint. No button to press.')).toBeDefined()
   })
