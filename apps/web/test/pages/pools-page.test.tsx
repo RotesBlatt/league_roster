@@ -391,6 +391,49 @@ describe('editing your own column', () => {
     )
   })
 
+  test('a champion already in the list says so visibly, not only in a disabled title', async () => {
+    apiState.champions = {
+      data: {
+        patch: '16.23.1',
+        previousPatch: null,
+        patchPublishedAt: null,
+        fetchedAt: null,
+        state: 'current',
+        champions: [
+          {
+            championId: 1,
+            name: 'Annie',
+            slug: 'annie',
+            iconUrl: 'https://cdn/1.png',
+            positions: [],
+            roles: [],
+          },
+          {
+            championId: 103,
+            name: 'Ahri',
+            slug: 'ahri',
+            iconUrl: 'https://cdn/103.png',
+            positions: [],
+            roles: [],
+          },
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+
+    renderPage()
+
+    fireEvent.click((await screen.findAllByLabelText('Add a champion to Main'))[0]!)
+    const search = await screen.findByPlaceholderText('Search a champion…')
+    fireEvent.change(search, { target: { value: 'a' } })
+
+    const annie = screen.getByText('Annie').closest('button')!
+    expect(annie.hasAttribute('disabled')).toBe(true)
+    expect(annie.hasAttribute('title')).toBe(false)
+    expect(screen.getAllByText('Already in this list').length).toBeGreaterThan(0)
+  })
+
   test('arrow keys move through the picker and Enter adds the highlighted champion', async () => {
     apiState.champions = {
       data: {

@@ -1,6 +1,15 @@
 import type { ChampionLabelDto } from '@lol/api/schema-types'
 import { POOL_KIND_LABELS, type PoolKind } from '@lol/shared'
-import { ActionIcon, Button, Popover, ScrollArea, Stack, Text, TextInput } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Popover,
+  ScrollArea,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
@@ -164,11 +173,18 @@ export function ChampionPicker({
                           }
                         : undefined
                     }
-                    title={taken ? 'Already in this list' : champion.name}
+                    title={taken ? undefined : champion.name}
                     leftSection={<ChampionIcon championId={champion.championId} size={48} />}
                     onClick={() => pick(champion)}
                   >
-                    {champion.name}
+                    <Group gap="xs" justify="space-between" wrap="nowrap" w="100%">
+                      <span>{champion.name}</span>
+                      {taken ? (
+                        <Text size="xs" c="dimmed">
+                          Already in this list
+                        </Text>
+                      ) : null}
+                    </Group>
                   </Button>
                 )
               })}
