@@ -34,6 +34,10 @@ export const PALETTE = {
   /** gradient end, avatar/cell accents */
   magenta: '#e85bd0',
   pink: '#e07fe8',
+  /** primary button + crest identity gradient, dark enough for white text on every stop */
+  primaryGradientStart: '#6d28d9',
+  primaryGradientMid: '#7e22ce',
+  primaryGradientEnd: '#a21caf',
   /** informational/reference, playable window */
   cyan: '#4ee0d4',
   /** main account, captain, accent highlight */

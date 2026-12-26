@@ -3,7 +3,11 @@
   place-items: center;
   flex: none;
   border-radius: 9px;
-  background: linear-gradient(135deg, #a45cff 0%, #ff5fd2 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-gradient-start) 0%,
+    var(--primary-gradient-end) 100%
+  );
   box-shadow:
     0 0 14px rgba(176, 108, 255, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);

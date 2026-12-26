@@ -35,9 +35,9 @@
   color: var(--text);
   background: linear-gradient(
     135deg,
-    var(--violet) 0%,
-    var(--violet-bright) 55%,
-    var(--magenta) 100%
+    var(--primary-gradient-start) 0%,
+    var(--primary-gradient-mid) 55%,
+    var(--primary-gradient-end) 100%
   );
   box-shadow:
     0 5px 14px rgba(140, 70, 240, 0.28),

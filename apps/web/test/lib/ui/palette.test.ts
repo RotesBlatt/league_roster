@@ -51,6 +51,33 @@ describe('documented palette pairs (ui-rework.md §11.4)', () => {
     }
   })
 
+  test('white primary text and the crest glyph clear 4.5:1 across the gradient stops', () => {
+    const palette = PALETTE as Record<string, string>
+    for (const key of ['primaryGradientStart', 'primaryGradientMid', 'primaryGradientEnd']) {
+      const stop = palette[key]!
+      expect(contrastRatio(PALETTE.text, stop), `primary text on ${key}`).toBeGreaterThanOrEqual(
+        4.5,
+      )
+      expect(contrastRatio('#ffffff', stop), `crest glyph on ${key}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test('the primary button and crest paint with the contrast-checked gradient tokens', () => {
+    const buttonCss = readFileSync(
+      resolve(import.meta.dir, '../../../src/components/ui/Button.module.css'),
+      'utf8',
+    )
+    const crestCss = readFileSync(
+      resolve(import.meta.dir, '../../../src/components/layout/Crest.module.css'),
+      'utf8',
+    )
+    for (const css of [buttonCss, crestCss]) {
+      expect(css).toContain('var(--primary-gradient-start)')
+      expect(css).toContain('var(--primary-gradient-end)')
+    }
+    expect(buttonCss).toContain('var(--primary-gradient-mid)')
+  })
+
   test('text-faint is the dimmest token and stays readable for micro labels', () => {
     // micro/uppercase labels only (§11.2) — it must not be brighter than muted text
     expect(contrastRatio(PALETTE.textFaint, PALETTE.surface0)).toBeLessThan(
@@ -104,6 +131,9 @@ describe('tokens.css mirrors palette.ts', () => {
     ['dangerSoft', 'danger-soft'],
     ['sideBlue', 'side-blue'],
     ['sideRed', 'side-red'],
+    ['primaryGradientStart', 'primary-gradient-start'],
+    ['primaryGradientMid', 'primary-gradient-mid'],
+    ['primaryGradientEnd', 'primary-gradient-end'],
   ]
 
   test('every palette slot is declared as a custom property with the same value', () => {
