@@ -107,6 +107,31 @@ describe('TeamSwitcher', () => {
     expect(await screen.findByRole('button', { name: /Alpha/ })).toBeDefined()
   })
 
+  test('a long team name truncates instead of widening the header', async () => {
+    const longName = 'The Extremely Long Team Name That Would Overflow'
+    apiState.teamList = {
+      data: [{ ...alpha, name: longName }],
+      error: null,
+      status: 200,
+    }
+    renderSwitcher()
+
+    const button = await screen.findByRole('button', { name: new RegExp(longName) })
+    expect(button.style.minWidth).toBe('0')
+    expect(button.style.maxWidth).toBe('100%')
+
+    const inner = button.querySelector<HTMLElement>('.mantine-Button-inner')
+    expect(inner?.style.minWidth).toBe('0')
+
+    const label = button.querySelector<HTMLElement>('.mantine-Button-label')
+    expect(label?.style.minWidth).toBe('0')
+
+    const text = screen.getByText(new RegExp(longName))
+    expect(text.style.overflow).toBe('hidden')
+    expect(text.style.textOverflow).toBe('ellipsis')
+    expect(text.style.whiteSpace).toBe('nowrap')
+  })
+
   test('falls back to the slug while the list has not arrived', async () => {
     apiState.teamList = { data: [], error: null, status: 200 }
     renderSwitcher()

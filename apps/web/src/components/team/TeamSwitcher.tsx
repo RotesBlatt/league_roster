@@ -32,9 +32,25 @@ export function TeamSwitcher({ me }: { me: Me }) {
   return (
     <Menu position="bottom-start" width={260} withinPortal>
       <Menu.Target>
-        <Button variant="subtle" fw={700} rightSection={<IconChevronDown size={14} />}>
-          {me.role === 'captain' ? '★ ' : ''}
-          {label}
+        <Button
+          variant="subtle"
+          fw={700}
+          style={{ minWidth: 0, maxWidth: '100%' }}
+          styles={{ inner: { minWidth: 0 }, label: { minWidth: 0 } }}
+          rightSection={<IconChevronDown size={14} style={{ flex: 'none' }} />}
+        >
+          <span
+            style={{
+              display: 'block',
+              minWidth: 0,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {me.role === 'captain' ? '★ ' : ''}
+            {label}
+          </span>
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
