@@ -105,7 +105,7 @@ export function AppLayout({ me }: { me: Me }) {
     <Group gap="md" wrap="nowrap">
       <Menu position="bottom-end" width={220} withinPortal>
         <Menu.Target>
-          <Button variant="subtle" px="xs">
+          <Button variant="subtle" px="xs" aria-label={`Account menu for ${me.name}`}>
             <Group gap="xs">
               <Avatar src={me.image} name={me.name} size="sm" color="brand" />
               <Text size="sm" visibleFrom="xs">

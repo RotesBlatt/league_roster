@@ -81,6 +81,8 @@ describe('AppLayout mobile nav', () => {
 
     // the team switcher stays in the header on mobile (burger · team · profile)
     expect(screen.getByRole('button', { name: /bravo/ })).toBeDefined()
+    // the visible name is hidden below xs, so the avatar trigger carries its own label
+    expect(screen.getByRole('button', { name: 'Account menu for Julius' })).toBeDefined()
 
     fireEvent.click(screen.getByRole('button', { name: /open navigation/i }))
     const drawer = await screen.findByRole('dialog')
