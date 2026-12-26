@@ -15,7 +15,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
-import type { MouseEvent } from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import {
@@ -103,6 +103,15 @@ export function RosterPage() {
   /** Row click selects; clicks on a control inside the row (switch, menu) do not. */
   const selectRow = (event: MouseEvent<HTMLTableRowElement>) => {
     if ((event.target as HTMLElement).closest('button, input, [role="menu"]')) return
+    const id = event.currentTarget.getAttribute('data-row-id')
+    if (id) setSelectedId(id)
+  }
+
+  /** A focused row selects with Enter/Space; keys on a control inside the row stay its own. */
+  const selectRowFromKeyboard = (event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    if ((event.target as HTMLElement).closest('button, input, [role="menu"], a')) return
+    event.preventDefault()
     const id = event.currentTarget.getAttribute('data-row-id')
     if (id) setSelectedId(id)
   }
@@ -247,7 +256,9 @@ export function RosterPage() {
                     key={entry.id}
                     data-row-id={entry.id}
                     data-selected={entry.id === selected?.id ? 'true' : undefined}
+                    tabIndex={0}
                     onClick={selectRow}
+                    onKeyDown={selectRowFromKeyboard}
                   >
                     <Table.Td>
                       <Text fw={500}>{entry.displayName}</Text>

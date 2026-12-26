@@ -167,6 +167,32 @@ describe('RosterPage', () => {
     expect(selectedRows()[0]?.textContent).toContain('No Profile')
   })
 
+  test('a focused row selects with Enter or Space, but controls inside it keep their keys', async () => {
+    const { container } = renderPage()
+    const table = await screen.findByRole('table')
+    const selectedRows = () => container.querySelectorAll("tr[data-selected='true']")
+    const rowFor = (name: string) =>
+      within(table).getByText(name).closest<HTMLTableRowElement>('tr')!
+
+    const noProfile = rowFor('No Profile')
+    expect(noProfile.tabIndex).toBe(0)
+    noProfile.focus()
+    fireEvent.keyDown(noProfile, { key: 'Enter' })
+    expect(selectedRows()[0]?.textContent).toContain('No Profile')
+
+    const jules = rowFor('Jules')
+    jules.focus()
+    fireEvent.keyDown(jules, { key: ' ' })
+    expect(selectedRows()[0]?.textContent).toContain('Jules')
+
+    // pressing a key on the row's menu trigger must not also select that row
+    fireEvent.click(within(table).getByText('No Profile'))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Row actions for Jules' }), {
+      key: 'Enter',
+    })
+    expect(selectedRows()[0]?.textContent).toContain('No Profile')
+  })
+
   test('toggling the active switch does not change the selection', async () => {
     const { container } = renderPage()
     const table = await screen.findByRole('table')
