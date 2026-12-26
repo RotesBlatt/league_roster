@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
 import { StatusPill } from '../../../src/components/ui/StatusPill.tsx'
@@ -24,5 +26,16 @@ describe('StatusPill', () => {
     const { container } = ui(<StatusPill tone="info">2 playable windows</StatusPill>)
 
     expect(container.querySelector('[data-dot]')).not.toBeNull()
+  })
+
+  test('the dot pulse stops under prefers-reduced-motion', () => {
+    const css = readFileSync(
+      resolve(import.meta.dir, '../../../src/components/ui/StatusPill.module.css'),
+      'utf8',
+    )
+    const reduced =
+      css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/)?.[1] ?? ''
+    expect(reduced).toContain('.dot')
+    expect(reduced).toContain('animation: none')
   })
 })
