@@ -49,7 +49,13 @@ import styles from './PoolColumn.module.css'
  * border). The secondary bands use half that size (`poolBandChipSize`), matching their lower
  * importance, and the width and the chip size are one decision, not two.
  */
-function ChampionChip({ championId, size = MAIN_CHIP_SIZE }: { championId: number; size?: number }) {
+function ChampionChip({
+  championId,
+  size = MAIN_CHIP_SIZE,
+}: {
+  championId: number
+  size?: number
+}) {
   const { data } = useChampions()
   const label = championLabelFor(data?.champions, championId)
   const name = label?.name ?? unknownChampionName(championId)
@@ -62,11 +68,12 @@ function ChampionChip({ championId, size = MAIN_CHIP_SIZE }: { championId: numbe
 }
 
 /**
- * A chip that can be dragged, and whose actions open **at the pointer** on right click.
+ * A chip that can be dragged, and whose actions open at the pointer on right click, on a touch
+ * tap, or from the keyboard.
  *
- * No trigger element: left button drags (dnd-kit holds the pointer), right button opens the panel.
- * The two gestures cannot fight because they are different buttons, and because the panel is not a
- * `Menu` — it never toggles itself on click, so a click that survives a drag cannot open it.
+ * Left button drags (dnd-kit holds the pointer), right button opens the panel at the pointer, and
+ * a touch tap without movement opens it below the chip. The touch path is a tap rather than a
+ * separate trigger button, so the chip stays one surface and the drag gesture is unchanged.
  *
  * Keyboard: **Shift+F10** (the platform context-menu convention) opens the same actions anchored to
  * the chip's own box; Enter/Space stay dnd-kit's keyboard drag.
@@ -92,6 +99,7 @@ function SortableChip({
   })
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
   const node = useRef<HTMLDivElement | null>(null)
+  const pointerStart = useRef<{ x: number; y: number; pointerType: string } | null>(null)
 
   // a line *before* this chip: the dragged champion lands at this index, pushing this one right
   const isLandingHere = dropTarget?.kind === kind && dropTarget.championId === championId
@@ -117,8 +125,30 @@ function SortableChip({
         event.preventDefault()
         setMenuAt({ x: event.clientX, y: event.clientY })
       }}
+      onPointerDown={(event) => {
+        pointerStart.current = {
+          x: event.clientX,
+          y: event.clientY,
+          pointerType: event.pointerType,
+        }
+        listeners?.onPointerDown?.(event)
+      }}
+      onPointerUp={(event) => {
+        const start = pointerStart.current
+        pointerStart.current = null
+        const tapped =
+          start &&
+          (start.pointerType === 'touch' || start.pointerType === 'pen') &&
+          Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 6
+        if (!tapped) return
+        const box = node.current?.getBoundingClientRect()
+        setMenuAt({ x: box?.left ?? 0, y: (box?.bottom ?? 0) + 4 })
+      }}
+      onPointerCancel={() => {
+        pointerStart.current = null
+      }}
       onKeyDown={(event) => {
-        if (event.shiftKey && event.key === 'F10') {
+        if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
           event.preventDefault()
           const box = node.current?.getBoundingClientRect()
           setMenuAt({ x: box?.left ?? 0, y: (box?.bottom ?? 0) + 4 })
@@ -133,6 +163,7 @@ function SortableChip({
       <ChipActions
         at={menuAt}
         actions={chipActions(lists, kind, championId, index)}
+        returnFocus={node.current}
         onClose={() => setMenuAt(null)}
         onApply={(action) => onChange(action.apply())}
       />
@@ -147,11 +178,7 @@ function BandChips({ kind, lists, onChange, onPick, dropTarget }: BandProps) {
   const { setNodeRef, isOver } = useDroppable({ id: bandDragId(kind) })
 
   return (
-    <Group
-      gap={BAND_GAP}
-      ref={setNodeRef}
-      className={isOver ? styles.bandOver : undefined}
-    >
+    <Group gap={BAND_GAP} ref={setNodeRef} className={isOver ? styles.bandOver : undefined}>
       <SortableContext
         items={championIds.map((championId) => championDragId(kind, championId))}
         strategy={rectSortingStrategy}
@@ -226,11 +253,7 @@ function PoolBand({
             </Text>
           ) : null}
           {championIds.map((championId) => (
-            <ChampionChip
-              key={championId}
-              championId={championId}
-              size={poolBandChipSize(kind)}
-            />
+            <ChampionChip key={championId} championId={championId} size={poolBandChipSize(kind)} />
           ))}
         </Group>
       )}

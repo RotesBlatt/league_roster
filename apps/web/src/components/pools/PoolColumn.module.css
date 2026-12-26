@@ -131,8 +131,8 @@
 }
 
 /**
- * The chip is the whole surface: left button drags (dnd-kit), right button opens the actions. There
- * is no separate trigger element any more, so nothing has to be revealed on hover.
+ * The chip is the whole surface: left button drags (dnd-kit), right button or a touch tap opens the
+ * actions. No separate trigger element has to be revealed on hover.
  */
 .chip:focus-visible {
   outline: 2px solid var(--violet-bright);

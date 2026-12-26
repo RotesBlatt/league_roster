@@ -46,6 +46,7 @@ export function ChipActions({
   actions,
   onClose,
   onApply,
+  returnFocus,
 }: {
   /** `null` = closed. Screen coordinates of the right-click. */
   at: { x: number; y: number } | null
@@ -53,6 +54,8 @@ export function ChipActions({
   onClose: () => void
   /** Called with the lists the chosen action produces. */
   onApply: (action: ChipAction) => void
+  /** The chip that opened the menu; Escape and choosing an action return focus here. */
+  returnFocus?: HTMLElement | null
 }) {
   const panel = useRef<HTMLDivElement | null>(null)
   // the effect must not re-subscribe on every render just because the parent passed a new closure
@@ -67,9 +70,15 @@ export function ChipActions({
   useEffect(() => {
     if (!at) return
 
+    // the menu opens with focus on its first enabled item, not left behind on the chip
+    panel.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus()
+
     const onKeyDown = (event: KeyboardEvent) => {
       // the keyboard has no grace period: Escape means "now"
-      if (event.key === 'Escape') grace.closeNow()
+      if (event.key === 'Escape') {
+        returnFocus?.focus()
+        grace.closeNow()
+      }
     }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target
@@ -92,11 +101,48 @@ export function ChipActions({
       // a pending close must not fire into the next panel
       grace.cancel()
     }
-  }, [at, grace])
+  }, [at, grace, returnFocus])
 
   if (!at) return null
 
   const { x, y } = clamp(at)
+
+  const items = () =>
+    Array.from(
+      panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [],
+    )
+
+  const onPanelKeyDown = (event: React.KeyboardEvent) => {
+    const enabled = items()
+    if (enabled.length === 0) return
+    const current = enabled.indexOf(document.activeElement as HTMLElement)
+    let next: HTMLElement | undefined
+
+    switch (event.key) {
+      case 'ArrowDown':
+        next = enabled[(current + 1) % enabled.length]
+        break
+      case 'ArrowUp':
+        next = enabled[(current - 1 + enabled.length) % enabled.length]
+        break
+      case 'Home':
+        next = enabled[0]
+        break
+      case 'End':
+        next = enabled[enabled.length - 1]
+        break
+      case 'Tab':
+        event.preventDefault()
+        returnFocus?.focus()
+        grace.closeNow()
+        return
+      default:
+        return
+    }
+
+    event.preventDefault()
+    next?.focus()
+  }
 
   return createPortal(
     <Box
@@ -111,6 +157,7 @@ export function ChipActions({
       // leaving only starts the clock; coming back cancels it (§7)
       onMouseLeave={grace.schedule}
       onMouseEnter={grace.cancel}
+      onKeyDown={onPanelKeyDown}
       role="menu"
     >
       <Paper withBorder shadow="md" radius="sm" p={4}>
@@ -119,11 +166,13 @@ export function ChipActions({
             <UnstyledButton
               key={action.key}
               role="menuitem"
+              tabIndex={-1}
               className={styles.action}
               data-danger={action.danger ? 'true' : undefined}
               disabled={action.disabled}
               onClick={() => {
                 onApply(action)
+                returnFocus?.focus()
                 // the choice is made: no reason to wait out the grace window
                 grace.closeNow()
               }}

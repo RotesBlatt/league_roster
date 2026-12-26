@@ -78,7 +78,7 @@ let notify: ReturnType<typeof spyOn<typeof notifications, 'show'>>
 
 /** The chips carry `aria-roledescription="sortable"` only in the editable column. */
 const sortableChips = () =>
-  Array.from(document.querySelectorAll('[aria-roledescription="sortable"]'))
+  Array.from(document.querySelectorAll<HTMLElement>('[aria-roledescription="sortable"]'))
 
 /** The actions are a context menu on the chip now — no corner button to click. */
 const openChipMenu = (index = 0) => fireEvent.contextMenu(sortableChips()[index]!)
@@ -205,10 +205,38 @@ describe('how a champion is drawn', () => {
         fetchedAt: null,
         state: 'current',
         champions: [
-          { championId: 1, name: 'Annie', slug: 'annie', iconUrl: 'https://cdn/1.png', positions: [], roles: [] },
-          { championId: 2, name: 'Ahri', slug: 'ahri', iconUrl: 'https://cdn/2.png', positions: [], roles: [] },
-          { championId: 3, name: 'Akali', slug: 'akali', iconUrl: 'https://cdn/3.png', positions: [], roles: [] },
-          { championId: 4, name: 'Yasuo', slug: 'yasuo', iconUrl: 'https://cdn/4.png', positions: [], roles: [] },
+          {
+            championId: 1,
+            name: 'Annie',
+            slug: 'annie',
+            iconUrl: 'https://cdn/1.png',
+            positions: [],
+            roles: [],
+          },
+          {
+            championId: 2,
+            name: 'Ahri',
+            slug: 'ahri',
+            iconUrl: 'https://cdn/2.png',
+            positions: [],
+            roles: [],
+          },
+          {
+            championId: 3,
+            name: 'Akali',
+            slug: 'akali',
+            iconUrl: 'https://cdn/3.png',
+            positions: [],
+            roles: [],
+          },
+          {
+            championId: 4,
+            name: 'Yasuo',
+            slug: 'yasuo',
+            iconUrl: 'https://cdn/4.png',
+            positions: [],
+            roles: [],
+          },
         ],
       },
       error: null,
@@ -416,6 +444,39 @@ describe('editing your own column', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  })
+
+  test('tapping a chip on touch opens its actions', async () => {
+    renderPage()
+    await waitFor(() => expect(sortableChips()).toHaveLength(2))
+
+    const chip = sortableChips()[0]!
+    fireEvent.pointerDown(chip, { pointerType: 'touch', clientX: 20, clientY: 30 })
+    fireEvent.pointerUp(chip, { pointerType: 'touch', clientX: 21, clientY: 31 })
+
+    expect(await screen.findByRole('menu')).toBeTruthy()
+  })
+
+  test('Shift+F10 focuses the actions, arrows move through them, and Escape returns to the chip', async () => {
+    renderPage()
+    await waitFor(() => expect(sortableChips()).toHaveLength(2))
+
+    const chip = sortableChips()[0]!
+    chip.focus()
+    fireEvent.keyDown(chip, { key: 'F10', shiftKey: true })
+
+    // Move up is disabled on the first chip, so focus lands on Move down
+    await waitFor(() => expect(document.activeElement?.textContent).toContain('Move down'))
+
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    expect(document.activeElement?.textContent).toContain('Move to Situational')
+
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    expect(document.activeElement?.textContent).toContain('Move down')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    expect(document.activeElement).toBe(chip)
   })
 
   test('a menu move is written immediately, with the version that was read', async () => {
