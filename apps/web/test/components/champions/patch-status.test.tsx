@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { ChampionsDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { apiState, installApiMock, resetApiState } from '../../api-mock.ts'
 
 /**
@@ -51,6 +51,22 @@ describe('PatchStatus', () => {
     const clock = container.querySelector('svg.tabler-icon-clock')
     expect(clock).not.toBeNull()
     expect(clock?.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  test('the exact published and fetched times open on focus, not only hover', async () => {
+    ui(<PatchStatus />)
+
+    const trigger = await screen.findByRole('button', { name: /Patch 16\.23\.1/ })
+    fireEvent.focus(trigger)
+
+    const panel = document.getElementById(trigger.getAttribute('aria-describedby') ?? '')
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(panel?.getAttribute('data-open')).toBe('true')
+    expect(panel?.textContent).toContain('published')
+    expect(panel?.textContent).toContain('fetched')
+
+    fireEvent.keyDown(trigger, { key: 'Escape' })
+    expect(panel?.getAttribute('data-open')).toBe('false')
   })
 
   test('an older patch is visibly marked stale', async () => {
