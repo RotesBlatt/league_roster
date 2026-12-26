@@ -127,13 +127,14 @@ export function MatchdayDetail({
                 {teamName} vs. {matchday.opponentName ?? 'Unknown opponent'}
               </Title>
               {h2h ? (
-                <Tag
-                  tone="info"
-                  shape="chip"
-                  title={`${h2h.considered} matchdays against this opponent`}
-                >
-                  H2H {h2h.wins}–{h2h.losses}
-                </Tag>
+                <>
+                  <Tag tone="info" shape="chip">
+                    H2H {h2h.wins}–{h2h.losses}
+                  </Tag>
+                  <Text size="xs" c="dimmed">
+                    {h2h.considered} {h2h.considered === 1 ? 'matchday' : 'matchdays'}
+                  </Text>
+                </>
               ) : null}
             </div>
 

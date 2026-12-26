@@ -149,6 +149,14 @@ describe('what the page shows', () => {
     expect(await screen.findByText('H2H 2–1')).toBeDefined()
   })
 
+  test('the head-to-head count is visible text, not a hover-only title', async () => {
+    renderPage({ wins: 2, losses: 1, considered: 3 })
+
+    const h2h = await screen.findByText('H2H 2–1')
+    expect(h2h.hasAttribute('title')).toBe(false)
+    expect(screen.getByText('3 matchdays')).toBeDefined()
+  })
+
   test('no H2H tag without a decided history', async () => {
     renderPage()
     await screen.findByText('Alpha Five vs. Anes')
