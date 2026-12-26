@@ -86,9 +86,10 @@ function renderPage() {
 }
 
 /** Queries resolve in a microtask, so a test first waits for the board, then reads it synchronously. */
-const cell = (label: string) => screen.findByRole('button', { name: label })
+const cellButton = (label: string) => new RegExp(`^${label}(?:–|$)`)
+const cell = (label: string) => screen.findByRole('button', { name: cellButton(label) })
 const pressed = (label: string) =>
-  screen.getByRole('button', { name: label }).getAttribute('aria-pressed')
+  screen.getByRole('button', { name: cellButton(label) }).getAttribute('aria-pressed')
 
 /** The week has two views: what I paint, and what the team can actually play. */
 const showPlayable = () => fireEvent.click(screen.getByRole('button', { name: 'Team view' }))
@@ -618,7 +619,7 @@ describe('the planner’s side panel', () => {
     const painted = await cell('Tue 20:00')
     expect(painted.getAttribute('data-playable')).toBe('true')
     expect(painted.getAttribute('data-window-start')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Tue 19:30' }).getAttribute('data-playable')).toBe(
+    expect(screen.getByRole('button', { name: /^Tue 19:30/ }).getAttribute('data-playable')).toBe(
       'false',
     )
   })
@@ -978,23 +979,29 @@ describe('my regular times', () => {
     renderPage()
     await openEditor()
 
-    expect(editor().getByRole('button', { name: 'Wed 20:00' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
-    expect(editor().getByRole('button', { name: 'Wed 21:00' }).getAttribute('aria-pressed')).toBe(
-      'false',
-    )
+    expect(
+      editor()
+        .getByRole('button', { name: /^Wed 20:00/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(
+      editor()
+        .getByRole('button', { name: /^Wed 21:00/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('false')
   })
 
   test('painting and saving sends the template, and writes no week', async () => {
     renderPage()
     await openEditor()
 
-    fireEvent.pointerDown(editor().getByRole('button', { name: 'Thu 21:00' }))
+    fireEvent.pointerDown(editor().getByRole('button', { name: /^Thu 21:00/ }))
     await waitFor(() =>
-      expect(editor().getByRole('button', { name: 'Thu 21:00' }).getAttribute('aria-pressed')).toBe(
-        'true',
-      ),
+      expect(
+        editor()
+          .getByRole('button', { name: /^Thu 21:00/ })
+          .getAttribute('aria-pressed'),
+      ).toBe('true'),
     )
 
     await waitFor(() => expect(apiState.sentPlannerTemplate).toBeDefined(), { timeout: 3000 })
@@ -1011,7 +1018,7 @@ describe('my regular times', () => {
     renderPage()
     await openEditor()
 
-    const thursday = () => editor().getByRole('button', { name: 'Thu 21:00' })
+    const thursday = () => editor().getByRole('button', { name: /^Thu 21:00/ })
     fireEvent.pointerDown(thursday())
     await waitFor(() => expect(thursday().getAttribute('aria-pressed')).toBe('true'))
 

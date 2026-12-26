@@ -40,8 +40,8 @@ const renderGrid = (current: PlannerWeekDto = week(), days?: number[]) =>
   )
 
 /**
- * Cells are `aria-hidden` divs (a heatmap read out cell by cell is noise), so the observable
- * surface is the tooltip: "Tue 19:00–19:30 · 5 free · playable".
+ * Every cell carries its count and window state in its accessible label, as well as the tooltip:
+ * "Tue 19:00–19:30 · 5 free · playable".
  */
 const cell = (label: string) => screen.getByTitle((title) => title.startsWith(`${label}–`))
 
@@ -60,6 +60,24 @@ describe('PlayableGrid', () => {
     expect(cell('Tue 20:00').getAttribute('data-count')).toBe('3')
     expect(cell('Tue 21:00').getAttribute('data-count')).toBe('0')
     expect(cell('Mon 19:00').getAttribute('data-count')).toBe('0')
+  })
+
+  test('cell facts are exposed to assistive tech and keyboard, not only in the title', () => {
+    renderGrid()
+
+    const playable = cell('Tue 19:00')
+    expect(playable.getAttribute('aria-hidden')).toBeNull()
+    expect(playable.getAttribute('role')).toBe('img')
+    expect(playable.getAttribute('aria-label')).toBe('Tue 19:00–19:30 · 5 free · playable')
+    expect(playable.tabIndex).toBe(0)
+
+    const quiet = cell('Tue 20:00')
+    expect(quiet.getAttribute('aria-label')).toBe('Tue 20:00–20:30 · 3 free')
+
+    // an empty cell stays out of the tab order; its fact is still in the accessible tree
+    const empty = cell('Tue 21:00')
+    expect(empty.getAttribute('aria-label')).toBe('Tue 21:00–21:30 · nobody free')
+    expect(empty.tabIndex).toBe(-1)
   })
 
   test('the count is banded so the grid reads at a glance', () => {

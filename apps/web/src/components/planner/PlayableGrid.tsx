@@ -83,24 +83,27 @@ export function PlayableGrid({
           const isWindow = playable[dayOfWeek]?.[index] === true
           const span = isWindow ? spansByDay.get(dayOfWeek)?.[index - firstSlot] : undefined
           const name = cellName(dayOfWeek, minute)
+          const description = `${name}–${formatMinute(minute + SLOT_MINUTES)} · ${
+            count === 0 ? 'nobody free' : `${count} free`
+          }${isWindow ? ' · playable' : ''}`
 
           return (
             <div
-              // a plain div, not a button: a cell you cannot press must not look pressable.
-              // A div cannot carry `aria-label` (no role to attach it to), and 336 of them read out
-              // one by one would be worse than useless — so the numbers live in the tooltip, the
-              // group carries the name, and "who is missing" stays in the text list above this grid.
+              // A read-only cell, not a button: it carries a role so its count and window state
+              // are announced instead of living only in the title tooltip. Cells with people free
+              // can take keyboard focus; empty cells stay in the accessible tree but out of the
+              // tab order.
               key={name}
-              aria-hidden="true"
+              role="img"
+              aria-label={description}
+              tabIndex={count > 0 || isWindow ? 0 : undefined}
               data-count={count}
               data-band={band}
               data-playable={isWindow ? 'true' : 'false'}
               data-window-start={span?.start ? 'true' : 'false'}
               data-window-end={span?.end ? 'true' : 'false'}
               data-window-mid={span?.mid ? 'true' : 'false'}
-              title={`${name}–${formatMinute(minute + SLOT_MINUTES)} · ${count === 0 ? 'nobody free' : `${count} free`}${
-                isWindow ? ' · playable' : ''
-              }`}
+              title={description}
               className={[
                 styles.cell,
                 BAND_CLASS[band],

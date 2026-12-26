@@ -69,16 +69,17 @@ export function AvailabilityGrid({
         const free = grid[dayOfWeek]?.[index] ?? false
         const span = spansByDay.get(dayOfWeek)?.[index - firstSlot]
         const name = cellName(dayOfWeek, minute)
+        const description = `${name}–${formatMinute(minute + SLOT_MINUTES)}${
+          span?.playable ? ' · playable window' : ''
+        }`
 
         return (
           <button
             key={name}
             type="button"
             aria-pressed={free}
-            aria-label={name}
-            title={`${name}–${formatMinute(minute + SLOT_MINUTES)}${
-              span?.playable ? ' · playable window' : ''
-            }`}
+            aria-label={description}
+            title={description}
             data-playable={span?.playable ? 'true' : 'false'}
             data-window-start={span?.start ? 'true' : 'false'}
             data-window-end={span?.end ? 'true' : 'false'}
