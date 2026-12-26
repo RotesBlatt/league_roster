@@ -1,36 +1,23 @@
-import type { MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
+import type { PlayerStatsDto } from '@lol/api/schema-types'
 import { Button, Group, Loader, Table, Text } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
 import { usePlayerGames } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
-import { kindLabel, resultText, resultTone } from '../../lib/matches/games-view.ts'
-import { formatStatsDate, gameLine } from '../../lib/matches/stats-view.ts'
-import { ChampionLabel } from '../champions/ChampionIcon.tsx'
 import { Button as UiButton } from '../ui/Button.tsx'
 import { SectionLabel } from '../ui/SectionLabel.tsx'
-import { Tag } from '../ui/Tag.tsx'
 import { ChampionStatsTable } from './ChampionStatsTable.tsx'
 import { GameLogRow } from './GameLogRow.tsx'
-import { LaneCellView } from './LaneCell.tsx'
 import { ManualMatchForm } from './ManualMatchForm.tsx'
-import { NOTE_COLUMN_WIDTH, NoteCell } from './NoteCell.tsx'
+import { NOTE_COLUMN_WIDTH } from './NoteCell.tsx'
 import styles from './PlayerDetail.module.css'
 
 /**
  * What opens inside a player's row on the Stats page (ui-rework.md §11.6 slice 8): the full
  * champion table and **that player's** game log, newest first, plus the way to enter a scrim Riot
- * cannot see. Below `md` the game log is compact stacked rows, not a sideways-scrolling table.
+ * cannot see. The same table renders at every width, scrolling inside its own container.
  */
-export function PlayerDetail({
-  slug,
-  player,
-  isMobile,
-}: {
-  slug: string
-  player: PlayerStatsDto
-  isMobile: boolean
-}) {
+export function PlayerDetail({ slug, player }: { slug: string; player: PlayerStatsDto }) {
   const games = usePlayerGames(slug, player.userId)
   const [formOpen, setFormOpen] = useState(false)
   const [visiblePages, setVisiblePages] = useState(1)
@@ -73,30 +60,18 @@ export function PlayerDetail({
         </Text>
       ) : null}
 
-      {rows.length > 0 && isMobile ? (
-        <div className={styles.logList}>
-          {rows.map((game) => (
-            <CompactLogRow
-              key={`${game.matchId}:${game.championId ?? 'x'}`}
-              slug={slug}
-              game={game}
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {rows.length > 0 && !isMobile ? (
-        <Table.ScrollContainer minWidth={620}>
+      {rows.length > 0 ? (
+        <Table.ScrollContainer minWidth={1120}>
           <Table fz="sm" verticalSpacing={4} highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Date</Table.Th>
-                <Table.Th>Type</Table.Th>
-                <Table.Th>Champion</Table.Th>
-                <Table.Th>W/L</Table.Th>
-                <Table.Th>Stats</Table.Th>
-                <Table.Th>Opponent</Table.Th>
-                <Table.Th>Account</Table.Th>
+                <Table.Th w={96}>Date</Table.Th>
+                <Table.Th w={72}>Type</Table.Th>
+                <Table.Th w={144}>Champion</Table.Th>
+                <Table.Th w={64}>W/L</Table.Th>
+                <Table.Th w={224}>Stats</Table.Th>
+                <Table.Th w={140}>Opponent</Table.Th>
+                <Table.Th w={140}>Account</Table.Th>
                 <Table.Th w={NOTE_COLUMN_WIDTH}>Note</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -134,37 +109,6 @@ export function PlayerDetail({
       ) : null}
 
       <ManualMatchForm opened={formOpen} onClose={() => setFormOpen(false)} slug={slug} />
-    </div>
-  )
-}
-
-/** One game of the mobile log: date, result, champion; then stats, opponent and the note. */
-function CompactLogRow({ slug, game }: { slug: string; game: MatchGameDto }) {
-  return (
-    <div className={styles.logRow}>
-      <Group gap={8} wrap="wrap" align="center">
-        <span className={styles.logDate}>{formatStatsDate(game.gameStartAt)}</span>
-        <Text component="span" c={resultTone(game.win)} inherit>
-          {resultText(game.win)}
-        </Text>
-        {game.championId === null ? (
-          <Text component="span" size="sm">
-            –
-          </Text>
-        ) : (
-          <ChampionLabel championId={game.championId} size={18} />
-        )}
-        <Tag>{kindLabel(game.kind)}</Tag>
-      </Group>
-      <div className={styles.logMeta}>
-        <span>{gameLine(game)}</span>
-        <span className={styles.logOpponent}>
-          vs <LaneCellView lane={game.lane.laneOpponent} size={16} withName />
-        </span>
-      </div>
-      <div className={styles.logNote}>
-        <NoteCell slug={slug} matchId={game.matchId} note={game.note} />
-      </div>
     </div>
   )
 }

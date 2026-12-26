@@ -47,7 +47,7 @@ export function PlayerCard({
           data-testid={`player-detail-${player.userId}`}
           data-state={closing ? 'closing' : 'open'}
         >
-          <PlayerDetail slug={slug} player={player} isMobile />
+          <PlayerDetail slug={slug} player={player} />
         </div>
       ) : null}
     </div>

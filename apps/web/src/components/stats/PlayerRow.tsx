@@ -84,7 +84,7 @@ export function PlayerRow({
               data-testid={`player-detail-${player.userId}`}
               data-state={closing ? 'closing' : 'open'}
             >
-              <PlayerDetail slug={slug} player={player} isMobile={false} />
+              <PlayerDetail slug={slug} player={player} />
             </div>
           </Table.Td>
         </Table.Tr>

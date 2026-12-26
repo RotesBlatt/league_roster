@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { ChampionsDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
@@ -158,16 +158,38 @@ describe('StatsPage on mobile', () => {
     expect(card.textContent).toContain('Champion #90')
   })
 
-  test('the expanded game log is compact rows, not a table', async () => {
+  test('the expanded game log is the desktop table, scrolling inside its own container', async () => {
     renderPage()
     await screen.findByTestId('player-card-u1')
     fireEvent.click(screen.getByRole('button', { name: /Lena/ }))
     const detail = await screen.findByTestId('player-detail-u1')
 
-    expect(await screen.findByText('scrim note')).toBeDefined()
+    expect(await within(detail).findByText('scrim note')).toBeDefined()
     expect(detail.textContent).toContain('25.11.2026')
-    // the game log's own table header never renders on mobile
-    expect(screen.queryByRole('columnheader', { name: 'Note' })).toBeNull()
+    const logTable = within(detail)
+      .getAllByRole('table')
+      .find((table) => within(table).queryByRole('columnheader', { name: 'Note' }))
+    expect(logTable).toBeDefined()
+    expect(logTable!.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
+    const headers = within(logTable!)
+    const widths: Record<string, string> = {
+      Date: 'calc(6rem * var(--mantine-scale))',
+      Type: 'calc(4.5rem * var(--mantine-scale))',
+      Champion: 'calc(9rem * var(--mantine-scale))',
+      'W/L': 'calc(4rem * var(--mantine-scale))',
+      Stats: 'calc(14rem * var(--mantine-scale))',
+      Opponent: 'calc(8.75rem * var(--mantine-scale))',
+      Account: 'calc(8.75rem * var(--mantine-scale))',
+      Note: 'calc(15rem * var(--mantine-scale))',
+    }
+    for (const [name, width] of Object.entries(widths)) {
+      expect(headers.getByRole('columnheader', { name }).style.width, name).toBe(width)
+    }
+    expect(
+      logTable!
+        .closest<HTMLElement>('.mantine-TableScrollContainer-scrollContainer')!
+        .style.getPropertyValue('--table-min-width'),
+    ).toBe('calc(70rem * var(--mantine-scale))')
     expect(screen.getByRole('button', { name: /Enter a game/ })).toBeDefined()
   })
 
