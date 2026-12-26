@@ -9,7 +9,7 @@ import { useChampions } from '../../api/hooks.ts'
 import { championLabelFor, unknownChampionName } from '../../lib/champions/labels.ts'
 import { chipActions } from '../../lib/pools/chip-actions.ts'
 import { bandDragId, championDragId, type DragTarget } from '../../lib/pools/drag.ts'
-import { poolBandGroups } from '../../lib/pools/pool-bands.ts'
+import { MAIN_CHIP_SIZE, poolBandChipSize, poolBandGroups } from '../../lib/pools/pool-bands.ts'
 import { poolAgeText, poolPickCount } from '../../lib/pools/pool-view.ts'
 import { roleIcon } from '../../lib/ui/role-icons.ts'
 import { ChampionIcon } from '../champions/ChampionIcon.tsx'
@@ -37,15 +37,14 @@ import styles from './PoolColumn.module.css'
  * The name is gone on purpose — the icon is the champion here, and the name doubled the width of
  * every chip while the column is a strip, not a table. The name survives as `title`/`aria-label`.
  *
- * Size is the whole point: at 24px a chip was a colour, and the clipping bug (an `ActionIcon` fixed
- * at 30px wrapping icon+name) made it a sliver. **56px** keeps the champion recognisable; at the
- * shell's 1240px column five console columns fit **three icons to a row** (3 × 58 + 2 × 6 = 186px
- * inside ~205px of column, the 58 being the icon plus the chip's 1px border). The width and the
- * chip size are one decision, not two.
+ * Size is the whole point: at 24px a MAIN chip was a colour, and the clipping bug (an `ActionIcon`
+ * fixed at 30px wrapping icon+name) made it a sliver. MAIN uses **56px** because it is the
+ * important list; at the shell's 1240px column five console columns fit **three icons to a row**
+ * (3 × 58 + 2 × 6 = 186px inside ~205px of column, the 58 being the icon plus the chip's 1px
+ * border). The secondary bands use half that size (`poolBandChipSize`), matching their lower
+ * importance, and the width and the chip size are one decision, not two.
  */
-const CHIP_ICON = 56
-
-function ChampionChip({ championId, size = CHIP_ICON }: { championId: number; size?: number }) {
+function ChampionChip({ championId, size = MAIN_CHIP_SIZE }: { championId: number; size?: number }) {
   const { data } = useChampions()
   const label = championLabelFor(data?.champions, championId)
   const name = label?.name ?? unknownChampionName(championId)
@@ -124,7 +123,7 @@ function SortableChip({
         listeners?.onKeyDown?.(event)
       }}
     >
-      <ChampionChip championId={championId} />
+      <ChampionChip championId={championId} size={poolBandChipSize(kind)} />
 
       <ChipActions
         at={menuAt}
@@ -146,7 +145,7 @@ function BandChips({ kind, lists, onChange, onPick, dropTarget }: BandProps) {
     <Group
       gap={6}
       ref={setNodeRef}
-      mih={CHIP_ICON}
+      mih={poolBandChipSize(kind)}
       className={isOver ? styles.bandOver : undefined}
     >
       <SortableContext
@@ -223,7 +222,11 @@ function PoolBand({
             </Text>
           ) : null}
           {championIds.map((championId) => (
-            <ChampionChip key={championId} championId={championId} />
+            <ChampionChip
+              key={championId}
+              championId={championId}
+              size={poolBandChipSize(kind)}
+            />
           ))}
         </Group>
       )}

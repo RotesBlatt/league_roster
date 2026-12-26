@@ -195,6 +195,48 @@ describe('read', () => {
 })
 
 describe('how a champion is drawn', () => {
+  test('MAIN icons render full size while the secondary bands render at half size', async () => {
+    apiState.champions = {
+      data: {
+        patch: '16.23.1',
+        previousPatch: null,
+        patchPublishedAt: null,
+        fetchedAt: null,
+        state: 'current',
+        champions: [
+          { championId: 1, name: 'Annie', slug: 'annie', iconUrl: 'https://cdn/1.png', positions: [], roles: [] },
+          { championId: 2, name: 'Ahri', slug: 'ahri', iconUrl: 'https://cdn/2.png', positions: [], roles: [] },
+          { championId: 3, name: 'Akali', slug: 'akali', iconUrl: 'https://cdn/3.png', positions: [], roles: [] },
+          { championId: 4, name: 'Yasuo', slug: 'yasuo', iconUrl: 'https://cdn/4.png', positions: [], roles: [] },
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+    apiState.poolsList = {
+      data: {
+        people: [
+          person({
+            lists: { main: [1], situational: [2], blind: [3], wip: [4] },
+          }),
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+
+    renderPage()
+
+    const iconWidth = async (name: string) =>
+      (await screen.findByTitle(name)).querySelector('img')?.style.width
+
+    // Mantine emits pixel sizes as rem-based calc values; 3.5rem = 56px, 1.75rem = 28px
+    expect(await iconWidth('Annie')).toBe('calc(3.5rem * var(--mantine-scale))')
+    expect(await iconWidth('Ahri')).toBe('calc(1.75rem * var(--mantine-scale))')
+    expect(await iconWidth('Akali')).toBe('calc(1.75rem * var(--mantine-scale))')
+    expect(await iconWidth('Yasuo')).toBe('calc(1.75rem * var(--mantine-scale))')
+  })
+
   test('a band is icon-only: the name is the label and the tooltip, never body text', async () => {
     apiState.champions = {
       data: {

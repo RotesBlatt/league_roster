@@ -12,6 +12,16 @@ import { POOL_KINDS, type PoolKind } from '@lol/shared'
 /** The list drawn apart: a plan, not something we can draft with today. */
 export const DIVIDED_KIND: PoolKind = 'wip'
 
+/** MAIN is the important list, so it gets the full-size icon. */
+export const MAIN_CHIP_SIZE = 56
+/** The other bands are secondary, so their icons are half the MAIN size. */
+export const SECONDARY_CHIP_SIZE = 28
+
+/** The champion icon size of a band: full for MAIN, half for the lower-importance bands. */
+export function poolBandChipSize(kind: PoolKind): number {
+  return kind === 'main' ? MAIN_CHIP_SIZE : SECONDARY_CHIP_SIZE
+}
+
 export type PoolBandGroup = {
   /** In model order (`POOL_KINDS`), so the bands read the same as the API returns them. */
   kinds: PoolKind[]

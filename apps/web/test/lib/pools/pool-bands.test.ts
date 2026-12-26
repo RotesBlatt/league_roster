@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { POOL_KINDS } from '@lol/shared'
-import { poolBandGroups } from '../../../src/lib/pools/pool-bands.ts'
+import { poolBandChipSize, poolBandGroups } from '../../../src/lib/pools/pool-bands.ts'
 
 /**
  * The bands of one pool card, in drawing order (champion-pools.md §7, amended 2026-11-26).
@@ -37,5 +37,14 @@ describe('poolBandGroups', () => {
     expect(poolBandGroups(['main', 'situational', 'blind'])).toEqual([
       { kinds: ['main', 'situational', 'blind'], dividedFromAbove: false },
     ])
+  })
+})
+
+describe('poolBandChipSize', () => {
+  test('MAIN keeps the full icon size; the lower-importance bands are half size', () => {
+    expect(poolBandChipSize('main')).toBe(56)
+    expect(poolBandChipSize('situational')).toBe(28)
+    expect(poolBandChipSize('blind')).toBe(28)
+    expect(poolBandChipSize('wip')).toBe(28)
   })
 })

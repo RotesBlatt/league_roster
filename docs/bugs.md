@@ -40,7 +40,6 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
 | B12 | minor | Pools page | Bands wrap to different numbers of rows per column, so the same band sits at different heights across players' columns | 2026-12-21 |
-| B13 | minor | Pools page | The main band's champions and the situational/blind-pickable/learning ones are drawn at the same icon size | 2026-12-21 |
 
 ### B12 — pool bands do not align across columns
 
@@ -57,13 +56,3 @@ the same vertical position.
 
 **Suspected:** `PoolBand`/`BandChips` in `apps/web/src/components/pools/PoolColumn.tsx` size to content
 (`mih={CHIP_ICON}` only), and the column stack has no per-band reserved height.
-
-### B13 — secondary pool bands use the same champion icon size as MAIN
-
-**Repro:** Open the pools page and look at the chip sizes in MAIN, SITUATIONAL, BLIND-PICKABLE and
-LEARNING.
-
-**Actual:** Every band renders `ChampionChip` at `CHIP_ICON` (56px).
-
-**Expected:** MAIN stays at the full size because it is the important list; SITUATIONAL, BLIND-PICKABLE
-and LEARNING render at roughly half that size, matching their lower importance.
