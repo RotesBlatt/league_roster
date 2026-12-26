@@ -391,6 +391,60 @@ describe('editing your own column', () => {
     )
   })
 
+  test('arrow keys move through the picker and Enter adds the highlighted champion', async () => {
+    apiState.champions = {
+      data: {
+        patch: '16.23.1',
+        previousPatch: null,
+        patchPublishedAt: null,
+        fetchedAt: null,
+        state: 'current',
+        champions: [
+          {
+            championId: 103,
+            name: 'Ahri',
+            slug: 'ahri',
+            iconUrl: 'https://cdn/103.png',
+            positions: [],
+            roles: [],
+          },
+          {
+            championId: 84,
+            name: 'Akali',
+            slug: 'akali',
+            iconUrl: 'https://cdn/84.png',
+            positions: [],
+            roles: [],
+          },
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+
+    renderPage()
+
+    fireEvent.click((await screen.findAllByLabelText('Add a champion to Main'))[0]!)
+    const search = await screen.findByPlaceholderText('Search a champion…')
+    fireEvent.change(search, { target: { value: 'a' } })
+
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    expect(screen.getByText('Ahri').closest('button')?.getAttribute('data-active')).toBe('true')
+
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    expect(screen.getByText('Akali').closest('button')?.getAttribute('data-active')).toBe('true')
+
+    fireEvent.keyDown(search, { key: 'Enter' })
+
+    await waitFor(() =>
+      expect(apiState.sentPool).toEqual({
+        version: 3,
+        lists: { ...emptyPoolLists(), main: [1, 2, 84] },
+      }),
+    )
+    await waitFor(() => expect(screen.queryByPlaceholderText('Search a champion…')).toBeNull())
+  })
+
   test('the chip actions open at the pointer and close when it leaves', async () => {
     renderPage()
     await waitFor(() => expect(sortableChips()).toHaveLength(2))
