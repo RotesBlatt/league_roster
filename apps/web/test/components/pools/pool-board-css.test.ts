@@ -31,7 +31,12 @@ const ruleBody = (css: string, selector: string): string => {
 const declarations = (body: string): string =>
   body
     .split(';')
-    .map((line) => line.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim())
+    .map((line) =>
+      line
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
     .filter(Boolean)
     .join('; ')
 

@@ -60,8 +60,6 @@ describe('poolBoardRowCount', () => {
   })
 
   test('the row count follows the band grouping, so a changed band list cannot drift', () => {
-    expect(
-      poolBoardRowCount([{ kinds: ['main', 'situational'], dividedFromAbove: false }]),
-    ).toBe(4)
+    expect(poolBoardRowCount([{ kinds: ['main', 'situational'], dividedFromAbove: false }])).toBe(4)
   })
 })
