@@ -420,9 +420,12 @@ describe('the scouting panel (§5, §6)', () => {
     await screen.findByText('Chimmi Changa#POA')
 
     // the first player is TOP; give them JGL
-    fireEvent.click(screen.getAllByRole('combobox', { name: 'Rolle' })[0]!)
-    // Mantine's dropdown marks itself hidden in happy-dom once the open transition finishes
-    fireEvent.click(screen.getAllByRole('option', { name: 'Jungle', hidden: true })[0]!)
+    const roleSelect = screen.getAllByRole('combobox', { name: 'Rolle' })[0]!
+    fireEvent.click(roleSelect)
+    // Mantine keeps every select's dropdown mounted, so scope the option to this select's listbox
+    const listbox = document.getElementById(roleSelect.getAttribute('aria-controls')!)!
+    // the dropdown marks itself hidden in happy-dom once the open transition finishes
+    fireEvent.click(within(listbox).getByRole('option', { name: 'Jungle', hidden: true }))
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     expect(apiState.sentEnemyPatch).toEqual({
