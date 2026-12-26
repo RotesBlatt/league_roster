@@ -90,7 +90,7 @@ export function AccountsSection({
               </Text>
             ) : null}
             {accounts.data.map((account) => (
-              <Group key={account.id} justify="space-between" wrap="nowrap">
+              <Group key={account.id} justify="space-between">
                 <Group gap="xs">
                   <Text fw={500}>{`${account.gameName}#${account.tagLine}`}</Text>
                   {account.isMain && <MainTag />}
@@ -146,7 +146,7 @@ export function AccountsSection({
 
         <form onSubmit={submit}>
           <Stack gap="sm">
-            <Group align="flex-end" gap="sm" wrap="wrap" justify="flex-end">
+            <Group align="flex-end" gap="sm" wrap="wrap" justify="flex-start">
               <Select
                 label="Platform"
                 description="Where the account plays — the region is what decides who answers"

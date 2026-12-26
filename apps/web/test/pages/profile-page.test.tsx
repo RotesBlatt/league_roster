@@ -182,6 +182,17 @@ describe('the accounts list', () => {
     expect(screen.getByText('unverified')).toBeDefined()
   })
 
+  test('an account row can wrap on narrow screens', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+
+    renderPage()
+
+    const riotId = await screen.findByText('Hide on bush#EUW')
+    const row = riotId.closest('.mantine-Group-root')?.parentElement
+    expect(row?.style.getPropertyValue('--group-wrap')).toBe('wrap')
+  })
+
   test('adding an account sends both halves of the Riot ID and the default platform', async () => {
     apiState.profile = { data: saved, error: null, status: 200 }
     apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
@@ -251,6 +262,16 @@ describe('the accounts list', () => {
 })
 
 describe('the add-account form', () => {
+  test('the fields align left when they wrap', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+
+    renderPage()
+
+    const add = await screen.findByRole('button', { name: 'Add account' })
+    const row = add.closest<HTMLElement>('.mantine-Group-root')
+    expect(row?.style.getPropertyValue('--group-justify')).toBe('flex-start')
+  })
+
   test('a # sits between the two fields, so nobody types it themselves', async () => {
     apiState.profile = { data: saved, error: null, status: 200 }
     apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
