@@ -9,8 +9,8 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { Loader, SimpleGrid, Stack, Text } from '@mantine/core'
-import { useState } from 'react'
+import { Loader, Stack, Text } from '@mantine/core'
+import { type CSSProperties, useState } from 'react'
 import { useParams } from 'react-router'
 import { useMe, usePools } from '../api/hooks.ts'
 import { EmptyPoolColumn } from '../components/pools/EmptyPoolColumn.tsx'
@@ -20,6 +20,7 @@ import { HelpPopover } from '../components/ui/HelpPopover.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { applyDrop, type DragTarget, parseDragId } from '../lib/pools/drag.ts'
+import { poolBoardRowCount } from '../lib/pools/pool-bands.ts'
 import { poolColumns } from '../lib/pools/pool-columns.ts'
 import { poolCompletion, poolPickTotal } from '../lib/pools/pool-view.ts'
 import { usePoolEditor } from '../lib/pools/use-pool-editor.ts'
@@ -147,7 +148,10 @@ export function PoolsPage() {
         }}
         onDragEnd={onDragEnd}
       >
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }} spacing="sm" verticalSpacing="sm">
+        <div
+          className={styles.board}
+          style={{ '--pool-row-count': poolBoardRowCount() } as CSSProperties}
+        >
           {poolColumns(people).map(({ role, person }) => {
             if (person === null) {
               // a role with nobody on it: a place in the layout, not a person
@@ -176,7 +180,7 @@ export function PoolsPage() {
               />
             )
           })}
-        </SimpleGrid>
+        </div>
 
         <TrashZone visible={dragging && editor.editing} />
       </DndContext>

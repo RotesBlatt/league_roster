@@ -22,6 +22,22 @@ export function poolBandChipSize(kind: PoolKind): number {
   return kind === 'main' ? MAIN_CHIP_SIZE : SECONDARY_CHIP_SIZE
 }
 
+/** Gap between chips in a band. */
+export const BAND_GAP = 6
+
+/**
+ * Rows of the pool board grid: one column head, one per band, one per divider and one age line.
+ * Every column places its segments in these shared rows, so a band's label sits on the same line
+ * across columns no matter how many chips wrap in any of them.
+ */
+export function poolBoardRowCount(groups: PoolBandGroup[] = poolBandGroups()): number {
+  const bandRows = groups.reduce(
+    (count, group) => count + group.kinds.length + (group.dividedFromAbove ? 1 : 0),
+    0,
+  )
+  return 1 + bandRows + 1
+}
+
 export type PoolBandGroup = {
   /** In model order (`POOL_KINDS`), so the bands read the same as the API returns them. */
   kinds: PoolKind[]

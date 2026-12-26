@@ -5,6 +5,7 @@
  */
 
 .empty {
+  grid-row: 1 / -1;
   height: 100%;
   padding: 14px;
   border: 1px dashed var(--border);

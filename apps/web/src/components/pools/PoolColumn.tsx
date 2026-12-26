@@ -9,7 +9,12 @@ import { useChampions } from '../../api/hooks.ts'
 import { championLabelFor, unknownChampionName } from '../../lib/champions/labels.ts'
 import { chipActions } from '../../lib/pools/chip-actions.ts'
 import { bandDragId, championDragId, type DragTarget } from '../../lib/pools/drag.ts'
-import { MAIN_CHIP_SIZE, poolBandChipSize, poolBandGroups } from '../../lib/pools/pool-bands.ts'
+import {
+  BAND_GAP,
+  MAIN_CHIP_SIZE,
+  poolBandChipSize,
+  poolBandGroups,
+} from '../../lib/pools/pool-bands.ts'
 import { poolAgeText, poolPickCount } from '../../lib/pools/pool-view.ts'
 import { roleIcon } from '../../lib/ui/role-icons.ts'
 import { ChampionIcon } from '../champions/ChampionIcon.tsx'
@@ -143,9 +148,8 @@ function BandChips({ kind, lists, onChange, onPick, dropTarget }: BandProps) {
 
   return (
     <Group
-      gap={6}
+      gap={BAND_GAP}
       ref={setNodeRef}
-      mih={poolBandChipSize(kind)}
       className={isOver ? styles.bandOver : undefined}
     >
       <SortableContext
@@ -215,7 +219,7 @@ function PoolBand({
           dropTarget={dropTarget ?? null}
         />
       ) : (
-        <Group gap={6}>
+        <Group gap={BAND_GAP}>
           {championIds.length === 0 ? (
             <Text size="xs" c="dimmed">
               —
@@ -279,37 +283,39 @@ export function PoolColumn({
   ))
 
   return (
-    <div className={styles.column} style={{ opacity: person.isActive ? 1 : 0.6 }}>
-      <Stack gap="sm">
-        {/* role glyph + role + name, and the column's own pick count pushed right */}
-        <div className={styles.head}>
-          {art ? (
-            <span className={styles.roleGlyph}>
-              <AssetIcon src={art.src} size={14} />
-            </span>
-          ) : null}
-          <span className={styles.roleName}>
-            {person.role ? ROLE_LABELS[person.role] : 'unassigned'}
+    <div
+      className={styles.column}
+      style={{ opacity: person.isActive ? 1 : 0.6 }}
+      data-pool-column=""
+    >
+      {/* role glyph + role + name, and the column's own pick count pushed right */}
+      <div className={styles.head}>
+        {art ? (
+          <span className={styles.roleGlyph}>
+            <AssetIcon src={art.src} size={14} />
           </span>
-          <span className={styles.playerName}>{person.displayName}</span>
-          {/* the column that is yours says so; everyone else's is a read */}
-          {isMine ? (
-            <Tag tone="primary" shape="chip">
-              you
-            </Tag>
-          ) : null}
-          {/* the number alone is meaningless to assistive tech, so the span carries the label */}
-          <span className={styles.count} role="img" aria-label={`${count} picks`}>
-            {count}
-          </span>
-        </div>
+        ) : null}
+        <span className={styles.roleName}>
+          {person.role ? ROLE_LABELS[person.role] : 'unassigned'}
+        </span>
+        <span className={styles.playerName}>{person.displayName}</span>
+        {/* the column that is yours says so; everyone else's is a read */}
+        {isMine ? (
+          <Tag tone="primary" shape="chip">
+            you
+          </Tag>
+        ) : null}
+        {/* the number alone is meaningless to assistive tech, so the span carries the label */}
+        <span className={styles.count} role="img" aria-label={`${count} picks`}>
+          {count}
+        </span>
+      </div>
 
-        {bands}
+      {bands}
 
-        <Text size="xs" c="dimmed">
-          {age ?? 'no pool yet'}
-        </Text>
-      </Stack>
+      <Text size="xs" c="dimmed">
+        {age ?? 'no pool yet'}
+      </Text>
     </div>
   )
 }

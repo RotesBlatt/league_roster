@@ -1,5 +1,32 @@
 /* The pools page's own chrome (ui-rework.md §11.3): the hint line above the board. */
 
+/* One grid for the whole board: each column subgrids onto these shared rows, so a band's label
+   stays on the same horizontal line across columns even when chips wrap to different heights. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(var(--pool-row-count, 7), auto);
+  gap: var(--mantine-spacing-sm);
+}
+
+@media (min-width: 48em) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 62em) {
+  .board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 75em) {
+  .board {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 /* the ? legend's rows: a violet dot, the band's meaning, and one closing note */
 
 .legendTitle {

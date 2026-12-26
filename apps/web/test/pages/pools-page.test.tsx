@@ -6,6 +6,7 @@ import { notifications } from '@mantine/notifications'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { poolBoardRowCount } from '../../src/lib/pools/pool-bands.ts'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
 /**
@@ -235,6 +236,39 @@ describe('how a champion is drawn', () => {
     expect(await iconWidth('Ahri')).toBe('calc(1.75rem * var(--mantine-scale))')
     expect(await iconWidth('Akali')).toBe('calc(1.75rem * var(--mantine-scale))')
     expect(await iconWidth('Yasuo')).toBe('calc(1.75rem * var(--mantine-scale))')
+  })
+
+  test('every column places the same band segments in the same shared grid rows', async () => {
+    apiState.poolsList = {
+      data: {
+        people: [
+          person({ lists: { ...emptyPoolLists(), main: [1, 2, 3, 4, 5, 6, 7] } }),
+          person({
+            userId: 'u2',
+            displayName: 'Mate',
+            role: 'MID',
+            lists: { ...emptyPoolLists(), main: [1] },
+          }),
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+
+    renderPage()
+    await screen.findByText('Mate')
+
+    const columns = Array.from(document.querySelectorAll('[data-pool-column]'))
+    expect(columns).toHaveLength(2)
+    for (const column of columns) {
+      // one direct grid child per shared row, regardless of each band's chip count
+      expect(column.children).toHaveLength(poolBoardRowCount())
+      expect(column.children[1]?.textContent).toContain('Main')
+      expect(column.children[2]?.textContent).toContain('Situational')
+      expect(column.children[3]?.textContent).toContain('Blind-pickable')
+      expect(column.children[4]?.getAttribute('role')).toBe('separator')
+      expect(column.children[5]?.textContent).toContain('Learning')
+    }
   })
 
   test('a band is icon-only: the name is the label and the tooltip, never body text', async () => {

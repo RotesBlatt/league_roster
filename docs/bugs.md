@@ -39,20 +39,3 @@ Severity is about the person, not the code: **blocker** = a normal flow cannot b
 
 | Id | Sev | Area | Bug | Found |
 | --- | --- | --- | --- | --- |
-| B12 | minor | Pools page | Bands wrap to different numbers of rows per column, so the same band sits at different heights across players' columns | 2026-12-21 |
-
-### B12 — pool bands do not align across columns
-
-**Repro:** Open the pools page with one player who has five champions in MAIN (wrapping onto two rows) and
-another who has two (one row). Compare the vertical position of MAIN, SITUATIONAL, BLIND-PICKABLE and
-LEARNING in their columns.
-
-**Actual:** Every band's height is driven by its own content; in the player with five MAIN champions the
-bands below MAIN start one row lower than in the player with two.
-
-**Expected:** Bands read as aligned rows across columns: a band keeps a height of two chip rows even
-when its content fits on one line, so every column's SITUATIONAL / BLIND-PICKABLE / LEARNING starts at
-the same vertical position.
-
-**Suspected:** `PoolBand`/`BandChips` in `apps/web/src/components/pools/PoolColumn.tsx` size to content
-(`mih={CHIP_ICON}` only), and the column stack has no per-band reserved height.

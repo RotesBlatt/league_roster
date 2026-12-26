@@ -1,7 +1,11 @@
 /* The console card (ui-rework.md §11.3): flat surface-2 tint, quiet border that brightens on
    hover, no halo — the glow rule reserves those for active/current elements. */
 .column {
-  height: 100%;
+  /* subgrid puts every segment (head, band, divider, age) on the board's shared rows, so the
+     band labels stay on the same line across columns no matter how many chips wrap */
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / -1;
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 14px;

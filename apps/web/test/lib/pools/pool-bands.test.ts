@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { POOL_KINDS } from '@lol/shared'
-import { poolBandChipSize, poolBandGroups } from '../../../src/lib/pools/pool-bands.ts'
+import {
+  poolBandChipSize,
+  poolBandGroups,
+  poolBoardRowCount,
+} from '../../../src/lib/pools/pool-bands.ts'
 
 /**
  * The bands of one pool card, in drawing order (champion-pools.md §7, amended 2026-11-26).
@@ -46,5 +50,18 @@ describe('poolBandChipSize', () => {
     expect(poolBandChipSize('situational')).toBe(28)
     expect(poolBandChipSize('blind')).toBe(28)
     expect(poolBandChipSize('wip')).toBe(28)
+  })
+})
+
+describe('poolBoardRowCount', () => {
+  test('one row per column head, band, divider and age line, shared across every column', () => {
+    // header + 4 bands + 1 divider + age line
+    expect(poolBoardRowCount()).toBe(7)
+  })
+
+  test('the row count follows the band grouping, so a changed band list cannot drift', () => {
+    expect(
+      poolBoardRowCount([{ kinds: ['main', 'situational'], dividedFromAbove: false }]),
+    ).toBe(4)
   })
 })
