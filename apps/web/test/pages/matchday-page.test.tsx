@@ -424,8 +424,9 @@ describe('the scouting panel (§5, §6)', () => {
     fireEvent.click(roleSelect)
     // Mantine keeps every select's dropdown mounted, so scope the option to this select's listbox
     const listbox = document.getElementById(roleSelect.getAttribute('aria-controls')!)!
-    // the dropdown marks itself hidden in happy-dom once the open transition finishes
-    fireEvent.click(within(listbox).getByRole('option', { name: 'Jungle', hidden: true }))
+    const jungle = listbox.querySelector<HTMLElement>('[role="option"][value="JGL"]')
+    expect(jungle).not.toBeNull()
+    fireEvent.click(jungle!)
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
     expect(apiState.sentEnemyPatch).toEqual({
