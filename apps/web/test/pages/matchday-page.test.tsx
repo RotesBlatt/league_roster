@@ -263,6 +263,15 @@ describe('what the page shows', () => {
     renderPage()
     expect(await screen.findByText('No such matchday.')).toBeDefined()
   })
+
+  test('the games and enemy tables scroll inside their own container, not the page', async () => {
+    renderPage()
+    await screen.findByText('Game 1')
+
+    for (const table of screen.getAllByRole('table')) {
+      expect(table.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
+    }
+  })
 })
 
 describe('recording a game (§2.1, §12)', () => {

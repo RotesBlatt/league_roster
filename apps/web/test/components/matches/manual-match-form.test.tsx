@@ -102,4 +102,11 @@ describe('ManualMatchForm', () => {
     // one champion and one opponent select per row: the pairing is per player, never a loose list
     expect(screen.getAllByPlaceholderText('Champion').length).toBe(10)
   })
+
+  test('the lineup table scrolls inside its own container so the modal stays on screen', async () => {
+    ui(<ManualMatchForm opened onClose={() => undefined} slug="team-a" />)
+
+    const table = await screen.findByRole('table')
+    expect(table.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
+  })
 })

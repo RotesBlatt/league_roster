@@ -179,32 +179,34 @@ export function ManualMatchForm({
           </Stack>
         </Group>
 
-        <Table withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Player</Table.Th>
-              <Table.Th>Champion</Table.Th>
-              <Table.Th>Role</Table.Th>
-              <Table.Th>K</Table.Th>
-              <Table.Th>D</Table.Th>
-              <Table.Th>A</Table.Th>
-              {/* beside the player: this is the lane opponent the games list will show (§7) */}
-              <Table.Th>Opponent</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {draft.players.map((player) => (
-              <PlayerRow
-                key={player.id}
-                player={player}
-                memberOptions={memberOptions}
-                championOptions={championOptions}
-                rosterPeople={rosterPeople}
-                onChange={setPlayer}
-              />
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table.ScrollContainer type="native" minWidth={900}>
+          <Table withTableBorder withColumnBorders verticalSpacing="xs" fz="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Player</Table.Th>
+                <Table.Th>Champion</Table.Th>
+                <Table.Th>Role</Table.Th>
+                <Table.Th>K</Table.Th>
+                <Table.Th>D</Table.Th>
+                <Table.Th>A</Table.Th>
+                {/* beside the player: this is the lane opponent the games list will show (§7) */}
+                <Table.Th>Opponent</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {draft.players.map((player) => (
+                <PlayerRow
+                  key={player.id}
+                  player={player}
+                  memberOptions={memberOptions}
+                  championOptions={championOptions}
+                  rosterPeople={rosterPeople}
+                  onChange={setPlayer}
+                />
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
 
         <Text size="xs" c="dimmed">
           Rows nobody touched are not saved — a scrim can be four against five.

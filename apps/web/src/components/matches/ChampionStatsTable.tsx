@@ -38,38 +38,44 @@ export function ChampionStatsTable({
 
   return (
     <>
-      <Table fz={compact ? 'xs' : 'sm'} verticalSpacing={4} highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Champion</Table.Th>
-            <Table.Th ta="right">Games</Table.Th>
-            <Table.Th ta="right">W / L</Table.Th>
-            <Table.Th ta="right">WR</Table.Th>
-            <Table.Th ta="right">Last</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {visible.map((champion) => (
-            <Table.Tr key={champion.championId}>
-              <Table.Td>
-                <ChampionLabel championId={champion.championId} size={compact ? 16 : 20} />
-              </Table.Td>
-              <Table.Td ta="right">{champion.games}</Table.Td>
-              <Table.Td ta="right">{formatWinsLosses(champion.wins, champion.losses)}</Table.Td>
-              <Table.Td ta="right">
-                <Text component="span" c={winrateToneFor(champion.winrate, champion.games)} inherit>
-                  {formatWinrate(champion.winrate)}
-                </Text>
-              </Table.Td>
-              <Table.Td ta="right">
-                <Text size="xs" c="dimmed">
-                  {formatStatsDate(champion.lastPlayedAt)}
-                </Text>
-              </Table.Td>
+      <Table.ScrollContainer type="native" minWidth={420}>
+        <Table fz={compact ? 'xs' : 'sm'} verticalSpacing={4} highlightOnHover>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Champion</Table.Th>
+              <Table.Th ta="right">Games</Table.Th>
+              <Table.Th ta="right">W / L</Table.Th>
+              <Table.Th ta="right">WR</Table.Th>
+              <Table.Th ta="right">Last</Table.Th>
             </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
+          </Table.Thead>
+          <Table.Tbody>
+            {visible.map((champion) => (
+              <Table.Tr key={champion.championId}>
+                <Table.Td>
+                  <ChampionLabel championId={champion.championId} size={compact ? 16 : 20} />
+                </Table.Td>
+                <Table.Td ta="right">{champion.games}</Table.Td>
+                <Table.Td ta="right">{formatWinsLosses(champion.wins, champion.losses)}</Table.Td>
+                <Table.Td ta="right">
+                  <Text
+                    component="span"
+                    c={winrateToneFor(champion.winrate, champion.games)}
+                    inherit
+                  >
+                    {formatWinrate(champion.winrate)}
+                  </Text>
+                </Table.Td>
+                <Table.Td ta="right">
+                  <Text size="xs" c="dimmed">
+                    {formatStatsDate(champion.lastPlayedAt)}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
       {remaining > 0 || limit > CHAMPION_BATCH ? (
         <Group gap="xs">
           {remaining > 0 ? (

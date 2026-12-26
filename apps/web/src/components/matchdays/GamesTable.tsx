@@ -41,28 +41,30 @@ export function GamesTable({
   }
 
   return (
-    <Table verticalSpacing="xs" horizontalSpacing="sm">
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th w={96}>Game</Table.Th>
-          <Table.Th w={72}>W/L</Table.Th>
-          <Table.Th w={96}>Side</Table.Th>
-          <Table.Th w={260}>VOD</Table.Th>
-          <Table.Th>Note / timestamps</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {games.map((game) => (
-          <GameTableRow
-            key={game.id}
-            game={game}
-            saving={savingId === game.id}
-            canEdit={canEdit}
-            onSave={(draft) => onSave(game.id, draft)}
-          />
-        ))}
-      </Table.Tbody>
-    </Table>
+    <Table.ScrollContainer type="native" minWidth={640}>
+      <Table verticalSpacing="xs" horizontalSpacing="sm">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th w={96}>Game</Table.Th>
+            <Table.Th w={72}>W/L</Table.Th>
+            <Table.Th w={96}>Side</Table.Th>
+            <Table.Th w={260}>VOD</Table.Th>
+            <Table.Th>Note / timestamps</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {games.map((game) => (
+            <GameTableRow
+              key={game.id}
+              game={game}
+              saving={savingId === game.id}
+              canEdit={canEdit}
+              onSave={(draft) => onSave(game.id, draft)}
+            />
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   )
 }
 

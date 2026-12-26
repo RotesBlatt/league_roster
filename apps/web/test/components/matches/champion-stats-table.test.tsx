@@ -87,4 +87,11 @@ describe('ChampionStatsTable', () => {
     expect(screen.getByText('Champion #1014')).toBeDefined()
     expect(screen.queryByRole('button', { name: /Show more/ })).toBeNull()
   })
+
+  test('the table scrolls inside its own container on a narrow card', () => {
+    ui([champion(0)])
+
+    const table = screen.getByRole('table')
+    expect(table.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
+  })
 })

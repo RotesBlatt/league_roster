@@ -45,84 +45,86 @@ export function EnemyTable({
   }
 
   return (
-    <Table verticalSpacing="xs" horizontalSpacing="sm">
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th w={130}>Rolle</Table.Th>
-          <Table.Th>Account</Table.Th>
-          <Table.Th w={140}>Profile</Table.Th>
-          <Table.Th w={110}>Kind</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {players.map((player) => {
-          const links = buildEnemyProfileLinks({
-            platform,
-            gameName: player.gameName,
-            tagLine: player.tagLine,
-          })
+    <Table.ScrollContainer type="native" minWidth={480}>
+      <Table verticalSpacing="xs" horizontalSpacing="sm">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th w={130}>Rolle</Table.Th>
+            <Table.Th>Account</Table.Th>
+            <Table.Th w={140}>Profile</Table.Th>
+            <Table.Th w={110}>Kind</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {players.map((player) => {
+            const links = buildEnemyProfileLinks({
+              platform,
+              gameName: player.gameName,
+              tagLine: player.tagLine,
+            })
 
-          return (
-            <Table.Tr key={player.id}>
-              <Table.Td>
-                <RoleSelect
-                  compact
-                  ariaLabel="Rolle"
-                  disabled={disabled}
-                  value={player.position}
-                  onChange={(position) => change(player, { position })}
-                />
-              </Table.Td>
+            return (
+              <Table.Tr key={player.id}>
+                <Table.Td>
+                  <RoleSelect
+                    compact
+                    ariaLabel="Rolle"
+                    disabled={disabled}
+                    value={player.position}
+                    onChange={(position) => change(player, { position })}
+                  />
+                </Table.Td>
 
-              <Table.Td>
-                <Text size="sm">
-                  {player.gameName === null
-                    ? player.kind === 'coach'
-                      ? 'Coach'
-                      : '—'
-                    : `${player.gameName}#${player.tagLine}`}
-                </Text>
-              </Table.Td>
-
-              <Table.Td>
-                {links.opgg === null ? (
-                  <Text size="xs" c="dimmed">
-                    —
+                <Table.Td>
+                  <Text size="sm">
+                    {player.gameName === null
+                      ? player.kind === 'coach'
+                        ? 'Coach'
+                        : '—'
+                      : `${player.gameName}#${player.tagLine}`}
                   </Text>
-                ) : (
-                  <Text size="xs">
-                    <Anchor href={links.opgg} target="_blank" rel="noopener noreferrer">
-                      OP.gg
-                    </Anchor>
-                    {' · '}
-                    <Anchor
-                      href={links.deeplol ?? undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      DeepLoL
-                    </Anchor>
-                  </Text>
-                )}
-              </Table.Td>
+                </Table.Td>
 
-              <Table.Td>
-                <Select
-                  ariaLabel="Kind"
-                  disabled={disabled}
-                  value={player.kind}
-                  onChange={(value) => change(player, { kind: value as EnemyState['kind'] })}
-                  options={[
-                    { value: 'player', label: 'Player' },
-                    { value: 'sub', label: 'Sub' },
-                    { value: 'coach', label: 'Coach' },
-                  ]}
-                />
-              </Table.Td>
-            </Table.Tr>
-          )
-        })}
-      </Table.Tbody>
-    </Table>
+                <Table.Td>
+                  {links.opgg === null ? (
+                    <Text size="xs" c="dimmed">
+                      —
+                    </Text>
+                  ) : (
+                    <Text size="xs">
+                      <Anchor href={links.opgg} target="_blank" rel="noopener noreferrer">
+                        OP.gg
+                      </Anchor>
+                      {' · '}
+                      <Anchor
+                        href={links.deeplol ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        DeepLoL
+                      </Anchor>
+                    </Text>
+                  )}
+                </Table.Td>
+
+                <Table.Td>
+                  <Select
+                    ariaLabel="Kind"
+                    disabled={disabled}
+                    value={player.kind}
+                    onChange={(value) => change(player, { kind: value as EnemyState['kind'] })}
+                    options={[
+                      { value: 'player', label: 'Player' },
+                      { value: 'sub', label: 'Sub' },
+                      { value: 'coach', label: 'Coach' },
+                    ]}
+                  />
+                </Table.Td>
+              </Table.Tr>
+            )
+          })}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   )
 }
