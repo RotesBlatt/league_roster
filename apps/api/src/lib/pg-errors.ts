@@ -65,5 +65,5 @@ const sqlState = (candidate: ErrorLike): string | undefined =>
  */
 export function isIntegrityViolation(error: unknown): boolean {
   const code = findInChain(error, sqlState)
-  return code !== undefined && code.startsWith(INTEGRITY_CLASS)
+  return code?.startsWith(INTEGRITY_CLASS) ?? false
 }

@@ -76,7 +76,8 @@ export function resolveWindowStart(
   if (!opts.floor) return thisWeek
 
   const floorWeek = startOfWeek(opts.floor)
-  return floorWeek > thisWeek ? floorWeek : thisWeek
+  if (floorWeek > thisWeek) return floorWeek
+  return thisWeek
 }
 
 /**

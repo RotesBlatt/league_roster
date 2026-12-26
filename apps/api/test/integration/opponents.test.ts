@@ -138,7 +138,7 @@ describe('GET /api/teams/:slug/opponents/:id', () => {
     // a Bo2 can end 1:1 — `draw` is real, not decoration (§4)
     expect(payload.matchdays.map((m) => m.outcome)).toEqual(['win', 'draw'])
 
-    expect(payload.summary['scrim']).toEqual({
+    expect(payload.summary.scrim).toEqual({
       matches: { win: 1, draw: 1, loss: 0, unplayed: 0 },
       games: { win: 3, loss: 1, played: 4 },
       // the **games** winrate, a ratio — rounding happens once, at render (§10.1, §10.3)
@@ -162,7 +162,7 @@ describe('GET /api/teams/:slug/opponents/:id', () => {
     const payload = (await res.json()) as { matchdays: unknown[]; summary: Record<string, unknown> }
     expect(payload.matchdays).toHaveLength(1)
     // 0 games is `null`, not `0 %` (§10.3)
-    expect((payload.summary['scrim'] as { gameWinrate: number | null }).gameWinrate).toBeNull()
+    expect((payload.summary.scrim as { gameWinrate: number | null }).gameWinrate).toBeNull()
   })
 
   test('the opponent id of one team is a 404 in another team’s URL even if it exists', async () => {

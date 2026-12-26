@@ -20,13 +20,13 @@
   text-align: left;
 }
 
-.action:hover:not(:disabled) {
-  background: var(--surface-3);
-}
-
 .action:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--surface-3);
 }
 
 .action[data-danger="true"] {

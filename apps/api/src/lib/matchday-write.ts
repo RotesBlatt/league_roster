@@ -96,7 +96,7 @@ export function validateMatchdayBody(body: unknown): ValidateResult {
     problems.push('playDate must be a date, YYYY-MM-DD.')
   }
 
-  const startMinute = b['startMinute']
+  const startMinute = b.startMinute
   if (
     typeof startMinute !== 'number' ||
     !Number.isInteger(startMinute) ||
@@ -106,7 +106,7 @@ export function validateMatchdayBody(body: unknown): ValidateResult {
     problems.push('startMinute must be a whole minute of the day, 0–1440.')
   }
 
-  const bestOf = b['bestOf']
+  const bestOf = b.bestOf
   if (typeof bestOf !== 'number' || !BEST_OF.includes(bestOf)) {
     problems.push(`bestOf must be one of ${BEST_OF.join(', ')}.`)
   }
@@ -292,7 +292,7 @@ export function validateGamePatch(body: unknown): ValidatedGame {
   const value: GamePatchInput = {}
 
   if ('result' in b) {
-    const result = b['result']
+    const result = b.result
     if (result !== null && !GAME_RESULTS.includes(result as GameResult)) {
       problems.push(`result must be one of ${GAME_RESULTS.join(', ')}, or null.`)
     } else {
@@ -301,7 +301,7 @@ export function validateGamePatch(body: unknown): ValidatedGame {
   }
 
   if ('side' in b) {
-    const side = b['side']
+    const side = b.side
     if (side !== null && !GAME_SIDES.includes(side as GameSide)) {
       problems.push(`side must be one of ${GAME_SIDES.join(', ')}, or null.`)
     } else {
@@ -490,21 +490,21 @@ export function validateMatchdayPatch(body: unknown): ValidatedPatch {
   const value: MatchdayPatchInput = {}
 
   if ('opponentName' in b) {
-    const name = typeof b['opponentName'] === 'string' ? b['opponentName'].trim() : ''
+    const name = typeof b.opponentName === 'string' ? b.opponentName.trim() : ''
     if (name === '') problems.push('An opponent name is required.')
     else if (name.length > MAX_TEXT) problems.push('The opponent name is too long.')
     else value.opponentName = name
   }
 
   if ('type' in b) {
-    const type = b['type']
+    const type = b.type
     if (!MATCHDAY_TYPES.includes(type as MatchdayType)) {
       problems.push(`type must be one of ${MATCHDAY_TYPES.join(', ')}.`)
     } else value.type = type as MatchdayType
   }
 
   if ('typeLabel' in b) {
-    const label = b['typeLabel']
+    const label = b.typeLabel
     if (label !== null && typeof label !== 'string')
       problems.push('typeLabel must be a string or null.')
     else if (typeof label === 'string' && label.length > MAX_TEXT)
@@ -513,21 +513,21 @@ export function validateMatchdayPatch(body: unknown): ValidatedPatch {
   }
 
   if ('playDate' in b) {
-    const date = b['playDate']
+    const date = b.playDate
     if (typeof date !== 'string' || !DATE_PATTERN.test(date)) {
       problems.push('playDate must be a date, YYYY-MM-DD.')
     } else value.playDate = date
   }
 
   if ('startMinute' in b) {
-    const minute = b['startMinute']
+    const minute = b.startMinute
     if (typeof minute !== 'number' || !Number.isInteger(minute) || minute < 0 || minute > 1440) {
       problems.push('startMinute must be a whole minute of the day, 0–1440.')
     } else value.startMinute = minute
   }
 
   if ('bestOf' in b) {
-    const bestOf = b['bestOf']
+    const bestOf = b.bestOf
     if (typeof bestOf !== 'number' || !BEST_OF.includes(bestOf)) {
       problems.push(`bestOf must be one of ${BEST_OF.join(', ')}.`)
     } else value.bestOf = bestOf
@@ -542,7 +542,7 @@ export function validateMatchdayPatch(body: unknown): ValidatedPatch {
   }
 
   if ('status' in b) {
-    const status = b['status']
+    const status = b.status
     if (!MATCHDAY_STATUSES.includes(status as MatchdayStatus)) {
       problems.push(`status must be one of ${MATCHDAY_STATUSES.join(', ')}.`)
     } else value.status = status as MatchdayStatus
@@ -707,8 +707,8 @@ export function parseMatchdayListQuery(query: unknown): ValidatedListQuery {
   const problems: string[] = []
   const value: MatchdayListQuery = {}
 
-  if (q['type'] !== undefined) {
-    const type = q['type']
+  if (q.type !== undefined) {
+    const type = q.type
     if (!MATCHDAY_TYPES.includes(type as MatchdayType)) {
       problems.push(`type must be one of ${MATCHDAY_TYPES.join(', ')}.`)
     } else value.type = type as MatchdayType

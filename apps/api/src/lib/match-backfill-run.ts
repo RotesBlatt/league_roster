@@ -199,7 +199,7 @@ async function chunk({
 
   // Nothing queued, or nothing left: `accounts: 0` and an honest `complete`. Reading the run through
   // the same function the page reads is what keeps "done" meaning one thing (§4.5).
-  if (!state || state.progress.status !== 'running') {
+  if (state?.progress.status !== 'running') {
     return { ran: true, accounts: 0, requests: 0, created: 0, complete: true }
   }
 

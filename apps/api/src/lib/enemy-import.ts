@@ -191,21 +191,21 @@ export function validateEnemyPatch(body: unknown): ValidatedEnemyPatch {
   const value: EnemyPlayerPatchInput = {}
 
   if ('position' in b) {
-    const position = b['position']
+    const position = b.position
     if (position !== null && !ROLES.includes(position as Role)) {
       problems.push(`position must be one of ${ROLES.join(', ')}, or null.`)
     } else value.position = position as Role | null
   }
 
   if ('kind' in b) {
-    const kind = b['kind']
+    const kind = b.kind
     if (!ENEMY_KINDS.includes(kind as EnemyKind)) {
       problems.push(`kind must be one of ${ENEMY_KINDS.join(', ')}.`)
     } else value.kind = kind as EnemyKind
   }
 
   if ('ignored' in b) {
-    const ignored = b['ignored']
+    const ignored = b.ignored
     if (typeof ignored !== 'boolean') problems.push('ignored must be a boolean.')
     else value.ignored = ignored
   }
