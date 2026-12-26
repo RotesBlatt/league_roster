@@ -2,7 +2,7 @@ import { createTheme, type MantineColorsTuple } from '@mantine/core'
 import { PALETTE } from './lib/ui/palette.ts'
 
 /**
- * Hextech Console (docs/ideas/frontend/ui-rework.md §11) — the ramps anchor on the pure token
+ * Hextech Console (docs/ideas/done/ui-rework.md §11) — the ramps anchor on the pure token
  * table in `lib/ui/palette.ts`, so the Mantine theme, `styles/tokens.css` and the CSS Modules
  * can never drift. Violet→magenta leads identity, gold is the one highlight per screen, hextech
  * cyan carries reference facts, red stays danger. Dark only.

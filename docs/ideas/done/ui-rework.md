@@ -1,6 +1,6 @@
 # Idea — a UI rework (LoL palette, real icons, fewer pills, one centred column)
 
-**Status:** in progress — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph), slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column) slice 5b (Stats secondary actions — refresh and tournament codes — behind one overflow menu) slice 5c (Matches: one filled create action in the header, quiet row actions) slice 5d (Admin row actions behind overflow menus) slice 5e (Planner on the wide 88rem column with one controls row) and slice 5f (auth/welcome/new-team on the narrow column with one primary action); slice 6a (mobile nav: breakpoints declared in `theme.ts`, burger → `Drawer` below `md`, nav destinations extracted to `lib/ui/nav.ts` so header and drawer render one list), slice 6b (roster list shape: `RosterList` below `md` — primary line + row Menu, the table is not rendered) and slice 6c (admin list shapes: `InviteList` + `MemberList` below `md`, invite state + tones extracted to `lib/team/invites.ts` so the table and the list cannot drift) landed; slice 6 open (planner day view, tooltips → popovers). **Redesign selected 2026-12-19:** the skin-only rule was dropped; the owner chose the Hextech Console direction from the prototype in `apps/web/src/prototype/` (with the quiet-glow rule). §11 records the design spec and the port plan; port slices 1–9 landed (tokens + fonts, shell, primitives, roster, planner, pools, matches, stats, admin + profile/auth/onboarding), slice 10 (mobile/a11y sweep + prototype cleanup) is next.
+**Status:** done — slices 1–4 landed (tokens, shell + `PageContainer`, `Tag` vocabulary, icons: role glyphs, rank emblems, and the patch chip moved from the app header onto the Stats page header with its clock/refresh glyph), slice 5a (roster table breathes in the 72rem column, profile sits in the 40rem narrow column) slice 5b (Stats secondary actions — refresh and tournament codes — behind one overflow menu) slice 5c (Matches: one filled create action in the header, quiet row actions) slice 5d (Admin row actions behind overflow menus) slice 5e (Planner on the wide 88rem column with one controls row) and slice 5f (auth/welcome/new-team on the narrow column with one primary action); slice 6a (mobile nav: breakpoints declared in `theme.ts`, burger → `Drawer` below `md`, nav destinations extracted to `lib/ui/nav.ts` so header and drawer render one list), slice 6b (roster list shape: `RosterList` below `md` — primary line + row Menu, the table is not rendered) and slice 6c (admin list shapes: `InviteList` + `MemberList` below `md`, invite state + tones extracted to `lib/team/invites.ts` so the table and the list cannot drift) landed; slice 6 (planner day view, tooltips → popovers) landed. **Redesign selected 2026-12-19:** the skin-only rule was dropped; the owner chose the Hextech Console direction from the throwaway design lab (with the quiet-glow rule). §11 records the design spec and the port plan; port slices 1–10 landed (tokens + fonts, shell, primitives, roster, planner, pools, matches, stats, admin + profile/auth/onboarding, mobile/a11y sweep + cleanup).
 **Depends on:** nothing technical. It is a **foundation row**, not a dependency: it changes no
 behaviour and no endpoint, but anything built afterwards (`team-home.md`'s cards, the matchday page)
 should be built on the tokens this lands, otherwise it gets restyled twice.
@@ -378,10 +378,8 @@ per page without hurting anything.
 
 ## 11. Redesign — Hextech Console (2026-12-19, supersedes the skin-only constraint)
 
-This section records the direction chosen from the throwaway design lab
-(`apps/web/src/prototype/PrototypeConsole.tsx` + `.module.css`, served at `/prototype/design` by
-`bun run prototype`). The prototype is the visual reference; it is **not** production code and gets
-deleted when the port lands. A and B were removed — C (Hextech Console) is the only direction.
+This section records the direction chosen from the throwaway design lab. The lab has been removed;
+§11.1 onwards is the production Hextech Console. A and B were removed — C is the only direction.
 
 > **Scope change:** the owner explicitly dropped §1's "skin, not a rewrite" rule for this direction.
 > Structure and layout may change freely; **routes, queries, guards, forms and business rules still
@@ -408,7 +406,7 @@ deleted when the port lands. A and B were removed — C (Hextech Console) is the
 
 ### 11.2 Tokens (single source of truth)
 
-The prototype's CSS variables/hex values consolidate to these slots in the port (`tokens.css` +
+The design lab's CSS variables/hex values consolidate to these slots in the port (`tokens.css` +
 `theme.ts` mapping; `lib/ui/tone.ts` stays the tone vocabulary):
 
 | Slot | Value | Use |
@@ -426,10 +424,11 @@ The prototype's CSS variables/hex values consolidate to these slots in the port 
 | `--text-faint` | `#6f7d94` | table headers, micro labels |
 | `--violet` / `--violet-bright` | `#7c3aed` / `#c167f2` | primary interactive, focus, active bars |
 | `--magenta` / `--pink` | `#e85bd0` / `#e07fe8` | gradient end, avatar/cell accents |
+| `--primary-gradient-start/mid/end` | `#6d28d9` / `#7e22ce` / `#a21caf` | primary CTA + crest gradient, contrast-checked for white text |
 | `--cyan` | `#4ee0d4` | informational/reference, playable window |
 | `--gold` | `#d3b477` | main account, captain, accent highlight |
 | `--success` | `#69db9a` | win/complete |
-| `--danger` | `#ff9b9b` | delete/loss text; `--danger-soft #ffb3b3` for warnings |
+| `--danger` | `#ff9b9b` | delete/loss text; `--danger-soft #ffb3b3` for warnings; `--danger-strong #ef4444` for saturated low-winrate text |
 | `--side-blue` / `--side-red` | `#8fb8ff` / `#ff9b9b` | Blue/Red side labels |
 
 **Typography** (self-hosted, no runtime Google Fonts dependency in production):
@@ -498,8 +497,8 @@ halo; status-dot pulse is the only loop and is disabled under `prefers-reduced-m
 - Touch targets ≥ 44px on mobile; dense `size="xs"` controls become row menus on mobile (existing
   pattern preserved).
 - No hover-only facts: every tooltip becomes visible text or a focus-within/tappable popover
-  (the prototype's Pools `?` panel is the pattern: `:hover` + `:focus-within`).
-- Contrast target: body ≥ 4.5:1, large ≥ 3:1. Current prototype pairs measured on `#07080f` /
+  (the Pools `?` panel is the pattern: `:hover` + `:focus-within`).
+- Contrast target: body ≥ 4.5:1, large ≥ 3:1. Documented pairs measured on `#07080f` /
   `#0b0f1a`: text `#f4f7fd` ≈ 17:1, muted `#8fa1bd` ≈ 7.5:1, violet `#c167f2` ≈ 6:1, cyan `#4ee0d4`
   ≈ 12:1, gold `#d3b477` ≈ 10:1, danger `#ff9b9b` ≈ 8.5:1, success `#69db9a` ≈ 11:1. `--text-faint`
   `#6f7d94` is only for micro/uppercase labels; verify each new pair with the pure contrast helper.
@@ -522,8 +521,8 @@ halo; status-dot pulse is the only loop and is disabled under `prefers-reduced-m
 - **Fonts**: self-host via `@fontsource-variable/space-grotesk` + `@fontsource/ibm-plex-mono`
   (and optional `@fontsource/chakra-petch`) imported in `main.tsx`, or vendored woff2 under
   `apps/web/public/fonts` — see open question 1.
-- **Delete the lab** (`apps/web/src/prototype/`, dev route, `prototype` script) only when the port
-  is complete; keep it while pieces are still being compared.
+- **Design lab removed**: once the port landed, the prototype folder, dev route and `prototype`
+  script were deleted; the console components are the only implementation.
 
 ### 11.6 Port slices (one patch, one review, in order)
 
@@ -567,7 +566,7 @@ visual slice.
 - **Player detail page removed**: `/t/:slug/stats/:userId` and `PlayerStatsPage.tsx` deleted; old URL falls through to not-found. Expanded row holds champion table + that player's game log (`Load more`, `Enter a game` → `ManualMatchForm`).
 - **Paging**: player log requests 10 games per page; champion table shows 15 with `Show more (N)` batches.
 - **Caching**: player log `staleTime` 60 s, first page prefetched for every player once stats load.
-- **Mobile (< md)**: compact player cards with tap-to-expand; game log inside is compact stacked rows, not a table.
+- **Mobile (< md)**: compact player cards with tap-to-expand; the game log inside is the same table as desktop, scrolling inside its own container.
 
 ### 11.9 Decisions confirmed (slice 9 — Admin + profile/auth/onboarding, 2026-12-25)
 
@@ -577,4 +576,13 @@ visual slice.
 - **Admin**: page title on the console scale; unavailable-team answer on a Panel; Team/Invites/Members sections are Panels with micro labels. Both **Save team settings** and **Create invite** are gradient primaries (owner override: Save must be visible). Desktop invites/members tables sit in `DataTable` shells; mobile `InviteList`/`MemberList` use flat surface-2 rows (no Mantine `Paper`); paths and dates are mono; inputs stay Mantine.
 - **Button primitive**: `Button` gained a `loading` prop (disabled + `aria-busy` + spinner) used by the account, rename and invite actions.
 - **Tests**: each slice landed with structural assertions in its existing page tests (console `data-variant="primary"`, no Mantine `Card`/`Paper`, wordmark/labels present, `index.html` title).
+
+### 11.10 Decisions confirmed (slice 10 — mobile + a11y sweep, 2026-12-26)
+
+- **Mobile layout**: wide tables scroll inside their own containers; the game log is the same table on mobile as on desktop; welcome sits in the shared `PageContainer` gutter; account rows wrap and add-account fields stay left-aligned; long team names truncate in the command bar.
+- **Touch targets**: a global mobile rule raises buttons, inputs, options and segmented labels to a 44px minimum height/width.
+- **Keyboard and focus**: a global `violet-bright` focus-visible ring; pool chip actions open with Shift+F10/ContextMenu, focus the first enabled item, move with arrows, and return focus on Escape; touch tap opens the same menu. Roster rows select with Enter/Space, champion picker navigates with arrows and adds with Enter, and the mobile avatar trigger has its own accessible label.
+- **No hover-only facts**: `PatchStatus` details open on focus/tap; playable/availability cells expose range, count and window state in accessible labels; the H2H count and champion picker's already-in-list state are visible text.
+- **Contrast, motion, tokens**: primary buttons and crest use darker contrast-checked gradient tokens; low win rates use saturated `--danger-strong`; the status-dot pulse stops under `prefers-reduced-motion`; matchday, welcome and winrate colours read palette tokens.
+- **Cleanup**: the prototype folder, dev route and `prototype` script are removed; this doc and `docs/backlog.md` are closed.
 

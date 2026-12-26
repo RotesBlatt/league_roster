@@ -1,10 +1,10 @@
 # UI rework backlog — Hextech Console port
 
-Companion to [`ideas/frontend/ui-rework.md`](ideas/frontend/ui-rework.md) §11. The prototype in
-`apps/web/src/prototype/` (dev-only `/prototype/design`, run with `bun run prototype`) is the visual
-reference and stays throwaway. One slice = one patch = one commit, in this order. Verify every slice
-with `bun run test`, `bun run typecheck` and `bun run check` (`bun run test:db` only if the API is
-touched — the port never touches it); update the idea doc status when a slice lands.
+Companion to [`ideas/done/ui-rework.md`](ideas/done/ui-rework.md) §11. The design lab was
+used as the visual reference and removed when the port landed. One slice = one patch = one commit,
+in this order. Every slice was verified with `bun run test`, `bun run typecheck` and `bun run check`
+(`bun run test:db` only if the API is touched — the port never touches it); the idea doc status is
+updated when a slice lands.
 
 ## Done (committed)
 
@@ -22,16 +22,20 @@ touched — the port never touches it); update the idea doc status when a slice 
   terms Panels with Add account primary; create-team card on a Panel; admin title/unavailable panel,
   team settings Panel with primary Save, invites/members Panels with `DataTable` shells, primary
   Create invite, and flat mobile `InviteList`/`MemberList` rows (decisions in `ui-rework.md` §11.9).
-- **Prototype (uncommitted design lab)** — Hextech Console direction iterated to five surfaces:
+- **Prototype (design lab)** — Hextech Console direction iterated to five surfaces:
   Roster, Planner (09:00–00:00 grid, connected playable windows), Pools (per-player columns, `?`
   legend), Matches (enemy roster + op.gg/DeepLoL links, draft/VOD links, H2H beside opponent), Stats.
-  Quiet-glow rule recorded in `ui-rework.md` §11.1.
+  Quiet-glow rule recorded in `ui-rework.md` §11.1; the lab was removed in slice 10.
+- **Console port 10** — mobile/a11y sweep: wide tables scroll in their own containers, the mobile
+  game log uses the desktop table, welcome guttering, account wrapping/alignment and team-name
+  truncation; 44px touch-target floor; global focus-visible ring; keyboard/touch pool chip actions,
+  roster row selection, champion picker navigation and mobile avatar label; hover-only facts moved
+  to visible/accessible content; contrast/motion/token cleanup (decisions in `ui-rework.md` §11.10).
+  Prototype folder, route and script are gone.
 
-## Remaining — port slices (one patch each, stop for review)
+## Remaining — port slices
 
-| # | Slice | Scope | Tests first |
-| --- | --- | --- | --- |
-| 10 | **Mobile + a11y sweep, cleanup** | 360/390/740×360 audit, focus-visible, remove prototype folder/route/script, mark done | existing mobile tests |
+None — all port slices landed.
 
 ## Decisions confirmed (2026-12-19)
 
