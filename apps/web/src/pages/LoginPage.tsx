@@ -1,14 +1,22 @@
-import { Center, Loader, Stack, Text, Title } from '@mantine/core'
+import { Center, Divider, Loader, Stack, Text, Title } from '@mantine/core'
 import { IconBrandDiscord } from '@tabler/icons-react'
-import { Navigate } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { signInWithDiscord } from '../api/auth.ts'
 import { useMe } from '../api/hooks.ts'
+import { EmailSignInForm } from '../components/auth/EmailSignInForm.tsx'
 import { AuthPanel } from '../components/layout/AuthPanel.tsx'
 import { CreateTeamCard } from '../components/team/CreateTeamCard.tsx'
 import { Button } from '../components/ui/Button.tsx'
+import { authErrorMessage } from '../lib/auth/form.ts'
+import { safeNext } from '../lib/auth/next.ts'
 
 export function LoginPage() {
   const me = useMe()
+  const [params] = useSearchParams()
+  const next = safeNext(params.get('next'))
+  const oauthError = params.get('error')
+  // Unknown OAuth codes stay hidden; only the mapped ones are worth explaining.
+  const initialError = oauthError ? authErrorMessage(oauthError, '') : null
 
   // Already in a team: go straight there.
   if (me.data?.teamSlug) return <Navigate to={`/t/${me.data.teamSlug}/roster`} replace />
@@ -30,12 +38,14 @@ export function LoginPage() {
         <Text size="sm" c="dimmed">
           Roster, availability and scrims — one place instead of a spreadsheet.
         </Text>
+        <EmailSignInForm next={next} initialError={initialError} forgotHint />
+        <Divider label="or" labelPosition="center" />
         <Button
-          variant="primary"
+          variant="ghost"
           disabled={me.isPending}
-          onClick={() => void signInWithDiscord(`${window.location.origin}/`)}
+          onClick={() => void signInWithDiscord(`${window.location.origin}${next}`)}
         >
-          {me.isPending ? <Loader size="sm" color="#f4f7fd" /> : <IconBrandDiscord size={20} />}
+          {me.isPending ? <Loader size="sm" /> : <IconBrandDiscord size={20} />}
           Continue with Discord
         </Button>
         <Text size="xs" c="dimmed">

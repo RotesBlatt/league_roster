@@ -8,10 +8,40 @@
  */
 import { mock } from 'bun:test'
 
+export type AuthFailure = { code?: string; message?: string }
+
+/** What the mocked email calls recorded, and what they should answer. Reset per test. */
+export const authState: {
+  signInFailure: AuthFailure | null
+  signUpFailure: AuthFailure | null
+  sentSignIns: { email: string; password: string }[]
+  sentSignUps: { email: string; name: string; password: string }[]
+} = {
+  signInFailure: null,
+  signUpFailure: null,
+  sentSignIns: [],
+  sentSignUps: [],
+}
+
+export function resetAuthState() {
+  authState.signInFailure = null
+  authState.signUpFailure = null
+  authState.sentSignIns = []
+  authState.sentSignUps = []
+}
+
 export function installAuthMock() {
   mock.module('../src/api/auth.ts', () => ({
     authClient: {},
     signInWithDiscord: async () => {},
+    signInWithEmail: async (input: { email: string; password: string }) => {
+      authState.sentSignIns.push(input)
+      return authState.signInFailure
+    },
+    signUpWithEmail: async (input: { email: string; name: string; password: string }) => {
+      authState.sentSignUps.push(input)
+      return authState.signUpFailure
+    },
     signOut: async () => {},
   }))
 }

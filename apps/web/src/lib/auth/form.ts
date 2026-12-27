@@ -85,5 +85,8 @@ export function authErrorMessage(
   code: string | null | undefined,
   fallback = 'Something went wrong. Try again.',
 ): string {
-  return (code && AUTH_MESSAGES[code]) || fallback
+  // better-auth answers codes in UPPER_SNAKE everywhere except the OAuth redirect URL, which
+  // carries the lower-case form (`account_not_linked`). One lookup accepts both.
+  const key = code?.toUpperCase()
+  return (key && AUTH_MESSAGES[key]) || fallback
 }

@@ -67,8 +67,9 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage('PASSWORD_TOO_SHORT')).toContain(String(PASSWORD_MIN_LENGTH))
   })
 
-  test('maps a refused Discord link to the password path', () => {
+  test('maps a refused Discord link to the password path, in either case', () => {
     expect(authErrorMessage('ACCOUNT_NOT_LINKED')).toContain('sign in with email and password')
+    expect(authErrorMessage('account_not_linked')).toContain('sign in with email and password')
   })
 
   test('unknown or missing codes fall back to the given default', () => {

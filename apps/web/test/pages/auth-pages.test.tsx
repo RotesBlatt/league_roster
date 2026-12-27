@@ -48,13 +48,18 @@ beforeEach(() => {
 })
 
 describe('auth entry pages', () => {
-  test('login sits in the narrow column with Discord as the one primary action', async () => {
+  test('login sits in the narrow column with Sign in as the one primary action', async () => {
     const { container } = renderAt('/login')
 
     expect(await screen.findByText('Continue with Discord')).toBeDefined()
     expect(narrowColumn(container)?.textContent).toContain('League Roster')
 
-    expect(primaryButtons(container)).toHaveLength(1)
+    const primary = primaryButtons(container)
+    expect(primary).toHaveLength(1)
+    expect(primary[0]?.textContent).toContain('Sign in')
+    expect(
+      screen.getByRole('button', { name: 'Continue with Discord' }).getAttribute('data-variant'),
+    ).toBe('ghost')
   })
 
   test('new-team sits in the narrow column with Create team as the one primary action', async () => {
