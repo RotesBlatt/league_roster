@@ -12,6 +12,17 @@ import type { Role } from './team.ts'
 export const DISPLAY_NAME_MAX = 40
 
 /**
+ * The one display-name rule: trimmed, non-empty, at most DISPLAY_NAME_MAX characters.
+ * `null` means the raw value cannot be used. Sign-up, the profile form and the completeness
+ * checklist all read this, so they cannot disagree about what a valid name is.
+ */
+export function normalizeDisplayName(raw: string): string | null {
+  const name = raw.trim()
+  if (name.length === 0 || name.length > DISPLAY_NAME_MAX) return null
+  return name
+}
+
+/**
  * What a profile is judged by. The setup checklist and the "profile complete" rule read the same
  * list, so the two cannot disagree about what is still missing.
  *
@@ -34,9 +45,9 @@ export type ProfileState = {
  */
 export function missingProfileFields(profile: ProfileState): ProfileField[] {
   const missing: ProfileField[] = []
-  const name = profile.displayName?.trim() ?? ''
+  const name = profile.displayName === null ? null : normalizeDisplayName(profile.displayName)
 
-  if (name.length === 0 || name.length > DISPLAY_NAME_MAX) missing.push('displayName')
+  if (name === null) missing.push('displayName')
   if (!profile.preferredRole) missing.push('preferredRole')
   if (profile.accountCount < 1) missing.push('riotAccount')
 

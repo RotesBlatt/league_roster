@@ -4,6 +4,7 @@ import {
   isValidBirthday,
   MEMBER_STATUSES,
   missingProfileFields,
+  normalizeDisplayName,
   ROLE_LABELS,
   ROLES,
   TIERS,
@@ -75,6 +76,18 @@ describe('missingProfileFields', () => {
     expect(missingProfileFields({ ...complete, displayName: 'x'.repeat(41) })).toEqual([
       'displayName',
     ])
+  })
+})
+
+describe('normalizeDisplayName', () => {
+  test('trims the name and applies the shared limit', () => {
+    expect(normalizeDisplayName('  Julius  ')).toBe('Julius')
+    expect(normalizeDisplayName('x'.repeat(40))).toBe('x'.repeat(40))
+  })
+
+  test('blank and overlong names have no usable value', () => {
+    expect(normalizeDisplayName('   ')).toBeNull()
+    expect(normalizeDisplayName('x'.repeat(41))).toBeNull()
   })
 })
 
