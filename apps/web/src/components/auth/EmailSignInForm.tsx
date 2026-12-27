@@ -1,4 +1,4 @@
-import { Alert, Anchor, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Anchor, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { type SubmitEvent, useState } from 'react'
@@ -68,9 +68,8 @@ export function EmailSignInForm({
           value={email}
           onChange={(event) => setEmail(event.currentTarget.value)}
         />
-        <TextInput
+        <PasswordInput
           label="Password"
-          type="password"
           value={password}
           onChange={(event) => setPassword(event.currentTarget.value)}
         />

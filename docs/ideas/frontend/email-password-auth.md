@@ -1,7 +1,9 @@
 # Idea — log in with email and password as well as Discord
 
 **Status:** in progress — the API half landed (email/password enabled, rate rules, display-name hook,
-`GET`/`POST /api/me/password` with set, change, session revocation); the web pages are next.
+`GET`/`POST /api/me/password` with set, change, session revocation) and so did `/login` and
+`/signup` with the email/password form; still open: `/join/:code` options and the `/profile`
+password section.
 **Depends on:** nothing. It sits on better-auth's existing `account.password` column and the user /
 account tables already in `apps/api/src/db/schema.ts`.
 **Introduces:** `emailAndPassword` enabled in `createAuth` with explicit rate rules and a display-name
@@ -78,9 +80,11 @@ linked. Reset by email is a later idea, and needs the mail infrastructure this o
 
 ### 3.4 Sign-up form: email, display name, password
 
-Matches what Discord supplies today (name, email, image) minus the avatar. No confirm-password field;
-the password rule stays better-auth's default length (minimum 8, maximum 128, no complexity
-requirements) and is mirrored by the signup/login form validation so both sides agree.
+Matches what Discord supplies today (name, email, image) minus the avatar. No confirm-password field:
+with no password reset in v1 the safeguard against a typo is a show/hide password toggle on the
+password inputs, not a second field. The password rule stays better-auth's default length (minimum
+8, maximum 128, no complexity requirements) and is mirrored by the signup/login form validation so
+both sides agree.
 
 The display name follows the app's canonical profile rule (`DISPLAY_NAME_MAX` in
 `packages/shared/src/profile.ts`): trimmed, non-empty, at most 40 characters. It is validated in a

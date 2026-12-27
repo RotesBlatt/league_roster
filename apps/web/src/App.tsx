@@ -11,6 +11,7 @@ import { NewTeamPage } from './pages/NewTeamPage.tsx'
 import { PoolsPage } from './pages/PoolsPage.tsx'
 import { ProfilePage } from './pages/ProfilePage.tsx'
 import { RosterPage } from './pages/RosterPage.tsx'
+import { SignupPage } from './pages/SignupPage.tsx'
 import { StatsPage } from './pages/StatsPage.tsx'
 import { WeekPlannerPage } from './pages/WeekPlannerPage.tsx'
 import { WelcomePage } from './pages/WelcomePage.tsx'
@@ -31,6 +32,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
       <Route path="/join/:code" element={<JoinPage />} />
       {/* outside the gate on purpose: it is where the gate sends you, and it must not need a team */}
       <Route path="/welcome" element={<WelcomePage />} />
