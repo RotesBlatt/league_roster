@@ -42,8 +42,9 @@ membership rules do not change — only the identity provider does.
   - `changePassword` accepts `revokeOtherSessions`; when true it deletes every session, creates a
     fresh one and sets its cookie on the endpoint's own response (so a server-side caller must
     forward that `Set-Cookie`).
-  - Rate limiting is enabled only in production and defaults to 100 requests per 10 s per IP, in a
-    per-process memory store, with **no special rules** for `/sign-in/email` or `/sign-up/email`.
+  - Rate limiting is enabled only in production, in a per-process memory store: 100 requests per
+    10 s per IP by default, with built-in special rules of 3 requests per 10 s for paths starting
+    `/sign-in`, `/sign-up`, `/change-password` and `/change-email`.
   - `/sign-up/email` accepts `name` as any string (empty, untrimmed, unbounded).
   - Signing in with Discord when its email matches an existing non-Discord user is **refused** by
     better-auth's default account linking, because the local user's `emailVerified` is false; the
@@ -142,9 +143,12 @@ victim later signs in with Discord.
 ### 3.10 Rate limiting on auth endpoints
 
 Explicit `rateLimit.customRules` for `/sign-in/email` and `/sign-up/email` (5 requests per 60 s per
-IP), keeping better-auth's defaults for the rest. Still the in-memory store (single API container in
-docker-compose), so it is a speed bump rather than a distributed limiter; acceptable for an
-invite-gated app and revisit if the deployment shows abuse.
+IP, in `apps/api/src/lib/auth-rate-limit.ts`), overriding better-auth's built-in 3 per 10 s on those
+paths — stricter over a minute (5 vs 18) and five tries instead of three for a typo. The rules live
+in a plain module (`apps/api/src/lib/auth-rate-limit.ts`); the limiter itself is integration-tested
+with an enabled test context. Still the in-memory store (single API container in docker-compose), so it is
+a speed bump rather than a distributed limiter; acceptable for an invite-gated app and revisit if
+the deployment shows abuse.
 
 ## 4. The seam
 

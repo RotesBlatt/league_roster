@@ -49,7 +49,9 @@ export type TestContext = {
 }
 
 /** Creates a throwaway database, migrates it, and returns a wired context. */
-export async function createTestContext(options: { migrate?: boolean } = {}): Promise<TestContext> {
+export async function createTestContext(
+  options: { migrate?: boolean; rateLimit?: boolean } = {},
+): Promise<TestContext> {
   const name = `lol_test_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`
   const admin = postgres(adminUrl!, { max: 1, onnotice: () => {} })
   await admin.unsafe(`CREATE DATABASE "${name}"`)
@@ -66,7 +68,7 @@ export async function createTestContext(options: { migrate?: boolean } = {}): Pr
     db,
     client,
     url: target.toString(),
-    auth: createAuth(db),
+    auth: createAuth(db, { rateLimit: options.rateLimit }),
     close,
     drop: async () => {
       await close()

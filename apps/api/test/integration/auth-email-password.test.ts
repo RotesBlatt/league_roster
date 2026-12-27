@@ -75,6 +75,25 @@ describe('email/password sign-up', () => {
   })
 })
 
+describe('auth rate limiting', () => {
+  test('the sixth sign-in attempt in a minute is refused', async () => {
+    const limited = await createTestContext({ rateLimit: true })
+    const limitedServer = createTestApp(limited)
+    try {
+      const body = { email: 'nobody@test.local', password: 'wrong password' }
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const res = await limitedServer.call('/api/auth/sign-in/email', { method: 'POST', body })
+        expect(res.status).toBe(401)
+      }
+      const blocked = await limitedServer.call('/api/auth/sign-in/email', { method: 'POST', body })
+      expect(blocked.status).toBe(429)
+    } finally {
+      limitedServer.close()
+      await limited.drop()
+    }
+  })
+})
+
 describe('email/password sign-in', () => {
   test('the right password signs in; the wrong one is refused', async () => {
     const ok = await server.call('/api/auth/sign-in/email', {

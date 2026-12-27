@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { createAuthDatabase, type Db, db as defaultDb } from './db/index.ts'
 import { env } from './env.ts'
+import { AUTH_RATE_LIMIT_RULES } from './lib/auth-rate-limit.ts'
 
 /**
  * Origins allowed to call /api/auth/*.
@@ -18,7 +19,11 @@ export const trustedOrigins = [
   ]),
 ]
 
-export function createAuth(database: Db = defaultDb) {
+export function createAuth(
+  database: Db = defaultDb,
+  /** tests turn the limiter on; otherwise better-auth enables it in production only */
+  options: { rateLimit?: boolean } = {},
+) {
   return betterAuth({
     baseURL: env.betterAuthUrl,
     secret: env.secret,
@@ -38,6 +43,11 @@ export function createAuth(database: Db = defaultDb) {
 
     // Email/password sits beside Discord; both providers sign into the same user table.
     emailAndPassword: { enabled: true },
+
+    rateLimit: {
+      enabled: options.rateLimit,
+      customRules: AUTH_RATE_LIMIT_RULES,
+    },
 
     session: {
       expiresIn: 60 * 60 * 24 * 30, // 30 days
