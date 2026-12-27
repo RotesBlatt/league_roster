@@ -113,3 +113,70 @@ describe('POST /api/me/password: set', () => {
     expect(((await res.json()) as { code?: string }).code).toBe('PASSWORD_TOO_SHORT')
   })
 })
+
+describe('POST /api/me/password: change', () => {
+  test('verifies the current password and revokes other sessions', async () => {
+    const email = 'changer@example.test'
+    const signUp = await server.call('/api/auth/sign-up/email', {
+      method: 'POST',
+      body: { email, name: 'Changer', password: 'the first password' },
+    })
+    expect(signUp.status).toBe(200)
+    const firstSession = cookieFrom(signUp)
+
+    const second = await server.call('/api/auth/sign-in/email', {
+      method: 'POST',
+      body: { email, password: 'the first password' },
+    })
+    expect(second.status).toBe(200)
+    const secondSession = cookieFrom(second)
+
+    const changed = await server.call('/api/me/password', {
+      method: 'POST',
+      cookie: firstSession,
+      body: { currentPassword: 'the first password', newPassword: 'the second password' },
+    })
+    expect(changed.status).toBe(200)
+    expect(await changed.json()).toEqual({ hasPassword: true })
+
+    // the replacing session cookie keeps this browser signed in
+    const currentSession = cookieFrom(changed)
+    expect((await server.call('/api/me', { cookie: currentSession })).status).toBe(200)
+    // the other device is signed out
+    expect((await server.call('/api/me', { cookie: secondSession })).status).toBe(401)
+    // the old password no longer works; the new one does
+    const oldSignIn = await server.call('/api/auth/sign-in/email', {
+      method: 'POST',
+      body: { email, password: 'the first password' },
+    })
+    expect(oldSignIn.status).toBe(401)
+    const newSignIn = await server.call('/api/auth/sign-in/email', {
+      method: 'POST',
+      body: { email, password: 'the second password' },
+    })
+    expect(newSignIn.status).toBe(200)
+  })
+
+  test('a wrong current password is refused and leaves the password alone', async () => {
+    const email = 'wrong-password@example.test'
+    const signUp = await server.call('/api/auth/sign-up/email', {
+      method: 'POST',
+      body: { email, name: 'Wrong', password: 'the first password' },
+    })
+    const cookie = cookieFrom(signUp)
+
+    const res = await server.call('/api/me/password', {
+      method: 'POST',
+      cookie,
+      body: { currentPassword: 'not the password', newPassword: 'the second password' },
+    })
+
+    expect(res.status).toBe(400)
+    expect(((await res.json()) as { code?: string }).code).toBe('INVALID_PASSWORD')
+    const stillWorks = await server.call('/api/auth/sign-in/email', {
+      method: 'POST',
+      body: { email, password: 'the first password' },
+    })
+    expect(stillWorks.status).toBe(200)
+  })
+})

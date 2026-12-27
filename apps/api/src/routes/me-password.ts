@@ -36,12 +36,34 @@ export function createMePasswordRoutes(db: Db, auth: Auth, authPlugin: AuthPlugi
       })
       .post(
         '/',
-        async ({ body, me, request, status }) => {
+        async ({ body, me, request, set, status }) => {
           if (await userHasPassword(db, me.id)) {
-            return status(422, {
-              code: 'CURRENT_PASSWORD_REQUIRED',
-              message: 'Current password is required',
-            })
+            if (!body.currentPassword) {
+              return status(422, {
+                code: 'CURRENT_PASSWORD_REQUIRED',
+                message: 'Current password is required',
+              })
+            }
+
+            try {
+              const result = await auth.api.changePassword({
+                body: {
+                  currentPassword: body.currentPassword,
+                  newPassword: body.newPassword,
+                  revokeOtherSessions: true,
+                },
+                headers: request.headers,
+                returnHeaders: true,
+              })
+              // Revoking every session mints a replacement for this browser; without handing
+              // its cookie back, the current device would be logged out too.
+              const cookie = result.headers.getSetCookie()[0]
+              if (cookie) set.headers['set-cookie'] = cookie
+              return { hasPassword: true }
+            } catch (error) {
+              if (error instanceof APIError) return status(error.statusCode, error.body)
+              throw error
+            }
           }
 
           try {
