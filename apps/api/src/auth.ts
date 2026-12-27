@@ -36,8 +36,8 @@ export function createAuth(database: Db = defaultDb) {
         }
       : {},
 
-    // Discord only. No passwords to store.
-    emailAndPassword: { enabled: false },
+    // Email/password sits beside Discord; both providers sign into the same user table.
+    emailAndPassword: { enabled: true },
 
     session: {
       expiresIn: 60 * 60 * 24 * 30, // 30 days
