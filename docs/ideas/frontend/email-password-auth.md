@@ -3,9 +3,9 @@
 **Status:** idea, nothing implemented.
 **Depends on:** nothing. It sits on better-auth's existing `account.password` column and the user /
 account tables already in `apps/api/src/db/schema.ts`.
-**Introduces:** `emailAndPassword` enabled in `createAuth`, a `/signup` page, an email/password form
-on `/login` and `/join/:code`, a password section in account settings, and a signed-in user's ability
-to set a password for the first time.
+**Introduces:** `emailAndPassword` enabled in `createAuth` with explicit rate rules and a display-name
+hook, `GET`/`POST /api/me/password` (set or change, guarded), a `/signup` page, an email/password
+form on `/login` and `/join/:code`, and a password section on `/profile`.
 
 ## 1. The idea
 
@@ -29,11 +29,25 @@ membership rules do not change — only the identity provider does.
 - The better-auth core tables are already in the schema; `account.password` exists, so **no migration
   is needed**.
 - `user.email` is populated from Discord and is `UNIQUE`, so an email/password signup with an
-  existing Discord member's address collides at the database.
+  existing Discord member's address collides at the database. better-auth lowercases the email on
+  signup and sign-in, so case variants do not create a second account.
 - Team entry is the invite link `/join/:code` or the "create a team" card on `/login`.
 - There is no mail/SMTP infrastructure anywhere in the repo.
 - The SPA has `/login` (Discord button, redirects to the team when already signed in) and
   `/join/:code` (signs in with Discord, then claims the invite).
+- Facts about the installed better-auth 1.7.31 that shape the plan:
+  - `setPassword` is a **server-only** endpoint — it has no HTTP path and is never registered on the
+    auth router; only `auth.api.setPassword(...)` can call it. `changePassword` is exposed over HTTP
+    but requires the current password, which a Discord-only user does not have.
+  - `changePassword` accepts `revokeOtherSessions`; when true it deletes every session, creates a
+    fresh one and sets its cookie on the endpoint's own response (so a server-side caller must
+    forward that `Set-Cookie`).
+  - Rate limiting is enabled only in production and defaults to 100 requests per 10 s per IP, in a
+    per-process memory store, with **no special rules** for `/sign-in/email` or `/sign-up/email`.
+  - `/sign-up/email` accepts `name` as any string (empty, untrimmed, unbounded).
+  - Signing in with Discord when its email matches an existing non-Discord user is **refused** by
+    better-auth's default account linking, because the local user's `emailVerified` is false; the
+    callback lands on the error URL with `error=account_not_linked`.
 
 ## 3. Decisions
 
@@ -56,13 +70,21 @@ is ever added, that is the natural moment to turn verification on.
 ### 3.3 Forgotten passwords: no reset in v1
 
 No self-service reset and no captain-assisted reset. An email/password-only member who forgets their
-password cannot recover in-app; a Discord-linked member can still sign in with Discord. Reset by email
-is a later idea, and needs the mail infrastructure this one avoids.
+password cannot recover in-app; a Discord-linked member can still sign in with Discord. `/login`
+carries one dimmed hint under the form saying reset is not available yet and to use Discord if it is
+linked. Reset by email is a later idea, and needs the mail infrastructure this one avoids.
 
 ### 3.4 Sign-up form: email, display name, password
 
 Matches what Discord supplies today (name, email, image) minus the avatar. No confirm-password field;
-the password rule stays better-auth's default (minimum 8 characters, no complexity requirements).
+the password rule stays better-auth's default length (minimum 8, maximum 128, no complexity
+requirements) and is mirrored by the signup/login form validation so both sides agree.
+
+The display name follows the app's canonical profile rule (`DISPLAY_NAME_MAX` in
+`packages/shared/src/profile.ts`): trimmed, non-empty, at most 40 characters. It is validated in a
+plain web form module **and** enforced server-side by a better-auth
+`databaseHooks.user.create.before` hook, so a direct POST to `/api/auth/sign-up/email` cannot store a
+name the app's own profile rule would reject.
 
 ### 3.5 Post-signup: signed in automatically
 
@@ -72,21 +94,32 @@ shows the existing "create a team" card. No second login step.
 
 ### 3.6 Screens
 
-- `/login` keeps the Discord button and adds an email/password form plus a link to `/signup`. Already
-  signed in still redirects to the team, or shows the create-team card.
-- `/signup` asks for email, display name and password, then returns to the origin (`/join/:code` or
-  `/`).
+- `/login` keeps the Discord button and adds an email/password form plus a link to `/signup` and the
+  dimmed forgotten-password hint. Already signed in still redirects to the team, or shows the
+  create-team card.
+- `/signup` asks for email, display name and password, then returns to `?next=` (default `/`).
 - `/join/:code` offers both sign-in options; both come back to the same invite and claim it.
 - No tab switcher on `/login`: one form, one link.
 
+**Return destination:** email/password calls do not redirect server-side the way Discord's
+`callbackURL` does, so the destination travels as `?next=` on `/login` and `/signup` (default `/`,
+e.g. `/join/abc` links to `/signup?next=/join/abc`). It is accepted only as a single-slash
+app-relative path (no `//host`, no absolute URL), in a pure helper the pages and the Discord
+`callbackURL` both use. Navigation to `next` happens **only after the sign-in/sign-up call succeeded
+and a session exists** — never just because the query parameter is present.
+
 ### 3.7 Password management in account settings
 
-One section, two shapes:
+One section on `/profile` only (`PasswordSection`, below `AccountsSection`), not shared with
+`/welcome` — a new member should not be asked about a password while completing their profile. Two
+shapes:
 
-- Discord-only user: **Set password** (new password only, no current password);
-- email/password user: **Change password** (current password + new password).
+- no password yet (Discord-only user): **Set password** (new password only, no current password);
+- password exists: **Change password** (current password + new password).
 
-No email change in v1.
+The section learns its shape from `GET /api/me/password`. Changing a password **revokes other
+sessions** (the current browser stays signed in, via the forwarded session cookie). No email change
+in v1.
 
 ### 3.8 Error messages
 
@@ -94,31 +127,62 @@ The duplicate-email sign-up message names the collision explicitly ("email alrea
 though that confirms an account exists. On an invite-gated team app the usability of the message
 matters more than hiding account existence.
 
+A Discord login whose email matches an existing email/password account is refused by better-auth's
+default linking (the local email is unverified). `/login` maps `?error=account_not_linked` to a clear
+"this email is already registered — sign in with email and password instead" message.
+
+### 3.9 No auto-linking until email verification exists
+
+Deferred to a later idea: once email verification lands, decide whether a Discord login with a
+verified matching email may link to an existing email/password account (and whether the old password
+is cleared as part of the link). With unverified local emails today, implicit linking would let
+someone pre-register a victim's email with a password they know and keep that password after the
+victim later signs in with Discord.
+
+### 3.10 Rate limiting on auth endpoints
+
+Explicit `rateLimit.customRules` for `/sign-in/email` and `/sign-up/email` (5 requests per 60 s per
+IP), keeping better-auth's defaults for the rest. Still the in-memory store (single API container in
+docker-compose), so it is a speed bump rather than a distributed limiter; acceptable for an
+invite-gated app and revisit if the deployment shows abuse.
+
 ## 4. The seam
 
 ```text
-apps/api/src/auth.ts            ← emailAndPassword: { enabled: true }
-apps/web/src/api/auth.ts        ← signIn.email / signUp.email / setPassword / changePassword wrappers
-apps/web/src/pages/LoginPage.tsx   ← Discord + email/password form + /signup link
-apps/web/src/pages/SignupPage.tsx  ← new route /signup
-apps/web/src/pages/JoinPage.tsx    ← both options, return to the invite
-account settings page/component   ← set/change password
-apps/web/test/auth-mock.ts         ← surface kept complete, per its own note
+apps/api/src/auth.ts                 ← emailAndPassword: { enabled: true }, rateLimit.customRules,
+                                        databaseHooks.user.create.before (display-name rule)
+apps/api/src/routes/me.ts            ← GET/POST /api/me/password ({ auth: true } guard):
+                                        set via auth.api.setPassword, change via
+                                        auth.api.changePassword (revokeOtherSessions + forward
+                                        Set-Cookie)
+apps/api/test/integration/           ← throwaway-database tests for all of the above
+apps/web/src/api/auth.ts             ← signIn.email / signUp.email wrappers + get/set/change password
+                                        wrappers via the Eden API (never better-auth account endpoints)
+apps/web/src/lib/auth/               ← plain modules: form validation, error-code → message mapping,
+                                        ?next= sanitising, hasPassword shape selection
+apps/web/src/pages/LoginPage.tsx     ← Discord + email/password form + /signup link + error mapping
+apps/web/src/pages/SignupPage.tsx    ← new route /signup
+apps/web/src/pages/JoinPage.tsx      ← both options, return to the invite via ?next=
+apps/web/src/components/profile/PasswordSection.tsx ← Set/Change password, on /profile only
+apps/web/test/auth-mock.ts           ← surface kept complete, per its own note
 ```
 
-No new env vars, no schema migration, no API routes: better-auth's handler already serves
-`/api/auth/*`, and the existing session/guard code reads whatever session better-auth creates.
+No new env vars, no schema migration. The auth handler already serves `/api/auth/*`, and the existing
+session/guard code reads whatever session better-auth creates. The one addition to the API surface is
+the guarded `/api/me/password` pair.
 
 ## 5. Verification
 
 1. **API integration (Postgres, throwaway-database harness)**: email/password sign-up creates a user
    and session; sign-in works; wrong password fails; duplicate email (against an existing Discord
-   user's email) is rejected; a signed-in Discord-only user can set a password and then log in with
-   it; change-password requires the current password.
-2. **Web unit tests**: the auth form logic in plain modules (validation, error mapping), pages tested
-   through the existing auth mock and api mock: `/login` shows both options, `/signup` submits email +
-   name + password, `/join/:code` returns to the invite after sign-up, account settings shows Set
-   password vs Change password based on the user's providers.
+   user's email) is rejected; sign-up rejects a blank or overlong display name; a signed-in
+   Discord-only user can set a password and then log in with it; `GET /api/me/password` flips from
+   false to true; change-password requires the current password and revokes other sessions while the
+   current cookie still works; the password routes answer 401 when signed out.
+2. **Web unit tests**: plain modules (validation, error mapping, `?next=` sanitising); pages through
+   the existing auth mock and api mock: `/login` shows both options and maps `account_not_linked`,
+   `/signup` submits email + name + password and returns to `next`, `/join/:code` returns to the
+   invite after sign-up, `/profile` shows Set password vs Change password based on `hasPassword`.
 3. **Manual**: sign up from an invite link and land in the team; Discord user sets a password, signs
    out, signs in with email; duplicate-email signup shows the clear message.
 
@@ -126,16 +190,17 @@ No new env vars, no schema migration, no API routes: better-auth's handler alrea
 
 | # | Patch | Touches | Notes |
 | --- | --- | --- | --- |
-| 1 | **API**: enable `emailAndPassword` in `createAuth` + integration tests | `apps/api/src/auth.ts`, `apps/api/test/integration/` | test-first; no route or schema change |
-| 2 | **Web**: auth client wrappers, `/login` form, `/signup` page, auth mock + tests | `api/auth.ts`, pages, tests | email/password signup and login usable |
-| 3 | **Web**: `/join/:code` offers email/password and returns to the invite | `JoinPage.tsx`, tests | invite flow parity with Discord |
-| 4 | **Web**: account settings Set/Change password | settings component, tests | existing Discord users can switch over |
+| 1 | **Doc**: record the corrected seam and decisions | `docs/ideas/frontend/email-password-auth.md` | this revision |
+| 2 | **API**: enable `emailAndPassword`, rate rules, display-name hook, `GET`/`POST /api/me/password` + integration tests | `apps/api/src/auth.ts`, routes, `apps/api/test/integration/` | test-first; no schema change |
+| 3 | **Web**: auth client wrappers, validation/error/next modules, `/login` form, `/signup` page, auth mock + tests | `api/auth.ts`, `lib/auth/`, pages, tests | email/password signup and login usable |
+| 4 | **Web**: `/join/:code` offers email/password and returns to the invite | `JoinPage.tsx`, tests | invite flow parity with Discord |
+| 5 | **Web**: `PasswordSection` on `/profile` | profile component, tests | existing Discord users can switch over |
 
 ## 7. Open questions
 
 None blocking. Deferred by decision:
 
 1. **Password reset by email** — later idea; needs SMTP, and is the moment to reconsider verification.
-2. **Changing login email** — out of scope for v1.
-3. **Rate limiting on auth endpoints** — rely on better-auth's built-in behaviour for now; revisit if
-   the deployment shows abuse.
+2. **Auto-linking Discord on matching email** — later idea, after email verification (§3.9).
+3. **Changing login email** — out of scope for v1.
+4. **Distributed rate limiting / abuse monitoring** — revisit if the deployment shows abuse.
