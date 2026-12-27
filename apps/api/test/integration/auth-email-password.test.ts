@@ -57,6 +57,32 @@ describe('email/password sign-up', () => {
     expect(me.status).toBe(200)
   })
 
+  test('stores the display name trimmed', async () => {
+    const email = 'trimmed@example.test'
+    const res = await server.call('/api/auth/sign-up/email', {
+      method: 'POST',
+      body: { email, name: '  Trimmed  ', password: credentials.password },
+    })
+    expect(res.status).toBe(200)
+    const [row] = await ctx.db.select().from(user).where(eq(user.email, email))
+    expect(row?.name).toBe('Trimmed')
+  })
+
+  test('refuses a blank or overlong display name without creating a user', async () => {
+    for (const [email, name] of [
+      ['blank@example.test', '   '],
+      ['long@example.test', 'x'.repeat(41)],
+    ] as const) {
+      const res = await server.call('/api/auth/sign-up/email', {
+        method: 'POST',
+        body: { email, name, password: credentials.password },
+      })
+      expect(res.status).toBe(400)
+      expect(((await res.json()) as { code?: string }).code).toBe('INVALID_DISPLAY_NAME')
+      expect(await ctx.db.select().from(user).where(eq(user.email, email))).toHaveLength(0)
+    }
+  })
+
   test('rejects an email that belongs to an existing Discord user', async () => {
     const discordUserId = await createUser(ctx, { name: 'Discord user' })
     const [discordUser] = await ctx.db.select().from(user).where(eq(user.id, discordUserId))

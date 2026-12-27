@@ -1,4 +1,5 @@
-import { betterAuth } from 'better-auth'
+import { DISPLAY_NAME_MAX, normalizeDisplayName } from '@lol/shared'
+import { APIError, betterAuth } from 'better-auth'
 import { createAuthDatabase, type Db, db as defaultDb } from './db/index.ts'
 import { env } from './env.ts'
 import { AUTH_RATE_LIMIT_RULES } from './lib/auth-rate-limit.ts'
@@ -47,6 +48,25 @@ export function createAuth(
     rateLimit: {
       enabled: options.rateLimit,
       customRules: AUTH_RATE_LIMIT_RULES,
+    },
+
+    // Every new user row goes through this, whichever provider created it: the name is the
+    // profile fallback, so it must satisfy the same rule the profile itself enforces.
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            const name = normalizeDisplayName(user.name)
+            if (name === null) {
+              throw new APIError('BAD_REQUEST', {
+                code: 'INVALID_DISPLAY_NAME',
+                message: `Display name must be 1 to ${DISPLAY_NAME_MAX} characters`,
+              })
+            }
+            return { data: { ...user, name } }
+          },
+        },
+      },
     },
 
     session: {

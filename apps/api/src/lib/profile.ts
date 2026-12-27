@@ -1,4 +1,10 @@
-import { DISPLAY_NAME_MAX, isValidBirthday, ROLES, type Role } from '@lol/shared'
+import {
+  DISPLAY_NAME_MAX,
+  isValidBirthday,
+  normalizeDisplayName,
+  ROLES,
+  type Role,
+} from '@lol/shared'
 import type { ProfileDto } from '../db/schema.types.ts'
 
 /**
@@ -44,13 +50,15 @@ export type NormalizedProfile = {
 export function normalizeProfileInput(input: ProfileInput, today: string): NormalizedProfile {
   const problems: ProfileProblem[] = []
 
-  const displayName = input.displayName.trim()
-  if (displayName.length === 0) {
-    problems.push({ field: 'displayName', message: 'Display name is required' })
-  } else if (displayName.length > DISPLAY_NAME_MAX) {
+  const trimmedName = input.displayName.trim()
+  const displayName = normalizeDisplayName(input.displayName)
+  if (displayName === null) {
     problems.push({
       field: 'displayName',
-      message: `Display name must be at most ${DISPLAY_NAME_MAX} characters`,
+      message:
+        trimmedName.length === 0
+          ? 'Display name is required'
+          : `Display name must be at most ${DISPLAY_NAME_MAX} characters`,
     })
   }
 
@@ -62,7 +70,7 @@ export function normalizeProfileInput(input: ProfileInput, today: string): Norma
 
   return {
     values: {
-      displayName,
+      displayName: displayName ?? trimmedName,
       preferredRole: input.preferredRole,
       // a rejected birthday is stored as null, never as the string that failed the check
       birthday: birthday !== null && isValidBirthday(birthday, today) ? birthday : null,
