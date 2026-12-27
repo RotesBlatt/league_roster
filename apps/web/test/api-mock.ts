@@ -33,6 +33,10 @@ export const apiState: {
   createTeam: Result
   /** PATCH /api/teams/:slug */
   renameTeam: Result
+  /** POST /api/invites/claim */
+  claimInvite: Result
+  /** the code handed to the claim write, for assertions */
+  sentClaimCode: string | undefined
   /** GET /api/me/profile */
   profile: Result
   /** PUT /api/me/profile */
@@ -175,6 +179,21 @@ export const apiState: {
   teamList: { data: [], error: null, status: 200 },
   createTeam: { data: null, error: null, status: 200 },
   renameTeam: { data: null, error: null, status: 200 },
+  claimInvite: {
+    data: {
+      id: 'claimed',
+      name: 'Player',
+      email: 'player@example.com',
+      image: null,
+      teamId: 't1',
+      teamSlug: 'alpha',
+      role: 'member',
+      status: 'active',
+    },
+    error: null,
+    status: 200,
+  },
+  sentClaimCode: undefined,
   profile: { data: null, error: null, status: 200 },
   profileSave: { data: null, error: null, status: 200 },
   rosterList: { data: [], error: null, status: 200 },
@@ -250,6 +269,7 @@ export const apiState: {
 
 export function resetApiState() {
   apiState.me = { data: null, error: null, status: 200 }
+  apiState.sentClaimCode = undefined
   apiState.statsList = { data: { players: [] }, error: null, status: 200 }
   apiState.refreshState = {
     data: { refreshable: true, lastRefreshAt: null, lastOutcome: null },
@@ -397,6 +417,15 @@ export function installApiMock() {
             },
           },
         ),
+      },
+      // global: the code identifies the team being joined
+      invites: {
+        claim: {
+          post: (body: { code: string }) => {
+            apiState.sentClaimCode = body.code
+            return Promise.resolve(apiState.claimInvite)
+          },
+        },
       },
       // global: a pool belongs to the person, so the write names no team
       pools: {

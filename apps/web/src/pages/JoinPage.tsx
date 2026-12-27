@@ -1,4 +1,4 @@
-import { Alert, Center, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Alert, Center, Divider, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { IconAlertCircle, IconBrandDiscord, IconUsersGroup } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../api/api.ts'
 import { signInWithDiscord } from '../api/auth.ts'
 import { isUnauthorized, useMe } from '../api/hooks.ts'
+import { EmailSignInForm } from '../components/auth/EmailSignInForm.tsx'
 import { AuthPanel } from '../components/layout/AuthPanel.tsx'
 import { Button } from '../components/ui/Button.tsx'
 
@@ -54,10 +55,12 @@ export function JoinPage() {
         <Stack>
           <Title order={3}>You have been invited</Title>
           <Text size="sm" c="dimmed">
-            Sign in with Discord to join the team.
+            Sign in or create an account to join the team.
           </Text>
+          <EmailSignInForm next={`/join/${encodeURIComponent(code)}`} />
+          <Divider label="or" labelPosition="center" />
           <Button
-            variant="primary"
+            variant="ghost"
             onClick={() =>
               void signInWithDiscord(`${window.location.origin}/join/${encodeURIComponent(code)}`)
             }
