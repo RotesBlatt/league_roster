@@ -4,6 +4,7 @@ import {
   DISPLAY_NAME_MAX,
   isPlatform,
   isValidBirthday,
+  normalizeDisplayName,
   type Platform,
   ROLES,
   type Role,
@@ -65,13 +66,12 @@ function toDraftState(
 export function draftProfile(draft: ProfileDraftState, today: string): Drafted<ProfileBody> {
   // tolerant by construction: this runs in an effect over cache-derived state, and a non-string
   // must read as "empty", never as a TypeError that takes the whole page down
-  const displayName = asString(draft.displayName).trim()
-  if (!displayName) return { ok: false, message: 'Give the display name.' }
-  if (displayName.length > DISPLAY_NAME_MAX) {
-    return {
-      ok: false,
-      message: `The display name must be at most ${DISPLAY_NAME_MAX} characters.`,
-    }
+  const rawName = asString(draft.displayName)
+  const displayName = normalizeDisplayName(rawName)
+  if (displayName === null) {
+    return rawName.trim().length === 0
+      ? { ok: false, message: 'Give the display name.' }
+      : { ok: false, message: `The display name must be at most ${DISPLAY_NAME_MAX} characters.` }
   }
 
   // the role is a preference, not optional: the roster and pools both read it
