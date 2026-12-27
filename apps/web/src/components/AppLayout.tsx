@@ -102,7 +102,7 @@ export function AppLayout({ me }: { me: Me }) {
 
   // the avatar menu is the bar's right-hand element on every width
   const avatarMenu = (
-    <Group gap="md" wrap="nowrap">
+    <Group gap="md" wrap="nowrap" className={styles.profile}>
       <Menu position="bottom-end" width={220} withinPortal>
         <Menu.Target>
           <Button variant="subtle" px="xs" aria-label={`Account menu for ${me.name}`}>

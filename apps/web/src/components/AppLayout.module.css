@@ -30,6 +30,11 @@
   color: var(--text);
 }
 
+/* the right-hand controls keep their full size; the team switcher label is what gives way */
+.profile {
+  flex-shrink: 0;
+}
+
 .nav {
   display: flex;
   align-items: stretch;
