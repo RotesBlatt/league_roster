@@ -1,9 +1,12 @@
 # Idea — log in with email and password as well as Discord
 
-**Status:** in progress — every slice is built: API (email/password enabled, rate rules,
-display-name hook, `GET`/`POST /api/me/password` with set, change, session revocation), web
-`/login`, `/signup`, `/join/:code` and the `/profile` password section. Waiting on the manual check
-before moving to `done/`.
+**Status:** done — 2026-12-27, commits `4b863eb`, `364ded3`, `abb7bd6`, `2696641`, `53ff079`,
+`e97319c`, `0e72e30`, `7e5c485`, `9eb5357`, `c147ce5`, `bfe0f97`, `08743c1`, `679a320`. Email/password
+sits beside Discord end to end: `emailAndPassword` enabled with credential rate rules and the
+display-name sign-up hook, guarded `GET`/`POST /api/me/password` (set or change, session revocation
+with the replacement cookie forwarded), `/login` and `/signup` with typed `?next=` and the
+`account_not_linked` message, both options on `/join/:code`, and the Set/Change password section on
+`/profile`.
 **Depends on:** nothing. It sits on better-auth's existing `account.password` column and the user /
 account tables already in `apps/api/src/db/schema.ts`.
 **Introduces:** `emailAndPassword` enabled in `createAuth` with explicit rate rules and a display-name
@@ -205,7 +208,31 @@ the guarded `/api/me/password` pair.
 | 4 | **Web**: `/join/:code` offers email/password and returns to the invite | `JoinPage.tsx`, tests | invite flow parity with Discord |
 | 5 | **Web**: `PasswordSection` on `/profile` | profile component, tests | existing Discord users can switch over |
 
-## 7. Open questions
+## 7. Decided while implementing
+
+- **Set-password needed its own route**: better-auth's `setPassword` is server-only, so
+  `POST /api/me/password` calls `auth.api.setPassword` or `auth.api.changePassword` server-side;
+  `GET /api/me/password → { hasPassword }` picks the form. A set on an existing password without
+  `currentPassword` answers 422 `CURRENT_PASSWORD_REQUIRED`.
+- **Change revokes other sessions** and the route forwards better-auth's replacement `Set-Cookie`
+  so the current browser stays signed in — covered by integration tests.
+- **Rate-limit fact correction**: better-auth built-in rules are 3 attempts per 10 s on
+  `/sign-in*` and `/sign-up*`; the explicit 5 per 60 s rule overrides them (stricter per minute,
+  friendlier to a typo). Enabled in production only.
+- **The display-name rule was unified**: shared `normalizeDisplayName` in
+  `packages/shared/src/profile.ts`, used by `missingProfileFields`, the API's `normalizeProfileInput`
+  and sign-up hook, and the web `draftProfile`.
+- **No auto-linking** on a Discord login whose email matches a password account; the OAuth redirect's
+  lowercase `account_not_linked` code is mapped to a clear message on `/login` (mapping upper-cases
+  codes, since API errors arrive upper-case).
+- **No confirm-password field**: a show/hide toggle (Mantine `PasswordInput`) on the sign-up, sign-in
+  and profile password fields is the typo safeguard, since there is no reset in v1 (§3.4).
+- **Login is the primary action** on `/login` and `/join/:code`; Discord is the ghost button below
+  the divider. On `/profile` the password button is ghost so "Add account" stays the one primary.
+- **`ApiError` carries the API error `code`** (`apps/web/src/api/result.ts`) so the password section
+  maps `INVALID_PASSWORD`, `PASSWORD_TOO_SHORT` etc. through `authErrorMessage`.
+
+## 8. Open questions
 
 None blocking. Deferred by decision:
 
