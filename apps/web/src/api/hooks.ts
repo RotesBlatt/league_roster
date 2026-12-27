@@ -78,6 +78,26 @@ export function useRefreshMe() {
 /** Cache keys in one place, so "what does saving invalidate?" is answerable here. */
 export const PROFILE_KEY = ['profile'] as const
 export const RIOT_ACCOUNTS_KEY = ['riot-accounts'] as const
+export const PASSWORD_KEY = ['password'] as const
+
+/** Whether the signed-in user already has a password (drives Set vs Change in the profile). */
+export function usePasswordStatus() {
+  return useQuery({
+    queryKey: PASSWORD_KEY,
+    queryFn: () => unwrap(api.me.password.get()),
+    retry: false,
+  })
+}
+
+/** Set or change the password: the API decides which shape the body means. */
+export function useSavePassword() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { newPassword: string; currentPassword?: string }) =>
+      unwrap(api.me.password.post(body)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PASSWORD_KEY }),
+  })
+}
 
 /**
  * The player's own profile — global, not team-scoped, like the API route behind it.

@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import {
   authErrorMessage,
   draftLogin,
+  draftPasswordChange,
+  draftPasswordSet,
   draftSignup,
   PASSWORD_MIN_LENGTH,
 } from '../../../src/lib/auth/form.ts'
@@ -75,5 +77,30 @@ describe('authErrorMessage', () => {
   test('unknown or missing codes fall back to the given default', () => {
     expect(authErrorMessage('SOMETHING_NEW')).toBe('Something went wrong. Try again.')
     expect(authErrorMessage(undefined, 'Login failed')).toBe('Login failed')
+  })
+})
+
+describe('password drafts', () => {
+  test('setting a password takes only the new one and applies the bounds', () => {
+    expect(draftPasswordSet({ newPassword: 'long enough password' })).toEqual({
+      ok: true,
+      body: { newPassword: 'long enough password' },
+    })
+    expect(draftPasswordSet({ newPassword: 'short' }).ok).toBe(false)
+  })
+
+  test('changing a password requires the current one and a valid new one', () => {
+    expect(
+      draftPasswordChange({ currentPassword: 'old password', newPassword: 'long enough password' }),
+    ).toEqual({
+      ok: true,
+      body: { currentPassword: 'old password', newPassword: 'long enough password' },
+    })
+    expect(
+      draftPasswordChange({ currentPassword: '', newPassword: 'long enough password' }).ok,
+    ).toBe(false)
+    expect(draftPasswordChange({ currentPassword: 'old password', newPassword: 'short' }).ok).toBe(
+      false,
+    )
   })
 })

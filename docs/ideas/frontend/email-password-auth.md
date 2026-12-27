@@ -1,8 +1,9 @@
 # Idea — log in with email and password as well as Discord
 
-**Status:** in progress — the API half landed (email/password enabled, rate rules, display-name hook,
-`GET`/`POST /api/me/password` with set, change, session revocation) and so did the web sign-in and
-sign-up pages, including `/join/:code`; still open: the `/profile` password section.
+**Status:** in progress — every slice is built: API (email/password enabled, rate rules,
+display-name hook, `GET`/`POST /api/me/password` with set, change, session revocation), web
+`/login`, `/signup`, `/join/:code` and the `/profile` password section. Waiting on the manual check
+before moving to `done/`.
 **Depends on:** nothing. It sits on better-auth's existing `account.password` column and the user /
 account tables already in `apps/api/src/db/schema.ts`.
 **Introduces:** `emailAndPassword` enabled in `createAuth` with explicit rate rules and a display-name

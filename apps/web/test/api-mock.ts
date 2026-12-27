@@ -33,6 +33,12 @@ export const apiState: {
   createTeam: Result
   /** PATCH /api/teams/:slug */
   renameTeam: Result
+  /** GET /api/me/password */
+  password: Result
+  /** POST /api/me/password */
+  passwordSet: Result
+  /** the body handed to POST /api/me/password, for assertions */
+  sentPassword: unknown
   /** POST /api/invites/claim */
   claimInvite: Result
   /** the code handed to the claim write, for assertions */
@@ -179,6 +185,9 @@ export const apiState: {
   teamList: { data: [], error: null, status: 200 },
   createTeam: { data: null, error: null, status: 200 },
   renameTeam: { data: null, error: null, status: 200 },
+  password: { data: { hasPassword: false }, error: null, status: 200 },
+  passwordSet: { data: { hasPassword: true }, error: null, status: 200 },
+  sentPassword: undefined,
   claimInvite: {
     data: {
       id: 'claimed',
@@ -270,6 +279,9 @@ export const apiState: {
 export function resetApiState() {
   apiState.me = { data: null, error: null, status: 200 }
   apiState.sentClaimCode = undefined
+  apiState.password = { data: { hasPassword: false }, error: null, status: 200 }
+  apiState.passwordSet = { data: { hasPassword: true }, error: null, status: 200 }
+  apiState.sentPassword = undefined
   apiState.statsList = { data: { players: [] }, error: null, status: 200 }
   apiState.refreshState = {
     data: { refreshable: true, lastRefreshAt: null, lastOutcome: null },
@@ -381,6 +393,13 @@ export function installApiMock() {
         // a pending query is a promise that never settles — no timers, no fake slow network
         get: () =>
           apiState.pending.me ? new Promise<never>(() => {}) : Promise.resolve(apiState.me),
+        password: {
+          get: () => Promise.resolve(apiState.password),
+          post: (body: unknown) => {
+            apiState.sentPassword = body
+            return Promise.resolve(apiState.passwordSet)
+          },
+        },
         profile: {
           get: () => {
             apiState.calls.profileGet += 1

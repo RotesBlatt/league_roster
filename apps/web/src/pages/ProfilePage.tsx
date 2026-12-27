@@ -1,5 +1,6 @@
 import { Stack } from '@mantine/core'
 import { AccountsSection } from '../components/profile/AccountsSection.tsx'
+import { PasswordSection } from '../components/profile/PasswordSection.tsx'
 import { ProfileSection } from '../components/profile/ProfileSection.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { PAGE_WIDTHS } from '../lib/ui/page-container.ts'
@@ -18,6 +19,7 @@ export function ProfilePage() {
 
       <ProfileSection />
       <AccountsSection />
+      <PasswordSection />
     </Stack>
   )
 }

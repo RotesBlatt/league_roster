@@ -26,6 +26,18 @@ describe('unwrap', () => {
     const failure = unwrap(Promise.resolve({ data: null, error: 'boom', status: 500 }))
     await expect(failure).rejects.toMatchObject({ status: 500, message: 'boom' })
   })
+
+  test('carries the error code so callers can map it to a message', async () => {
+    const failure = unwrap(
+      Promise.resolve({
+        data: null,
+        error: { value: { code: 'INVALID_PASSWORD', message: 'Invalid password' } },
+        status: 400,
+      }),
+    )
+
+    await expect(failure).rejects.toMatchObject({ status: 400, code: 'INVALID_PASSWORD' })
+  })
 })
 
 describe('messageOf', () => {

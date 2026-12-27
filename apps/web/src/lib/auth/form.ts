@@ -37,6 +37,16 @@ export function draftLogin(input: { email?: unknown; password?: unknown }): Draf
   return { ok: true, body: { email: email.email, password } }
 }
 
+function passwordProblem(password: string): string | null {
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+  }
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    return `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`
+  }
+  return null
+}
+
 export type SignupBody = { email: string; name: string; password: string }
 
 export function draftSignup(input: {
@@ -53,17 +63,36 @@ export function draftSignup(input: {
   }
 
   const password = asString(input.password)
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return {
-      ok: false,
-      message: `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
-    }
-  }
-  if (password.length > PASSWORD_MAX_LENGTH) {
-    return { ok: false, message: `Password must be at most ${PASSWORD_MAX_LENGTH} characters.` }
-  }
+  const problem = passwordProblem(password)
+  if (problem) return { ok: false, message: problem }
 
   return { ok: true, body: { email: email.email, name, password } }
+}
+
+export type PasswordSetBody = { newPassword: string }
+export type PasswordChangeBody = { currentPassword: string; newPassword: string }
+
+/** First password for a Discord-only user: only the new one is sent. */
+export function draftPasswordSet(input: { newPassword?: unknown }): Drafted<PasswordSetBody> {
+  const newPassword = asString(input.newPassword)
+  const problem = passwordProblem(newPassword)
+  if (problem) return { ok: false, message: problem }
+  return { ok: true, body: { newPassword } }
+}
+
+/** Password change: the current one proves the session's owner, the new one follows the bounds. */
+export function draftPasswordChange(input: {
+  currentPassword?: unknown
+  newPassword?: unknown
+}): Drafted<PasswordChangeBody> {
+  const currentPassword = asString(input.currentPassword)
+  if (currentPassword.length === 0) return { ok: false, message: 'Enter your current password.' }
+
+  const newPassword = asString(input.newPassword)
+  const problem = passwordProblem(newPassword)
+  if (problem) return { ok: false, message: problem }
+
+  return { ok: true, body: { currentPassword, newPassword } }
 }
 
 /** better-auth error codes → what the form shows. Unknown codes fall back to `fallback`. */
