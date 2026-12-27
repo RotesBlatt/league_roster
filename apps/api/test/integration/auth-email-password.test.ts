@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { account, user } from '../../src/db/schema.ts'
 import {
+  cookieFrom,
   createTestApp,
   createTestContext,
   createUser,
@@ -25,13 +26,6 @@ afterAll(async () => {
   server.close()
   await ctx.drop()
 })
-
-/** The cookie pairs from a response's `Set-Cookie`, ready to send back on the next request. */
-function cookieFrom(res: Response): string {
-  const cookies = res.headers.getSetCookie()
-  if (cookies.length === 0) throw new Error('response carried no session cookie')
-  return cookies.map((cookie) => cookie.split(';')[0]).join('; ')
-}
 
 const credentials = {
   email: 'player@example.com',

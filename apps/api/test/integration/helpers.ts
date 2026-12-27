@@ -173,6 +173,13 @@ export async function createSessionCookie(ctx: TestContext, userId: string): Pro
   return `better-auth.session_token=${token}.${encodeURIComponent(signature)}`
 }
 
+/** The cookie pairs from a response's `Set-Cookie`, ready to send back on the next request. */
+export function cookieFrom(res: Response): string {
+  const cookies = res.headers.getSetCookie()
+  if (cookies.length === 0) throw new Error('response carried no session cookie')
+  return cookies.map((cookie) => cookie.split(';')[0]).join('; ')
+}
+
 export type TestServer = {
   call: (
     path: string,

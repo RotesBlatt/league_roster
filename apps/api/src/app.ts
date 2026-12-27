@@ -18,6 +18,7 @@ import { createInviteRoutes } from './routes/invites.ts'
 import { createMatchdayRoutes } from './routes/matchdays.ts'
 import { createMatchRoutes } from './routes/matches.ts'
 import { createMeRoutes } from './routes/me.ts'
+import { createMePasswordRoutes } from './routes/me-password.ts'
 import { createMemberRoutes } from './routes/members.ts'
 import { createOpponentRoutes } from './routes/opponents.ts'
 import { createPlannerRoutes } from './routes/planner.ts'
@@ -166,6 +167,8 @@ export function createApp(options: AppOptions = {}) {
           .get('/health', () => ({ ok: true, uptime: process.uptime() }))
           // global: you can be signed in and not be in a team (yet)
           .use(createMeRoutes(authPlugin))
+          // global: login credentials belong to the person, not to a team
+          .use(createMePasswordRoutes(db, auth, authPlugin))
           // global: a person's own profile exists before (and without) any team
           .use(createProfileRoutes(db, authPlugin, requestLogger))
           // global: a pool belongs to the person, so the write names no team and no owner
