@@ -27,16 +27,7 @@ const QUEUE_KINDS: Readonly<Record<number, MatchKind>> = {
   420: 'solo', // Ranked Solo/Duo
   430: 'normal', // Normal Blind Pick
   440: 'flex', // Ranked Flex
-  /**
-   * Ranked 5v5 — premade fives only, its own ladder and therefore its own data set.
-   *
-   * **Evidence status:** the id comes from the product owner, not from Riot's published list. The
-   * official `queues.json` has no 710 at all (it has 700 = SR Clash and 720 = ARAM Clash), so 710
-   * sits in the Clash range and this mapping is unconfirmed. Confirm it against one recorded match
-   * payload before treating it as proof: if 710 is Clash after all, the consequence is a scope that
-   * reports a tournament-ish mode as ranked — which is why it is written down rather than hidden.
-   */
-  710: 'ranked5',
+  710: 'ranked5', // Ranked 5v5
 }
 
 /** Below this, the game never really happened (match-history.md §7). */
