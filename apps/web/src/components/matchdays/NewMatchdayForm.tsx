@@ -8,11 +8,13 @@ import {
   formErrors,
   isSubmittable,
   type MatchdayDraft,
+  TIME_ERROR,
   TYPE_CHOICES,
   toBody,
 } from '../../lib/matchdays/matchday-form.ts'
 import { DatePicker } from '../ui/DatePicker.tsx'
 import { Select } from '../ui/Select.tsx'
+import { TimePicker } from '../ui/TimePicker.tsx'
 
 /**
  * Create a matchday (matchdays.md §1.1, §7, §12). **Any member** — the captain is not the team's
@@ -37,9 +39,12 @@ export function NewMatchdayForm({
   // B7: a fresh form is quiet. Errors only surface once the member has touched a field, so the
   // disabled button — not a wall of red — is the cue for an obviously empty field.
   const [touched, setTouched] = useState(false)
+  // the time field's typed text is unparseable: the draft keeps the last valid time, the error
+  // shows, and submit stays blocked until the text is fixed
+  const [timeInvalid, setTimeInvalid] = useState(false)
 
   const form = draft ?? emptyMatchdayDraft(today)
-  const errors = touched ? formErrors(form) : []
+  const errors = [...(touched ? formErrors(form) : []), ...(timeInvalid ? [TIME_ERROR] : [])]
   const update = (patch: Partial<MatchdayDraft>) => {
     setTouched(true)
     setDraft({ ...form, ...patch })
@@ -76,11 +81,11 @@ export function NewMatchdayForm({
           value={form.playDate === '' ? null : form.playDate}
           onChange={(value) => update({ playDate: value ?? '' })}
         />
-        <TextInput
+        <TimePicker
           label="Start time"
-          type="time"
-          value={form.startTime}
-          onChange={(event) => update({ startTime: event.currentTarget.value })}
+          value={form.startTime === '' ? null : form.startTime}
+          onChange={(value) => update({ startTime: value ?? '' })}
+          onInvalidChange={setTimeInvalid}
         />
         <Select
           label="Serie"
@@ -106,12 +111,13 @@ export function NewMatchdayForm({
             : 'The game rows arrive with the matchday — you enter the results later.'}
         </Text>
         <Button
-          disabled={!isSubmittable(form) || create.isPending}
+          disabled={!isSubmittable(form) || timeInvalid || create.isPending}
           loading={create.isPending}
           onClick={() =>
             create.mutate(toBody(form), {
               onSuccess: () => {
                 setDraft(null)
+                setTimeInvalid(false)
                 onDone?.()
               },
             })

@@ -64,6 +64,9 @@ export function emptyMatchdayDraft(today: string): MatchdayDraft {
   }
 }
 
+/** The start time's refusal, shared by the form's errors and the time field's invalid report. */
+export const TIME_ERROR = 'The start time is missing or invalid.'
+
 /** Every problem at once, like the route's own validator. */
 export function formErrors(draft: MatchdayDraft): string[] {
   const errors: string[] = []
@@ -76,7 +79,7 @@ export function formErrors(draft: MatchdayDraft): string[] {
 
   if (!DATE_PATTERN.test(draft.playDate)) errors.push('The date is missing.')
 
-  if (toStartMinute(draft.startTime) === null) errors.push('The start time is missing or invalid.')
+  if (toStartMinute(draft.startTime) === null) errors.push(TIME_ERROR)
 
   if (!BEST_OF_CHOICES.includes(draft.bestOf as (typeof BEST_OF_CHOICES)[number])) {
     errors.push('The series length is invalid.')
