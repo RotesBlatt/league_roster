@@ -16,6 +16,17 @@ set -e
 
 # Markdown is outside Biome's scope (biome.json), so a docs-only commit simply
 # processes zero files and the hook stays quiet.
+# GUI commit tools do not inherit the shell's PATH, so find Bun where it lives
+# before giving up. A missing Bun is a hook failure, not a silent skip.
+if command -v bun >/dev/null 2>&1; then
+  BUN=$(command -v bun)
+elif [ -x "$HOME/.bun/bin/bun" ]; then
+  BUN="$HOME/.bun/bin/bun"
+else
+  echo "pre-commit: bun not found — install Bun or add it to PATH" >&2
+  exit 1
+fi
+
 before=$(mktemp)
 after=$(mktemp)
 trap 'rm -f "$before" "$after"' EXIT
@@ -24,7 +35,7 @@ git diff --name-only | sort >"$before"
 
 # exit status is Biome's: 0 when everything was fixable or clean, 1 when a diagnostic
 # remained — so an unfixable error still stops the commit.
-bunx biome check --staged --write --no-errors-on-unmatched
+"$BUN" x biome check --staged --write --no-errors-on-unmatched
 
 git diff --name-only | sort >"$after"
 
