@@ -1,0 +1,41 @@
+/**
+ * The console's date control (matchday-form-ux.md §2): Mantine's `MaskedDateInput` wearing the
+ * console skin. Mantine's input is driven by CSS variables, so the skin is the variables — the
+ * same tokens the `Select` reads — not a fight over hashed class names.
+ *
+ * The calendar dropdown renders in a portal, so it does not inherit these; skinning the popup is
+ * its own step.
+ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.input {
+  --input-bg: var(--surface-3);
+  --input-bd: var(--border);
+  --input-bd-focus: var(--border-strong);
+  --input-color: var(--text);
+  --input-placeholder-color: var(--text-faint);
+  --input-fz: 12px;
+  --input-radius: 8px;
+  --input-padding-y: 6px;
+  --input-padding-inline-start: 10px;
+  --input-padding-inline-end: 10px;
+}
+
+.input :global(input) {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
