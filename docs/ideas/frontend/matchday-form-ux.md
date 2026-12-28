@@ -6,9 +6,10 @@ new controls are drawn with.
 **Interacts with:** `ui-rework.md` slice 7 (Matches) — the skin items (date, time, list sizing) sit
 on that slice's tokens; the opponent suggestions are behavioural and live outside ui-rework's
 skin-only rule.
-**Introduces:** `GET /opponents?q=` (substring search of the team's opponents, top 8), a
-console-style `DatePicker` and `TimePicker`/`TimeSelect` built on the `Select` visual language,
-and a `Combobox` on the modal's Opponent field.
+**Introduces:** `GET /opponents?q=` (substring search of the team's opponents, top 8, most
+recently played first), a console-skinned `DatePicker` (Mantine `@mantine/dates`, styled down)
+and a `TimePicker` (24h list + typed override) in `components/ui`, and a `Combobox` on the
+modal's Opponent field.
 **Triage:** ready-for-agent
 
 ## 1. The idea
@@ -38,24 +39,30 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
   keys + Enter pick, the list scrolls internally.
 - **Suggestions come from a new endpoint, substring match.** `GET /opponents?q=…` searches the
   team's `opponents` table, case-insensitive, using the same `lower(btrim(name))` normalisation as
-  the "same opponent" fold in `matchday-write.ts`; top ~8, newest first. Free text for a brand-new
-  opponent is always allowed.
+  the "same opponent" fold in `matchday-write.ts`; top ~8, **most recently played first** (latest
+  `matchday.playDate` per opponent, tie-break `createdAt`) — "recent" means what members remember,
+  not when the row was added. Free text for a brand-new opponent is always allowed.
 - **List opens on focus and on typing.** Focus with an empty input shows the team's recent
   opponents (top 8); typing filters with the substring match.
 - **The Serie overflow is fixed in the shared `Select`** (`components/ui/Select.tsx`), not local to
   this form: the open list becomes absolutely positioned under the control with a `max-height` and
   internal scroll. Every consumer (Liga, Serie, Win/Lose, Archived…) benefits.
-- **Date and time become console controls**, matching the `Select` visual language: a button-like
-  field opening a page-drawn, absolutely-positioned, internally scrolling popup. No native
-  `<input type="date">`/`<input type="time">` remains.
+- **Date and time become console controls**, matching the `Select` visual language: a field
+  opening an absolutely-positioned, internally scrolling popup. No native
+  `<input type="date">`/`<input type="time">` remains. Both are reusable components in
+  `components/ui` (the profile birthday field adopts the `DatePicker` later, in its own patch).
+- **The `DatePicker` is Mantine's `@mantine/dates` styled down** to the console skin — the
+  calendar math (month lengths, leap years, keyboard nav) is already solved there; the skin is CSS
+  we control. It displays `DD-MM-YYYY` and accepts typed `DD-MM-YYYY` only — display, input and
+  stored value are one format family (`YYYY-MM-DD` stays the stored format).
 - **Time is a 24-hour list** (15-minute steps, `HH:MM` labels) drawn in the brand colour — the
-  locale cannot override it, unlike the native input.
+  locale cannot override it, unlike the native input — **plus a typed `HH:MM` override**. An
+  unparseable typed value keeps the last valid time and surfaces the form's inline error; nothing
+  invalid can be submitted.
 - **The modal becomes `centered`, `size="xl"`, with a max-height and an internally scrolling form
   body** — the form stays inside the viewport and the dropdowns stay inside the form.
 - **Picking a suggestion only fills the field** — no head-to-head shortcut inside the modal; that
   page stays reachable from the opponent elsewhere.
-- **The date picker accepts typed `YYYY-MM-DD`** as well as picking from the calendar popup; the
-  text input and calendar show the same value.
 - **The time list uses fixed 15-minute steps** everywhere; no per-team configuration.
 
 ## 3. Suggested patch sequence (test-first each)
@@ -64,12 +71,15 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
    and normalisation, top-8 cap, empty `q` returns recent).
 2. **Shared `Select` fix:** absolute positioning + `max-height`/internal scroll; test the behaviour
    that matters without a DOM harness where possible.
-3. **Date control:** console-style `DatePicker` reusing the `Select` language.
-4. **Time control:** console-style 24h list in the brand colour.
+3. **Date control:** `DatePicker` in `components/ui` — Mantine `@mantine/dates` styled down to
+   the console skin, `DD-MM-YYYY` display and typed input.
+4. **Time control:** `TimePicker` in `components/ui` — 24h list in the brand colour plus typed
+   `HH:MM` override, keep-last-valid on bad input.
 5. **Opponent combobox:** wire the endpoint into the field, free text preserved.
 6. **Modal shell:** `centered`, `size="xl"`, capped height with internal form scroll.
 
 ## 4. Open questions
 
-None — all three were settled during grilling and recorded in §2 (suggestion list only, calendar
-+ typeable `YYYY-MM-DD`, 15-minute steps everywhere).
+None — settled during grilling and recorded in §2 (suggestion list only, Mantine `DatePicker`
+styled down displaying/accepting `DD-MM-YYYY`, time list + typed override with keep-last-valid on
+bad input, most-recently-played ordering, reusable `components/ui` controls).
