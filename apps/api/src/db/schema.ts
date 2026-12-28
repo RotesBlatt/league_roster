@@ -10,6 +10,7 @@ import {
   MATCHDAY_TYPES,
   MEMBER_STATUSES,
   POOL_KINDS,
+  QUEUES,
   RESULT_SOURCES,
   ROLES,
   TAGGABLE_KINDS,
@@ -1057,6 +1058,38 @@ export const accountSyncs = pgTable('account_sync', {
 })
 
 /**
+ * One observed rank change for an account and queue (rank-history.md §2).
+ *
+ * Change-only and kept forever: idle refreshes write nothing, and a queue that changed writes one
+ * row even while the others stay put. Null tier/division/lp is the unranked state, so the chart
+ * can break its line instead of drawing a fake zero.
+ */
+export const rankHistory = pgTable(
+  'rank_history',
+  {
+    id: text('id').primaryKey(),
+    riotAccountId: text('riotAccountId')
+      .notNull()
+      .references(() => riotAccounts.id, { onDelete: 'cascade' }),
+    queue: text('queue', { enum: QUEUES }).notNull(),
+    tier: text('tier', { enum: TIERS }),
+    division: text('division', { enum: DIVISIONS }),
+    lp: integer('lp'),
+    recordedAt: timestamp('recordedAt', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  (table) => [
+    index('rank_history_riotAccountId_queue_recordedAt_idx').on(
+      table.riotAccountId,
+      table.queue,
+      table.recordedAt.desc(),
+    ),
+    enumCheck('rank_history_queue_check', table.queue, QUEUES),
+    enumCheck('rank_history_tier_check', table.tier, TIERS),
+    enumCheck('rank_history_division_check', table.division, DIVISIONS),
+  ],
+)
+
+/**
  * A team the club has played or will play (§3 of matchdays.md). A row, not a string: "view past
  * matches against another team" is then a `WHERE`, and the name is typed once. `note` is the
  * accumulating scouting knowledge (§9) — it lives with the opponent so it is there next time.
@@ -1234,6 +1267,7 @@ export type TournamentRow = typeof tournaments.$inferSelect
 export type TournamentCodeRow = typeof tournamentCodes.$inferSelect
 export type TournamentGameRow = typeof tournamentGames.$inferSelect
 export type AccountSyncRow = typeof accountSyncs.$inferSelect
+export type RankHistoryRow = typeof rankHistory.$inferSelect
 export type OpponentRow = typeof opponents.$inferSelect
 export type MatchdayRow = typeof matchdays.$inferSelect
 export type MatchGameRow = typeof matchGames.$inferSelect

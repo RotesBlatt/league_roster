@@ -69,6 +69,11 @@ const SEED_OVERRIDES: Record<string, unknown> = {
   // pool_entry.kind, added by 0016 (champion-pools.md): same reason as the 0015 vocabularies — the
   // generic 'seed' literal is not one of the three kinds.
   'pool_entry.kind': 'main',
+  // 0032 (rank-history.md §2): the seeder writes 'seed' into every non-null column, and the
+  // queue/tier/division CHECKs name closed vocabularies.
+  'rank_history.queue': 'solo',
+  'rank_history.tier': 'GOLD',
+  'rank_history.division': 'II',
   // 0018 (match-history.md): the seeder writes 'seed'/0 into every writable column, including the
   // nullable ones, so each vocabulary guarded by a CHECK needs a legal literal here. `match.source =
   // 'manual'` is also what satisfies `match_riot_id_check` (a 'riot' row would need a real id), and
