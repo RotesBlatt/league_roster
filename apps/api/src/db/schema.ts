@@ -192,8 +192,13 @@ export const riotAccounts = pgTable(
     profileIconId: integer('profileIconId'),
     soloTier: text('soloTier', { enum: TIERS }),
     soloDivision: text('soloDivision', { enum: DIVISIONS }),
+    soloLP: integer('soloLP'),
     flexTier: text('flexTier', { enum: TIERS }),
     flexDivision: text('flexDivision', { enum: DIVISIONS }),
+    flexLP: integer('flexLP'),
+    ranked5Tier: text('ranked5Tier', { enum: TIERS }),
+    ranked5Division: text('ranked5Division', { enum: DIVISIONS }),
+    ranked5LP: integer('ranked5LP'),
     isMain: boolean('isMain').notNull().default(false),
     /** null = typed in, never checked against Riot: shown as "unverified", not as an error. */
     verifiedAt: timestamp('verifiedAt', { withTimezone: true, mode: 'date' }),
@@ -226,6 +231,8 @@ export const riotAccounts = pgTable(
     enumCheck('riot_account_soloDivision_check', table.soloDivision, DIVISIONS),
     enumCheck('riot_account_flexTier_check', table.flexTier, TIERS),
     enumCheck('riot_account_flexDivision_check', table.flexDivision, DIVISIONS),
+    enumCheck('riot_account_ranked5Tier_check', table.ranked5Tier, TIERS),
+    enumCheck('riot_account_ranked5Division_check', table.ranked5Division, DIVISIONS),
   ],
 )
 

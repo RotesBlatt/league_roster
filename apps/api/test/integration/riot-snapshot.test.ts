@@ -50,29 +50,44 @@ describe('the riot_account snapshot columns', () => {
     expect(row?.profileIconId ?? null).toBeNull()
     expect(row?.soloTier ?? null).toBeNull()
     expect(row?.soloDivision ?? null).toBeNull()
+    expect(row?.soloLP ?? null).toBeNull()
     expect(row?.flexTier ?? null).toBeNull()
     expect(row?.flexDivision ?? null).toBeNull()
+    expect(row?.flexLP ?? null).toBeNull()
+    expect(row?.ranked5Tier ?? null).toBeNull()
+    expect(row?.ranked5Division ?? null).toBeNull()
+    expect(row?.ranked5LP ?? null).toBeNull()
   })
 
-  test('level, icon and both ranks round-trip', async () => {
+  test('level, icon and all three ranks with LP round-trip', async () => {
     const [row] = await insertAccount({
       summonerLevel: 512,
       profileIconId: 4568,
       soloTier: 'GOLD',
       soloDivision: 'II',
+      soloLP: 45,
       flexTier: 'SILVER',
       flexDivision: 'IV',
+      flexLP: 12,
+      ranked5Tier: 'PLATINUM',
+      ranked5Division: 'I',
+      ranked5LP: 96,
     })
 
     expect(row?.summonerLevel).toBe(512)
     expect(row?.profileIconId).toBe(4568)
     expect(row?.soloTier).toBe('GOLD')
     expect(row?.soloDivision).toBe('II')
+    expect(row?.soloLP).toBe(45)
     expect(row?.flexTier).toBe('SILVER')
     expect(row?.flexDivision).toBe('IV')
+    expect(row?.flexLP).toBe(12)
+    expect(row?.ranked5Tier).toBe('PLATINUM')
+    expect(row?.ranked5Division).toBe('I')
+    expect(row?.ranked5LP).toBe(96)
   })
 
-  test('the two queues are independent — ranked solo, unranked flex is a normal row', async () => {
+  test('the three queues are independent — ranked solo, unranked flex is a normal row', async () => {
     const [row] = await insertAccount({
       soloTier: 'DIAMOND',
       soloDivision: 'I',
@@ -81,5 +96,6 @@ describe('the riot_account snapshot columns', () => {
     expect(row?.soloTier).toBe('DIAMOND')
     expect(row?.flexTier ?? null).toBeNull()
     expect(row?.flexDivision ?? null).toBeNull()
+    expect(row?.ranked5Tier ?? null).toBeNull()
   })
 })
