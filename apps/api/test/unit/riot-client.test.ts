@@ -230,6 +230,81 @@ describe('createRiotClient — failures are values', () => {
   })
 })
 
+describe('createRiotClient — refresh by puuid', () => {
+  const byPuuid = { puuid: 'PUUID-1', platform: 'euw1' as Platform }
+
+  test('summoner by puuid goes to the platform host and returns level and icon', async () => {
+    const { fetch, calls } = stubFetch({})
+    const result = await client(fetch).getSummonerByPuuid(byPuuid)
+
+    expect(result).toEqual({
+      ok: true,
+      summoner: { summonerLevel: 512, profileIconId: 4568 },
+    })
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toBe(
+      'https://euw1.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/PUUID-1',
+    )
+  })
+
+  test('league by puuid returns all three ranks with LP', async () => {
+    const { fetch, calls } = stubFetch({})
+    const result = await client(fetch).getRanksByPuuid(byPuuid)
+
+    expect(result).toEqual({
+      ok: true,
+      ranks: {
+        solo: { tier: 'GOLD', division: 'II', lp: 45 },
+        flex: { tier: 'SILVER', division: 'IV', lp: 12 },
+        ranked5: null,
+      },
+    })
+    expect(calls[0]?.url).toBe(
+      'https://euw1.api.riotgames.com/lol/league/v4/entries/by-puuid/PUUID-1',
+    )
+  })
+
+  test('account by puuid goes to the regional host and returns the current label', async () => {
+    const { fetch, calls } = stubFetch({})
+    const result = await client(fetch).getAccountByPuuid(byPuuid)
+
+    expect(result).toEqual({
+      ok: true,
+      account: { puuid: 'PUUID-1', gameName: 'Hide on bush', tagLine: 'EUW' },
+    })
+    expect(calls[0]?.url).toBe(
+      'https://europe.api.riotgames.com/riot/account/v1/accounts/by-puuid/PUUID-1',
+    )
+  })
+
+  test('a failed call is an error value, never a half-filled result', async () => {
+    const { fetch } = stubFetch({ league: () => json({ status: 404 }, 404) })
+    expect(await client(fetch).getRanksByPuuid(byPuuid)).toEqual({
+      ok: false,
+      error: { kind: 'not_found' },
+    })
+  })
+
+  test('no key means no call for any by-puuid method', async () => {
+    const { fetch, calls } = stubFetch({})
+    const empty = client(fetch, '')
+
+    expect(await empty.getSummonerByPuuid(byPuuid)).toEqual({
+      ok: false,
+      error: { kind: 'forbidden' },
+    })
+    expect(await empty.getRanksByPuuid(byPuuid)).toEqual({
+      ok: false,
+      error: { kind: 'forbidden' },
+    })
+    expect(await empty.getAccountByPuuid(byPuuid)).toEqual({
+      ok: false,
+      error: { kind: 'forbidden' },
+    })
+    expect(calls).toHaveLength(0)
+  })
+})
+
 describe('createFakeRiotClient', () => {
   test('is the real client over canned payloads, so it cannot drift from it', async () => {
     const riot = createFakeRiotClient({
@@ -283,5 +358,40 @@ describe('createFakeRiotClient', () => {
       ok: false,
       error: { kind: 'not_found' },
     })
+  })
+
+  test('answers the by-puuid refresh calls from their own canned steps', async () => {
+    const riot = createFakeRiotClient({
+      accountByPuuid: { body: ACCOUNT },
+      summoner: { body: SUMMONER },
+      league: { body: LEAGUE },
+    })
+    const input = { puuid: 'PUUID-1', platform: 'euw1' as Platform }
+
+    expect(await riot.getAccountByPuuid(input)).toEqual({
+      ok: true,
+      account: ACCOUNT,
+    })
+    expect(await riot.getSummonerByPuuid(input)).toEqual({
+      ok: true,
+      summoner: SUMMONER,
+    })
+    expect(await riot.getRanksByPuuid(input)).toEqual({
+      ok: true,
+      ranks: {
+        solo: { tier: 'GOLD', division: 'II', lp: 45 },
+        flex: { tier: 'SILVER', division: 'IV', lp: 12 },
+        ranked5: null,
+      },
+    })
+  })
+
+  test('an unconfigured account-by-puuid is not_found, not a guessed label', async () => {
+    expect(
+      await createFakeRiotClient().getAccountByPuuid({
+        puuid: 'PUUID-1',
+        platform: 'euw1' as Platform,
+      }),
+    ).toEqual({ ok: false, error: { kind: 'not_found' } })
   })
 })

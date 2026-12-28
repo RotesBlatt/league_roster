@@ -40,6 +40,24 @@ export type LookupInput = {
   platform: Platform
 }
 
+/** A refresh addresses the stored identity: the puuid and the platform that serves it. */
+export type PuuidInput = { puuid: string; platform: Platform }
+
+export type SummonerFacts = { summonerLevel: number; profileIconId: number }
+export type AccountIdentity = { puuid: string; gameName: string; tagLine: string }
+
+export type SummonerResult =
+  | { ok: true; summoner: SummonerFacts }
+  | { ok: false; error: RiotError }
+
+export type RanksResult =
+  | { ok: true; ranks: Ranks }
+  | { ok: false; error: RiotError }
+
+export type AccountByPuuidResult =
+  | { ok: true; account: AccountIdentity }
+  | { ok: false; error: RiotError }
+
 /** What we store from one check: identity, the summoner facts, and both ranked queues. */
 export type AccountSnapshot = {
   puuid: string
@@ -98,6 +116,10 @@ export type TournamentCodeResult =
 
 export type RiotClient = {
   lookupAccount(input: LookupInput): Promise<LookupResult>
+  /** The refresh's three by-puuid calls (account-refresh.md §3): summoner and ranks, plus the label. */
+  getSummonerByPuuid(input: PuuidInput): Promise<SummonerResult>
+  getRanksByPuuid(input: PuuidInput): Promise<RanksResult>
+  getAccountByPuuid(input: PuuidInput): Promise<AccountByPuuidResult>
   getMatchIds(input: MatchIdsInput): Promise<MatchIdsResult>
   getMatch(input: MatchInput): Promise<MatchResult>
   /**
@@ -237,6 +259,50 @@ export function createRiotClient({
       }
     },
 
+    /** Summoner level and icon by puuid, on the platform host (account-refresh.md §3). */
+    async getSummonerByPuuid({ puuid, platform }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+      if (platformRegion(platform) === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const result = await request(
+        platform,
+        fillPath(RiotPaths.summonerByPuuid, { encryptedPUUID: puuid }),
+        parseSummoner,
+      )
+
+      return result.ok ? { ok: true, summoner: result.value } : result
+    },
+
+    /** All three ranked queues with LP by puuid, on the platform host. */
+    async getRanksByPuuid({ puuid, platform }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+      if (platformRegion(platform) === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const result = await request(
+        platform,
+        fillPath(RiotPaths.leagueEntriesByPuuid, { encryptedPUUID: puuid }),
+        parseLeague,
+      )
+
+      return result.ok ? { ok: true, ranks: toRanks(result.value) } : result
+    },
+
+    /** Riot's current label for a puuid, on the regional host — the daily rename check. */
+    async getAccountByPuuid({ puuid, platform }) {
+      if (apiKey.length === 0) return { ok: false, error: { kind: 'forbidden' } }
+
+      const region = platformRegion(platform)
+      if (region === null) return { ok: false, error: { kind: 'bad_request' } }
+
+      const result = await request(
+        region,
+        fillPath(RiotPaths.accountByPuuid, { puuid }),
+        parseAccount,
+      )
+
+      return result.ok ? { ok: true, account: result.value } : result
+    },
+
     /**
      * Which games exist for one account, newest first (§4.3). Deliberately sends no `queue` filter:
      * Riot is known to return nothing for a queue the game exists in, so classification happens
@@ -348,6 +414,8 @@ type FakeMatchAnswer = FakeAnswer | ((matchId: string) => FakeAnswer)
 
 export type FakeRiotOptions = {
   account?: FakeAccountAnswer
+  /** The account-by-puuid lookup the daily snapshot refresh uses. */
+  accountByPuuid?: FakeAnswer
   summoner?: FakeAnswer
   league?: FakeAnswer
   /** The match-v5 list call. Unconfigured answers `[]`: "nothing new" is the honest default. */
@@ -403,6 +471,9 @@ export function createFakeRiotClient(options: FakeRiotOptions = {}): FakeRiotCli
   const fetch: FetchLike = async (url) => {
     calls.push(url)
 
+    if (url.includes('/riot/account/v1/accounts/by-puuid/')) {
+      return answer(options.accountByPuuid, notFound)
+    }
     if (url.includes('/riot/account/v1/')) {
       return options.account === 'echo' ? echo(url) : answer(options.account, notFound)
     }

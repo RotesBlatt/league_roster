@@ -39,6 +39,7 @@ export type WireLeagueEntry = Required<
  */
 export const RiotPaths = {
   accountByRiotId: '/riot/account/v1/accounts/by-riot-id/{gameName}/{tagLine}',
+  accountByPuuid: '/riot/account/v1/accounts/by-puuid/{puuid}',
   summonerByPuuid: '/lol/summoner/v4/summoners/by-puuid/{encryptedPUUID}',
   leagueEntriesByPuuid: '/lol/league/v4/entries/by-puuid/{encryptedPUUID}',
   matchIdsByPuuid: '/lol/match/v5/matches/by-puuid/{puuid}/ids',
