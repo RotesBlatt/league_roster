@@ -163,19 +163,31 @@ describe('snapshotFields', () => {
     ranks: {
       solo: { tier: 'GOLD' as const, division: 'II' as const, lp: 45 },
       flex: { tier: 'MASTER' as const, division: null, lp: 120 },
-      ranked5: null,
+      ranked5: { tier: 'PLATINUM' as const, division: 'IV' as const, lp: 96 },
     },
   }
 
   test('a full lookup verifies and stamps fetchedAt with the same moment', () => {
-    expect(snapshotFields({ ok: true, account, partial: false }, now)).toEqual({
+    const fields = snapshotFields({ ok: true, account, partial: false }, now)
+    expect(fields.soloLP).toBe(45)
+    expect(fields.flexLP).toBe(120)
+    expect(fields.ranked5Tier).toBe('PLATINUM')
+    expect(fields.ranked5Division).toBe('IV')
+    expect(fields.ranked5LP).toBe(96)
+
+    expect(fields).toEqual({
       puuid: 'PUUID-1',
       summonerLevel: 512,
       profileIconId: 4568,
       soloTier: 'GOLD',
       soloDivision: 'II',
+      soloLP: 45,
       flexTier: 'MASTER',
       flexDivision: null,
+      flexLP: 120,
+      ranked5Tier: 'PLATINUM',
+      ranked5Division: 'IV',
+      ranked5LP: 96,
       verifiedAt: now,
       fetchedAt: now,
     })
@@ -205,6 +217,10 @@ describe('snapshotFields', () => {
 
     expect(unranked.verifiedAt).toBe(now)
     expect(unranked.soloTier).toBeNull()
+    expect(unranked.soloLP).toBeNull()
     expect(unranked.flexTier).toBeNull()
+    expect(unranked.flexLP).toBeNull()
+    expect(unranked.ranked5Tier).toBeNull()
+    expect(unranked.ranked5LP).toBeNull()
   })
 })

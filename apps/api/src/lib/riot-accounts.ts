@@ -67,8 +67,13 @@ export type RiotAccountSnapshot = {
   profileIconId: number | null
   soloTier: Tier | null
   soloDivision: Division | null
+  soloLP: number | null
   flexTier: Tier | null
   flexDivision: Division | null
+  flexLP: number | null
+  ranked5Tier: Tier | null
+  ranked5Division: Division | null
+  ranked5LP: number | null
   verifiedAt: Date | null
   fetchedAt: Date | null
 }
@@ -88,7 +93,7 @@ export function snapshotFields(
   now: Date,
 ): RiotAccountSnapshot {
   const { account, partial } = result
-  const { solo, flex } = account.ranks
+  const { solo, flex, ranked5 } = account.ranks
 
   return {
     puuid: account.puuid,
@@ -96,8 +101,13 @@ export function snapshotFields(
     profileIconId: account.profileIconId,
     soloTier: solo?.tier ?? null,
     soloDivision: solo?.division ?? null,
+    soloLP: solo?.lp ?? null,
     flexTier: flex?.tier ?? null,
     flexDivision: flex?.division ?? null,
+    flexLP: flex?.lp ?? null,
+    ranked5Tier: ranked5?.tier ?? null,
+    ranked5Division: ranked5?.division ?? null,
+    ranked5LP: ranked5?.lp ?? null,
     verifiedAt: partial ? null : now,
     fetchedAt: now,
   }
