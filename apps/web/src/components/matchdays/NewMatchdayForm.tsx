@@ -11,6 +11,7 @@ import {
   TYPE_CHOICES,
   toBody,
 } from '../../lib/matchdays/matchday-form.ts'
+import { DatePicker } from '../ui/DatePicker.tsx'
 import { Select } from '../ui/Select.tsx'
 
 /**
@@ -70,11 +71,10 @@ export function NewMatchdayForm({
       </Group>
 
       <Group grow align="flex-end" wrap="wrap">
-        <TextInput
+        <DatePicker
           label="Date"
-          type="date"
-          value={form.playDate}
-          onChange={(event) => update({ playDate: event.currentTarget.value })}
+          value={form.playDate === '' ? null : form.playDate}
+          onChange={(value) => update({ playDate: value ?? '' })}
         />
         <TextInput
           label="Start time"
