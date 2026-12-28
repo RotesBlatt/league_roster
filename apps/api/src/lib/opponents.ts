@@ -1,5 +1,5 @@
 import { deriveOutcome, deriveScore, summarize, type TypeSummary } from '@lol/shared'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { type MatchdayRow, matchdays, matchGames, opponents } from '../db/schema.ts'
 
@@ -10,6 +10,50 @@ import { type MatchdayRow, matchdays, matchGames, opponents } from '../db/schema
  */
 
 const MAX_TEXT = 2000
+
+/** The same fold the create path uses (§3): case and surrounding whitespace are not identity. */
+const OPPONENT_FOLD_WHITESPACE = ' \t\n\r'
+
+/**
+ * The suggestion search matches `q` as a literal substring, so LIKE wildcards in `q` are escaped
+ * and the query is folded the same way the name is: lower + trim. Pure, and the one rule the
+ * search owns — the ordering and the cap live in the query below.
+ */
+export function likePattern(q: string): string {
+  const folded = q.trim().toLowerCase()
+  const escaped = folded.replace(/[\\%_]/g, (char) => `\\${char}`)
+  return `%${escaped}%`
+}
+
+export type OpponentSuggestion = { id: string; name: string }
+
+/**
+ * The opponent suggestions for the new-matchday form (matchday-form-ux.md §2): substring match
+ * over the team's opponents, top 8, most recently played first — "recent" is what members
+ * remember, so the order follows the latest `matchday.playDate`, not `createdAt`. Opponents that
+ * were never played follow, newest first.
+ */
+export async function searchOpponents(
+  db: Db,
+  input: { teamId: string; q: string },
+): Promise<OpponentSuggestion[]> {
+  const pattern = likePattern(input.q)
+  const rows = await db.execute<OpponentSuggestion>(sql`
+    select o.id, o.name
+    from opponent o
+    left join (
+      select m."opponentId", max(m."playDate") as "lastPlayed"
+      from matchday m
+      where m."teamId" = ${input.teamId}
+      group by m."opponentId"
+    ) played on played."opponentId" = o.id
+    where o."teamId" = ${input.teamId}
+      and lower(btrim(o.name, ${OPPONENT_FOLD_WHITESPACE})) like ${pattern}
+    order by played."lastPlayed" desc nulls last, o."createdAt" desc
+    limit 8
+  `)
+  return rows as OpponentSuggestion[]
+}
 
 export type HeadToHeadResult =
   | {

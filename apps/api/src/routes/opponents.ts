@@ -1,6 +1,6 @@
-import { Elysia } from 'elysia'
+import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
-import { readHeadToHead, setOpponentNote } from '../lib/opponents.ts'
+import { readHeadToHead, searchOpponents, setOpponentNote } from '../lib/opponents.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
 
 /**
@@ -14,6 +14,24 @@ export function createOpponentRoutes(db: Db, authPlugin: AuthPlugin) {
   return (
     new Elysia({ prefix: '/opponents' })
       .use(authPlugin)
+      /**
+       * The suggestion search for the new-matchday form (matchday-form-ux.md §2): substring match,
+       * top 8, most recently played first. An empty or missing `q` returns the recent opponents.
+       */
+      .get(
+        '/',
+        async ({ team, query }) => {
+          const opponents = await searchOpponents(db, {
+            teamId: team.id,
+            q: typeof query.q === 'string' ? query.q : '',
+          })
+          return { opponents }
+        },
+        {
+          teamMember: true,
+          query: t.Object({ q: t.Optional(t.String()) }),
+        },
+      )
       .get(
         '/:id',
         async ({ team, params, status }) => {
