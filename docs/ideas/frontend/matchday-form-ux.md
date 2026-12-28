@@ -69,8 +69,10 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
 
 1. **API:** `GET /opponents?q=` with unit + integration tests (guard 401, team scoping, substring
    and normalisation, top-8 cap, empty `q` returns recent).
-2. **Shared `Select` fix:** absolute positioning + `max-height`/internal scroll; test the behaviour
-   that matters without a DOM harness where possible.
+2. ~~**Shared `Select` fix:** absolute positioning + `max-height`/internal scroll~~ — **already in
+   the code** (`04b7bc5`): `.list` is absolutely positioned under the control with `max-height`
+   and internal scroll. If the Serie overflow still reproduces, it is the modal shell (patch 6),
+   not the Select.
 3. **Date control:** `DatePicker` in `components/ui` — Mantine `@mantine/dates` styled down to
    the console skin, `DD-MM-YYYY` display and typed input.
 4. **Time control:** `TimePicker` in `components/ui` — 24h list in the brand colour plus typed
