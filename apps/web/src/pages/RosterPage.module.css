@@ -42,7 +42,7 @@
 /* two rank columns, one per queue (§11.3 inspector): queue word on top, emblem + tier below */
 .rankCols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 

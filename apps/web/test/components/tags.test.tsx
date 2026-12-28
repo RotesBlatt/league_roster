@@ -183,13 +183,32 @@ describe('RankTags', () => {
         ranks={{
           solo: { tier: 'GOLD', division: 'II', lp: 0 } as never,
           flex: { tier: 'SILVER', division: 'IV', lp: 0 } as never,
-          ranked5: null,
+          ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 } as never,
         }}
       />,
     )
 
     expect(screen.getByText('Solo Gold II')).toBeDefined()
     expect(screen.getByText('Flex Silver IV')).toBeDefined()
+    expect(screen.getByText('5v5 Platinum IV')).toBeDefined()
+  })
+
+  test('Master+ LP appears next to the emblem only when the row asks for it', () => {
+    const ranks = {
+      solo: { tier: 'MASTER', division: null, lp: 120 } as never,
+      flex: null,
+      ranked5: null,
+    }
+    const { rerender } = ui(<RankTags ranks={ranks} showMasterPlusLp />)
+    expect(screen.getByText('Solo Master 120 LP')).toBeDefined()
+
+    rerender(
+      <MantineProvider>
+        <RankTags ranks={ranks} />
+      </MantineProvider>,
+    )
+    expect(screen.getByText('Solo Master')).toBeDefined()
+    expect(screen.queryByText(/120 LP/)).toBeNull()
   })
 
   test('carries the tier emblem, with the division left in the text', () => {

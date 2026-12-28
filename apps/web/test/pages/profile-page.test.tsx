@@ -311,8 +311,9 @@ describe('adding an account is the check', () => {
           fetchedAt: 1,
           summonerLevel: 512,
           ranks: {
-            solo: { tier: 'GOLD', division: 'II', lp: 0 },
-            flex: { tier: 'SILVER', division: 'IV', lp: 0 },
+            solo: { tier: 'GOLD', division: 'II', lp: 45 },
+            flex: { tier: 'SILVER', division: 'IV', lp: 12 },
+            ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
           },
         },
       ],
@@ -329,6 +330,8 @@ describe('adding an account is the check', () => {
 
     expect(await screen.findByText('Solo Gold II')).toBeTruthy()
     expect(screen.getByText('Flex Silver IV')).toBeTruthy()
+    expect(screen.getByText('5v5 Platinum IV')).toBeTruthy()
+    expect(screen.queryByText(/45 LP/)).toBeNull()
     expect(screen.getByText('Level 512')).toBeTruthy()
   })
 })

@@ -4,6 +4,7 @@ import {
   levelLabel,
   QUEUE_SHORT_LABELS,
   rankLabel,
+  rankLpLabel,
   rankQueueLabel,
   ranksToShow,
   TIER_COLORS,
@@ -67,11 +68,44 @@ describe('ranksToShow', () => {
     ])
   })
 
+  test('Ranked 5v5 follows flex', () => {
+    expect(
+      ranksToShow({
+        solo: { tier: 'GOLD', division: 'II', lp: 45 },
+        flex: { tier: 'SILVER', division: 'IV', lp: 12 },
+        ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
+      }),
+    ).toEqual([
+      { queue: 'solo', rank: { tier: 'GOLD', division: 'II', lp: 45 } },
+      { queue: 'flex', rank: { tier: 'SILVER', division: 'IV', lp: 12 } },
+      { queue: 'ranked5', rank: { tier: 'PLATINUM', division: 'IV', lp: 96 } },
+    ])
+  })
+
   test('absent queues are dropped, not rendered as blanks', () => {
     expect(ranksToShow({ solo: null, flex: null, ranked5: null })).toEqual([])
     expect(ranksToShow({ solo: { tier: 'MASTER', division: null, lp: 0 }, flex: null, ranked5: null })).toEqual([
       { queue: 'solo', rank: { tier: 'MASTER', division: null, lp: 0 } },
     ])
+  })
+})
+
+describe('Master+ LP', () => {
+  test('only Master, Grandmaster and Challenger expose an LP label', () => {
+    expect(rankLpLabel({ tier: 'MASTER', division: null, lp: 120 })).toBe('120 LP')
+    expect(rankLpLabel({ tier: 'GRANDMASTER', division: null, lp: 0 })).toBe('0 LP')
+    expect(rankLpLabel({ tier: 'CHALLENGER', division: null, lp: 900 })).toBe('900 LP')
+    expect(rankLpLabel({ tier: 'DIAMOND', division: 'I', lp: 99 })).toBeNull()
+    expect(rankLpLabel({ tier: 'MASTER', division: null, lp: null })).toBeNull()
+  })
+
+  test('the badge label includes LP only when asked and the rank is Master+', () => {
+    const master = { tier: 'MASTER' as const, division: null, lp: 120 }
+    expect(rankQueueLabel('solo', master, true)).toBe('Solo Master 120 LP')
+    expect(rankQueueLabel('solo', master)).toBe('Solo Master')
+    expect(rankQueueLabel('solo', { tier: 'GOLD', division: 'II', lp: 45 }, true)).toBe(
+      'Solo Gold II',
+    )
   })
 })
 

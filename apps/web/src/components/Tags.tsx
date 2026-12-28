@@ -105,13 +105,20 @@ export function StatusTag({ me }: { me: Me }) {
 /**
  * The stored ranks, solo first, each saying which queue it is — "Solo Gold II", "Flex Silver IV".
  * Empty means unranked, which is a normal state, so nothing is rendered rather than a grey pill.
+ * `showMasterPlusLp` adds LP beside the emblem for Master+ ranks only (the profile account row).
  */
-export function RankTags({ ranks }: { ranks: RankPair | null | undefined }) {
+export function RankTags({
+  ranks,
+  showMasterPlusLp = false,
+}: {
+  ranks: RankPair | null | undefined
+  showMasterPlusLp?: boolean
+}) {
   return (
     <>
       {ranksToShow(ranks).map(({ queue, rank }) => (
         <Tag key={queue} icon={<RankEmblem tier={rank.tier} />}>
-          {rankQueueLabel(queue, rank)}
+          {rankQueueLabel(queue, rank, showMasterPlusLp)}
         </Tag>
       ))}
     </>

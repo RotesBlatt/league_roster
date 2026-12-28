@@ -243,7 +243,7 @@ describe('RosterPage', () => {
         ranks: {
           solo: { tier: 'PLATINUM', division: 'III', lp: 0 },
           flex: { tier: 'DIAMOND', division: 'IV', lp: 0 },
-          ranked5: null,
+          ranked5: { tier: 'MASTER', division: null, lp: 120 },
         },
       },
     }
@@ -251,11 +251,13 @@ describe('RosterPage', () => {
     renderPage()
 
     const inspector = await screen.findByRole('region', { name: 'Selected player' })
-    // two columns, one per queue: the column says the queue, the mono value says the tier
+    // three columns, one per queue: the column says the queue, the mono value says the tier
     expect(within(inspector).getByText('Solo')).toBeDefined()
     expect(within(inspector).getByText('Flex')).toBeDefined()
+    expect(within(inspector).getByText('5v5')).toBeDefined()
     expect(within(inspector).getByText('Platinum III')).toBeDefined()
     expect(within(inspector).getByText('Diamond IV')).toBeDefined()
+    expect(within(inspector).getByText('Master')).toBeDefined()
     expect(within(inspector).queryByText('Solo Platinum III')).toBeNull()
     expect(within(inspector).queryByText('Flex Diamond IV')).toBeNull()
   })
@@ -273,7 +275,7 @@ describe('RosterPage', () => {
 
     const inspector = await screen.findByRole('region', { name: 'Selected player' })
     expect(within(inspector).getByText('Platinum III')).toBeDefined()
-    expect(within(inspector).getByText('no rank in this queue')).toBeDefined()
+    expect(within(inspector).getAllByText('no rank in this queue')).toHaveLength(2)
   })
 
   test('the header carries the status pill and one primary CTA, and no crumb', async () => {
@@ -322,7 +324,7 @@ describe('ranks on the roster', () => {
         ranks: {
           solo: { tier: 'GOLD', division: 'II', lp: 0 },
           flex: { tier: 'SILVER', division: 'IV', lp: 0 },
-          ranked5: null,
+          ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
         },
       },
     }
@@ -333,6 +335,7 @@ describe('ranks on the roster', () => {
     const table = await screen.findByRole('table')
     expect(within(table).getByText('Solo Gold II')).toBeTruthy()
     expect(within(table).getByText('Flex Silver IV')).toBeTruthy()
+    expect(within(table).getByText('5v5 Platinum IV')).toBeTruthy()
   })
 
   test('an account without ranks shows none — the badge row stays empty', async () => {

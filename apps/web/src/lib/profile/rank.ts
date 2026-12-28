@@ -20,7 +20,7 @@ export type RankPair = RiotAccountDto['ranks']
 /** A rank together with the queue it belongs to — a badge has to say which one it means. */
 export type ShownRank = { queue: Queue; rank: RiotRankDto }
 
-/** Solo first, then flex — the queue a player cares about leads, and absent queues are dropped. */
+/** Solo first, then flex and Ranked 5v5 — absent queues are dropped. */
 export function ranksToShow(ranks: RankPair | null | undefined): ShownRank[] {
   // `undefined` is a row written by a build before ranks existed: the query cache survives HMR
   if (!ranks) return []
@@ -28,6 +28,7 @@ export function ranksToShow(ranks: RankPair | null | undefined): ShownRank[] {
   const shown: ShownRank[] = []
   if (ranks.solo) shown.push({ queue: 'solo', rank: ranks.solo })
   if (ranks.flex) shown.push({ queue: 'flex', rank: ranks.flex })
+  if (ranks.ranked5) shown.push({ queue: 'ranked5', rank: ranks.ranked5 })
   return shown
 }
 
@@ -80,8 +81,18 @@ export const QUEUE_SHORT_LABELS: Record<Queue, string> = {
  * The badge text: which queue the rank is from, then the rank. Solo and flex are different facts
  * about the same player, so a bar without the word would be unreadable.
  */
-export function rankQueueLabel(queue: Queue, rank: RiotRankDto): string {
-  return `${QUEUE_SHORT_LABELS[queue]} ${rankLabel(rank)}`
+const MASTER_PLUS_TIERS: readonly Tier[] = ['MASTER', 'GRANDMASTER', 'CHALLENGER']
+
+/** "120 LP" for Master+ only; below Master LP resets on promotion and moves every game. */
+export function rankLpLabel(rank: RiotRankDto): string | null {
+  if (!MASTER_PLUS_TIERS.includes(rank.tier) || rank.lp === null) return null
+  return `${rank.lp} LP`
+}
+
+export function rankQueueLabel(queue: Queue, rank: RiotRankDto, showLp = false): string {
+  const base = `${QUEUE_SHORT_LABELS[queue]} ${rankLabel(rank)}`
+  const lp = showLp ? rankLpLabel(rank) : null
+  return lp === null ? base : `${base} ${lp}`
 }
 
 /* ---------------------------------------------------------------- the account */

@@ -97,7 +97,7 @@ export function AccountsSection({
                   <UnverifiedTag verifiedAt={account.verifiedAt} />
                   <ReResolvedTag reResolvedAt={account.reResolvedAt} />
                   <UnreadableTag unreadable={account.unreadable} />
-                  <RankTags ranks={account.ranks} />
+                  <RankTags ranks={account.ranks} showMasterPlusLp />
                   {levelLabel(account) ? (
                     <Text size="sm" c="dimmed">
                       {levelLabel(account)}

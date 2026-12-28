@@ -1,6 +1,6 @@
 import type { RosterEntryDto } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
-import { ROLE_LABELS, ROLES } from '@lol/shared'
+import { QUEUES, ROLE_LABELS, ROLES } from '@lol/shared'
 import {
   Button,
   Group,
@@ -358,7 +358,7 @@ export function RosterPage() {
                 <InspectorLabel>Ranks</InspectorLabel>
                 {hasRank ? (
                   <div className={styles.rankCols}>
-                    {(['solo', 'flex'] as const).map((queue) => {
+                    {QUEUES.map((queue) => {
                       const rank = selected.account?.ranks?.[queue]
                       return (
                         <div className={styles.rankCol} key={queue}>
