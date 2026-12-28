@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { Platform } from '@lol/shared'
+import type { Division, Platform, Tier } from '@lol/shared'
 import { eq } from 'drizzle-orm'
-import { riotAccounts } from '../../src/db/schema.ts'
+import { rankHistory, riotAccounts } from '../../src/db/schema.ts'
 import { createLogger } from '../../src/lib/log/logger.ts'
 import { runMatchSyncTick } from '../../src/lib/match-sync-tick.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
@@ -115,6 +115,45 @@ function tick(
 
 const row = async (id: string) =>
   (await ctx.db.select().from(riotAccounts).where(eq(riotAccounts.id, id)))[0]
+
+const historyRows = async (accountId: string) =>
+  (await ctx.db.select().from(rankHistory).where(eq(rankHistory.riotAccountId, accountId))).sort(
+    (a, b) => a.queue.localeCompare(b.queue),
+  )
+
+async function seedHistory(
+  accountId: string,
+  rows: {
+    queue: 'solo' | 'flex' | 'ranked5'
+    tier: Tier | null
+    division: Division | null
+    lp: number | null
+  }[],
+) {
+  await ctx.db.insert(rankHistory).values(
+    rows.map((entry) => ({
+      id: crypto.randomUUID(),
+      riotAccountId: accountId,
+      queue: entry.queue,
+      tier: entry.tier,
+      division: entry.division,
+      lp: entry.lp,
+      recordedAt: new Date(START_MS - 1000),
+    })),
+  )
+}
+
+const LEAGUE_MATCHING_SNAPSHOT = {
+  soloTier: 'GOLD',
+  soloDivision: 'II',
+  soloLP: 45,
+  flexTier: 'MASTER',
+  flexDivision: null,
+  flexLP: 120,
+  ranked5Tier: 'PLATINUM',
+  ranked5Division: 'IV',
+  ranked5LP: 96,
+} as const
 
 beforeEach(async () => {
   ctx = await createTestContext()
@@ -304,5 +343,131 @@ describe('account refresh — daily fallback', () => {
       ranked5LP: null,
       fetchedAt: START,
     })
+  })
+})
+
+describe('account refresh — rank history', () => {
+  test('a first successful refresh records every ranked queue', async () => {
+    const account = await seedAccount({ fetchedAt: new Date(START_MS - 25 * 60 * 60_000) })
+
+    await tick(fakeRiot())
+
+    expect(
+      (await historyRows(account.id)).map((entry) => ({
+        queue: entry.queue,
+        tier: entry.tier,
+        division: entry.division,
+        lp: entry.lp,
+        recordedAt: entry.recordedAt,
+      })),
+    ).toEqual([
+      { queue: 'flex', tier: 'MASTER', division: null, lp: 120, recordedAt: START },
+      { queue: 'ranked5', tier: 'PLATINUM', division: 'IV', lp: 96, recordedAt: START },
+      { queue: 'solo', tier: 'GOLD', division: 'II', lp: 45, recordedAt: START },
+    ])
+  })
+
+  test('a changed queue writes one row and unchanged queues write none', async () => {
+    const account = await seedAccount({
+      fetchedAt: new Date(START_MS - 25 * 60 * 60_000),
+      snapshot: LEAGUE_MATCHING_SNAPSHOT,
+    })
+    await seedHistory(account.id, [
+      { queue: 'solo', tier: 'GOLD', division: 'II', lp: 45 },
+      { queue: 'flex', tier: 'MASTER', division: null, lp: 120 },
+      { queue: 'ranked5', tier: 'PLATINUM', division: 'IV', lp: 96 },
+    ])
+
+    await tick(
+      fakeRiot({
+        league: {
+          body: [
+            { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 60 },
+            { queueType: 'RANKED_FLEX_SR', tier: 'MASTER', rank: 'I', leaguePoints: 120 },
+            { queueType: 'RANKED_PREMADE_5x5', tier: 'PLATINUM', rank: 'IV', leaguePoints: 96 },
+          ],
+        },
+      }),
+    )
+
+    expect(
+      (await historyRows(account.id)).map((entry) => [entry.queue, entry.lp, entry.recordedAt]),
+    ).toEqual([
+      ['flex', 120, new Date(START_MS - 1000)],
+      ['ranked5', 96, new Date(START_MS - 1000)],
+      ['solo', 45, new Date(START_MS - 1000)],
+      ['solo', 60, START],
+    ])
+  })
+
+  test('a refresh with no changed rank writes nothing', async () => {
+    const account = await seedAccount({
+      fetchedAt: new Date(START_MS - 25 * 60 * 60_000),
+      snapshot: LEAGUE_MATCHING_SNAPSHOT,
+    })
+    await seedHistory(account.id, [
+      { queue: 'solo', tier: 'GOLD', division: 'II', lp: 45 },
+      { queue: 'flex', tier: 'MASTER', division: null, lp: 120 },
+      { queue: 'ranked5', tier: 'PLATINUM', division: 'IV', lp: 96 },
+    ])
+
+    await tick(fakeRiot())
+
+    expect(await historyRows(account.id)).toHaveLength(3)
+  })
+
+  test('a failed refresh writes no history', async () => {
+    const account = await seedAccount({ fetchedAt: new Date(START_MS - 25 * 60 * 60_000) })
+
+    await tick(fakeRiot({ summoner: { status: 429, retryAfter: '30' } }))
+
+    expect(await historyRows(account.id)).toEqual([])
+  })
+
+  test('ranked to unranked writes a row with null rank fields', async () => {
+    const account = await seedAccount({
+      fetchedAt: new Date(START_MS - 25 * 60 * 60_000),
+      snapshot: { soloTier: 'GOLD', soloDivision: 'II', soloLP: 45 },
+    })
+    await seedHistory(account.id, [{ queue: 'solo', tier: 'GOLD', division: 'II', lp: 45 }])
+
+    await tick(fakeRiot({ league: { body: [] } }))
+
+    expect(
+      (await historyRows(account.id)).map((entry) => [
+        entry.queue,
+        entry.tier,
+        entry.division,
+        entry.lp,
+      ]),
+    ).toEqual([
+      ['solo', 'GOLD', 'II', 45],
+      ['solo', null, null, null],
+    ])
+  })
+
+  test('unranked to ranked writes a normal row', async () => {
+    const account = await seedAccount({ fetchedAt: new Date(START_MS - 25 * 60 * 60_000) })
+    await seedHistory(account.id, [{ queue: 'solo', tier: null, division: null, lp: null }])
+
+    await tick(
+      fakeRiot({
+        league: {
+          body: [{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 45 }],
+        },
+      }),
+    )
+
+    expect(
+      (await historyRows(account.id)).map((entry) => [
+        entry.queue,
+        entry.tier,
+        entry.division,
+        entry.lp,
+      ]),
+    ).toEqual([
+      ['solo', null, null, null],
+      ['solo', 'GOLD', 'II', 45],
+    ])
   })
 })

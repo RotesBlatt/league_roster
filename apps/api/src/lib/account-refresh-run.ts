@@ -1,7 +1,7 @@
 import { isRefreshDue, type Platform } from '@lol/shared'
-import { eq, isNull } from 'drizzle-orm'
+import { desc, eq, isNull } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { riotAccounts } from '../db/schema.ts'
+import { rankHistory, riotAccounts } from '../db/schema.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
@@ -9,6 +9,7 @@ import { decideRefresh } from './account-refresh.ts'
 import type { Logger } from './log/logger.ts'
 import { noopLogger } from './log/noop.ts'
 import { budgeted } from './match-sync.ts'
+import { decideRankHistoryChanges, type RankHistoryLatest } from './rank-history.ts'
 
 export type RefreshAccountRow = {
   riotAccountId: string
@@ -106,7 +107,45 @@ export async function refreshAccountSnapshot({
     updates.tagLine = decision.label.tagLine
   }
 
-  await db.update(riotAccounts).set(updates).where(eq(riotAccounts.id, account.riotAccountId))
+  await db.transaction(async (tx) => {
+    const latestRows = await tx
+      .selectDistinctOn([rankHistory.queue], {
+        queue: rankHistory.queue,
+        tier: rankHistory.tier,
+        division: rankHistory.division,
+        lp: rankHistory.lp,
+      })
+      .from(rankHistory)
+      .where(eq(rankHistory.riotAccountId, account.riotAccountId))
+      .orderBy(rankHistory.queue, desc(rankHistory.recordedAt))
+
+    const latest: RankHistoryLatest = {}
+    for (const latestRow of latestRows) {
+      latest[latestRow.queue] = {
+        tier: latestRow.tier,
+        division: latestRow.division,
+        lp: latestRow.lp,
+      }
+    }
+
+    const changes = decideRankHistoryChanges({
+      latest,
+      snapshot: decision.snapshot,
+      now,
+    })
+
+    await tx.update(riotAccounts).set(updates).where(eq(riotAccounts.id, account.riotAccountId))
+
+    if (changes.length > 0) {
+      await tx.insert(rankHistory).values(
+        changes.map((change) => ({
+          id: crypto.randomUUID(),
+          riotAccountId: account.riotAccountId,
+          ...change,
+        })),
+      )
+    }
+  })
 
   return { ok: true }
 }
