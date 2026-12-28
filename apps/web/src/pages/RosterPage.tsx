@@ -246,8 +246,8 @@ export function RosterPage() {
                   <Table.Th>Role</Table.Th>
                   <Table.Th>Account</Table.Th>
                   <Table.Th>Note</Table.Th>
-                  <Table.Th>Active</Table.Th>
-                  {isCaptain && <Table.Th w={88} />}
+                  <Table.Th w={72}>Active</Table.Th>
+                  {isCaptain && <Table.Th w={44} />}
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -367,7 +367,9 @@ export function RosterPage() {
                           {rank ? (
                             <span className={styles.rankValue}>
                               <RankEmblem tier={rank.tier} size={80} />
-                              <span className={styles.mono}>{rankLabel(rank)}</span>
+                              <span className={`${styles.mono} ${styles.rankName}`}>
+                                {rankLabel(rank)}
+                              </span>
                               {lp ? <span className={styles.rankLp}>{lp}</span> : null}
                             </span>
                           ) : (

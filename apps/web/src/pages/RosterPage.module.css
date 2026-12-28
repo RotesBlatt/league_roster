@@ -2,7 +2,7 @@
    the page renders the list alone, so this grid never sees a narrow viewport. */
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   gap: 18px;
   align-items: start;
 }
@@ -65,8 +65,12 @@
   display: grid;
   justify-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-soft);
+}
+
+.rankName {
+  white-space: nowrap;
 }
 
 .rankLp {
