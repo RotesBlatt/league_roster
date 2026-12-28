@@ -160,6 +160,18 @@ export function useSwitchMainRiotAccount() {
   })
 }
 
+const RANK_HISTORY_KEY = ['rank-history'] as const
+
+/** One account's rank history; enabled only while the account row is expanded. */
+export function useRankHistory(accountId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...RANK_HISTORY_KEY, accountId],
+    queryFn: () => unwrap(api.me['riot-accounts']({ id: accountId })['rank-history'].get()),
+    enabled: enabled && accountId.length > 0,
+    retry: false,
+  })
+}
+
 /**
  * The champion cache: ids, names, icons and which patch they came from (hexserve-champion-data.md
  * §6). Global — one payload for the whole app, not per team.

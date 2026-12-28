@@ -97,6 +97,10 @@ export const apiState: {
   riotAccountList: Result
   /** POST /api/me/riot-accounts */
   riotAccountAdd: Result
+  /** GET /api/me/riot-accounts/:id/rank-history */
+  rankHistory: Result
+  /** the account id handed to the rank-history read, for assertions */
+  sentRankHistoryId: string | undefined
   /** GET /api/teams/:slug/pools */
   poolsList: Result
   /** PUT /api/pools */
@@ -151,6 +155,7 @@ export const apiState: {
   calls: {
     profileGet: number
     riotAccountsGet: number
+    rankHistoryGet: number
     rosterGet: number
     poolsGet: number
     plannerGet: number
@@ -235,6 +240,8 @@ export const apiState: {
   rosterRemove: { data: { ok: true }, error: null, status: 200 },
   riotAccountList: { data: [], error: null, status: 200 },
   riotAccountAdd: { data: null, error: null, status: 200 },
+  rankHistory: { data: [], error: null, status: 200 },
+  sentRankHistoryId: undefined,
   riotAccountRemove: { data: { ok: true }, error: null, status: 200 },
   riotAccountSwitch: { data: null, error: null, status: 200 },
   poolsList: { data: { people: [] }, error: null, status: 200 },
@@ -267,6 +274,7 @@ export const apiState: {
   calls: {
     profileGet: 0,
     riotAccountsGet: 0,
+    rankHistoryGet: 0,
     rosterGet: 0,
     poolsGet: 0,
     plannerGet: 0,
@@ -342,6 +350,8 @@ export function resetApiState() {
   apiState.rosterRemove = { data: { ok: true }, error: null, status: 200 }
   apiState.riotAccountList = { data: [], error: null, status: 200 }
   apiState.riotAccountAdd = { data: null, error: null, status: 200 }
+  apiState.rankHistory = { data: [], error: null, status: 200 }
+  apiState.sentRankHistoryId = undefined
   apiState.riotAccountRemove = { data: { ok: true }, error: null, status: 200 }
   apiState.riotAccountSwitch = { data: null, error: null, status: 200 }
   apiState.poolsList = { data: { people: [] }, error: null, status: 200 }
@@ -374,6 +384,7 @@ export function resetApiState() {
   apiState.calls = {
     profileGet: 0,
     riotAccountsGet: 0,
+    rankHistoryGet: 0,
     rosterGet: 0,
     poolsGet: 0,
     plannerGet: 0,
@@ -422,6 +433,13 @@ export function installApiMock() {
               put: () => {
                 apiState.sentAccountId = params.id
                 return Promise.resolve(apiState.riotAccountSwitch)
+              },
+            },
+            'rank-history': {
+              get: () => {
+                apiState.sentRankHistoryId = params.id
+                apiState.calls.rankHistoryGet += 1
+                return Promise.resolve(apiState.rankHistory)
               },
             },
           }),

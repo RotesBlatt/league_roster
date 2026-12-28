@@ -17,6 +17,7 @@ const {
   usePlayerGames,
   useAddRosterEntry,
   useProfile,
+  useRankHistory,
   useRiotAccounts,
   useRoster,
   useSaveProfile,
@@ -121,6 +122,38 @@ describe('useRiotAccounts', () => {
     await waitFor(() => expect(result.current.add.isSuccess).toBe(true))
     expect(apiState.sentAccount).toEqual({ gameName: 'Smurf', tagLine: 'EUW', platform: 'na1' })
     await waitFor(() => expect(apiState.calls.riotAccountsGet).toBe(readsBefore + 1))
+  })
+})
+
+describe('useRankHistory', () => {
+  test('reads one account’s history by id', async () => {
+    const history = [
+      {
+        queue: 'solo' as const,
+        tier: 'GOLD' as const,
+        division: 'II' as const,
+        lp: 45,
+        recordedAt: 123,
+      },
+    ]
+    apiState.rankHistory = { data: history, error: null, status: 200 }
+
+    const { result } = renderWithQuery(() => useRankHistory('acc-1'))
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(apiState.sentRankHistoryId).toBe('acc-1')
+    expect(apiState.calls.rankHistoryGet).toBe(1)
+    expect(result.current.data).toEqual(history)
+  })
+
+  test('does not ask for history while the account row is collapsed', async () => {
+    apiState.rankHistory = { data: [], error: null, status: 200 }
+
+    renderWithQuery(() => useRankHistory('acc-1', false))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(apiState.calls.rankHistoryGet).toBe(0)
+    expect(apiState.sentRankHistoryId).toBeUndefined()
   })
 })
 
