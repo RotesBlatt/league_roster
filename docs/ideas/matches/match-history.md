@@ -189,8 +189,8 @@ run against Riot (§10.1), and `games/by-code` is the one endpoint no key we hol
 - **`/games` replaced** by `/stats` + `/stats/:userId`: the flat list is gone, the game log lives
   inside a player's view (product decision).
 - **Champion table is flat** (games, W/L, WR, last). Pool grouping stays §13's job.
-- **`ranked5` is queue id 710**, taken from the product owner and **unconfirmed**: Riot's published
-  `queues.json` has no 710 (only 700/720, both Clash). One recorded payload settles it.
+- **`ranked5` is queue id 710**, confirmed live on 2026-12-28: match `EUW1_8075714546` carries
+  `queueId: 710` (`CLASSIC`), and live `league-v4` entries carry `RANKED_PREMADE_5x5`.
 - **A hand-entered row names a person** (`match_participant.userId`), never a guessed account.
 - **A lane is identified by `(side, slot)`, not by puuid** — a typed enemy has no puuid, so a
   puuid-keyed lane could never name the opponent a human entered.
@@ -874,7 +874,7 @@ override covers the gap.
 | --- | --- | --- |
 | Solo/Duo | `queueId = 420` | derived |
 | Flex | `queueId = 440` | derived |
-| **Ranked 5v5** | `queueId = 710` — its own ladder, so its own data set, never folded into Flex. **The id is unconfirmed**: Riot's published `queues.json` has no 710 (only 700/720, both Clash), so this came from the product owner and needs one recorded payload to settle it | derived (pending) |
+| **Ranked 5v5** | `queueId = 710` — its own ladder, so its own data set, never folded into Flex. Confirmed live 2026-12-28 (`EUW1_8075714546`, `queueId: 710`, `CLASSIC`; `RANKED_PREMADE_5x5`) | derived |
 | Normal | 400 / 430 | derived |
 | Custom | `queueId = 0`, `gameType = CUSTOM_GAME` | derived |
 | **Tournament** | the match is a member of `tournament_game`, and that tournament's `kind` is `tournament` (§4.7) | membership fact (Riot) + one human label |

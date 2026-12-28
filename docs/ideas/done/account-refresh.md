@@ -1,7 +1,11 @@
 # Idea — account snapshots stay fresh
 
-**Status:** idea, nothing implemented.
-**Triage:** ready-for-human
+**Status:** done — 2026-12-28, commits `5a2228b`, `2f84fea`, `fde16ac`, `5573d40`, `53c912c`,
+`53783f6`, `07b3383`, `8f291cc`, `d9fb6dd`, `49091e2`, `b0cd58d`. Snapshots refresh inside the
+hourly match-sync tick after a new solo/flex/Ranked 5v5 game and daily for live accounts: level,
+icon and all three ranked queues with LP, all-or-nothing with a logged failure, Riot ID renames on
+the daily path, and Ranked 5v5 shown on profile/roster ranks with Master+ LP on the profile account
+row and LP in the roster inspector.
 **Depends on:** `riot-api.md` (the injected Riot client, the `riot_account` snapshot columns and
 `lookupAccount`), `match-history.md` §4 (the hourly sync loop, `account_sync`, the shared Riot token
 bucket and the advisory lock).
@@ -48,7 +52,7 @@ summoner-v4  by-puuid   → summonerLevel, profileIconId
 league-v4    by-puuid   → one entry per ranked queue:
                            solo     (RANKED_SOLO_5x5)
                            flex     (RANKED_FLEX_SR)
-                           ranked5  (queueType to confirm live, see §8)
+                           ranked5  (RANKED_PREMADE_5x5)
 daily fallback only:
 account-v1   by-puuid   → current gameName, tagLine
 ```
@@ -78,10 +82,10 @@ account-v1   by-puuid   → current gameName, tagLine
 - **Failures are logged, not stored as unreadable.** A failed refresh is a `riot_account.refresh`
   log line with the Riot error kind; it must not set the unreadable badge that `account_sync`
   drives for a puuid Riot will not list.
-- **Ranked 5v5 vocabulary.** Once confirmed (§8), `queueType` joins `QUEUES` in
-  `packages/shared/src/riot.ts`, `toRanks` returns three ranks, and the DTO/schema/UI label maps
-  carry it alongside solo and flex. The fixture recorded from the live payload becomes the mapper
-  test.
+- **Ranked 5v5 vocabulary.** `RANK_QUEUES` in `packages/shared/src/riot.ts` maps our semantic
+  `solo`/`flex`/`ranked5` to Riot's `queueType` + `queueId`; `toRanks` returns three ranks; the
+  DTO/schema/UI label maps carry `ranked5` alongside solo and flex. The live league entry is in
+  `apps/api/test/fixtures/riot/league.json` and drives the mapper test.
 
 ## 4. Where it runs
 
@@ -101,11 +105,13 @@ the tick only wires them to the fake/real `RiotClient`.
 
 ## 5. UI
 
-- **Ranked 5v5 is shown everywhere ranks are shown today:** the profile account row and the roster
-  rank badges (`RankTags`), with the queue labels in `lib/profile/rank.ts`.
-- **LP text appears on the collapsed account row only for Master+ accounts** (tier `MASTER`,
-  `GRANDMASTER` or `CHALLENGER`), next to the rank emblem. Below Master the row stays emblem-only;
-  LP there moves every game and resets on promotion.
+- **Ranked 5v5 is shown everywhere ranks are shown today:** the profile account row, the roster
+  rank badges (`RankTags`) and the roster's Selected player inspector, with the queue labels in
+  `lib/profile/rank.ts`.
+- **LP text appears on the profile account row only for Master+ accounts** (tier `MASTER`,
+  `GRANDMASTER` or `CHALLENGER`), next to the rank emblem. Below Master the badge stays without LP;
+  LP there moves every game and resets on promotion. The roster inspector also shows `N LP` below
+  the rank name for every tier.
 - **No freshness timestamp or stale warning.** The refresh runs silently; the account row keeps its
   current shape apart from Ranked 5v5 and Master+ LP. Level and icon refresh in the background
   without new UI.
@@ -137,13 +143,29 @@ the tick only wires them to the fake/real `RiotClient`.
   - Riot 429/timeout/partial → previous snapshot unchanged and retried later;
   - empty league answer → ranks cleared, level/icon still updated.
 
-## 8. Open questions
+## 8. Open questions (resolved 2026-12-28)
 
-1. **Ranked 5v5 `queueType` string** and the **queue-710 match mapping** are unconfirmed: 710 is in
-   the match queue table from the product owner and is not in Riot's published `queues.json`. Before
-   the mapper accepts the value, capture one live `league-v4` entry for an account with a Ranked 5v5
-   rank and one match payload with `queueId: 710`; the exact `queueType` string goes into the shared
-   vocabulary and the recorded payload becomes the fixture. No guessed string ships in code.
-2. Whether Riot returns the Ranked 5v5 entry under `entries/by-puuid` at all (vs a separate
-   endpoint) is confirmed by the same live payload; if it is a separate call, the refresh budget
-   grows by one call and this doc's §3 is corrected before implementation.
+1. **Ranked 5v5 `queueType` and queue 710 are confirmed from live payloads.** Every live account
+   returned a `RANKED_PREMADE_5x5` entry; match `EUW1_8075714546` returned `queueId: 710` with
+   `CLASSIC`. The exact string is in `RANK_QUEUES` and the live league entry is the fixture.
+2. Riot returns the Ranked 5v5 entry under `entries/by-puuid` beside solo and flex, so the budget
+   stays two calls per refresh (three on the daily path).
+
+## 9. Decided while implementing (2026-12-28)
+
+- **One queue map owns Riot's raw values:** `RANK_QUEUES` maps `solo`/`flex`/`ranked5` to
+  `queueType` + `queueId`; the rest of the app uses the semantic keys. The refresh trigger and the
+  league mapper both read the map.
+- **The all-or-nothing decision is pure** (`apps/api/src/lib/account-refresh.ts`): it turns the
+  summoner, ranks and optional label results into snapshot fields plus an optional label, or the
+  first Riot error. `account-refresh-run.ts` spends the budgeted calls and writes the row; the tick
+  calls it after a triggering game and again for every live account whose `fetchedAt` is due.
+- **No double refresh in one tick:** an account refreshed by the new-game trigger is skipped by the
+  daily fallback loop in the same cycle. A failed refresh logs `riot_account.refresh` with the Riot
+  error kind and leaves both the snapshot and `account_sync` untouched.
+- **Legacy snapshots stay honest:** `RiotRankDto.lp` is `number | null`, so rows stored before LP
+  was captured do not render a fake `0 LP`.
+- **The roster inspector shows LP for every tier** (below the rank name); the profile account row
+  remains the Master+-only LP surface from §5.
+- The migration replay seeder gained legal `ranked5Tier`/`ranked5Division` fixture values, and
+  Ranked 5v5's queue id is confirmed in the match-history evidence note.
