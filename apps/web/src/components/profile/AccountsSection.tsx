@@ -18,6 +18,7 @@ import { levelLabel } from '../../lib/profile/rank.ts'
 import { MainTag, RankTags, ReResolvedTag, UnreadableTag, UnverifiedTag } from '../Tags.tsx'
 import { Button } from '../ui/Button.tsx'
 import { SectionPanel } from '../ui/SectionPanel.tsx'
+import { RankHistoryPanel } from './RankHistoryPanel.tsx'
 
 /**
  * The player's League accounts: list, add, remove, and exactly one main. Shared by `/profile` and
@@ -50,6 +51,7 @@ export function AccountsSection({
     platform: DEFAULT_RIOT_PLATFORM as Platform,
   })
   const [error, setError] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const removeBlocked = !allowRemovingLast && (accounts.data?.length ?? 0) <= 1
   const unreadable = unreadableAccounts(accounts.data ?? [])
@@ -89,42 +91,55 @@ export function AccountsSection({
                 You need at least one account. Add the new one before removing this one.
               </Text>
             ) : null}
-            {accounts.data.map((account) => (
-              <Group key={account.id} justify="space-between">
-                <Group gap="xs">
-                  <Text fw={500}>{`${account.gameName}#${account.tagLine}`}</Text>
-                  {account.isMain && <MainTag />}
-                  <UnverifiedTag verifiedAt={account.verifiedAt} />
-                  <ReResolvedTag reResolvedAt={account.reResolvedAt} />
-                  <UnreadableTag unreadable={account.unreadable} />
-                  <RankTags ranks={account.ranks} showMasterPlusLp />
-                  {levelLabel(account) ? (
-                    <Text size="sm" c="dimmed">
-                      {levelLabel(account)}
-                    </Text>
-                  ) : null}
-                </Group>
-                <Group gap="xs">
-                  {!account.isMain && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => setMain.mutate(account.id)}
-                      loading={setMain.isPending}
-                    >
-                      Set main
-                    </Button>
-                  )}
-                  <Button
-                    variant="danger"
-                    onClick={() => remove.mutate(account.id)}
-                    loading={remove.isPending}
-                    disabled={removeBlocked}
-                  >
-                    Remove
-                  </Button>
-                </Group>
-              </Group>
-            ))}
+            {accounts.data.map((account) => {
+              const expanded = expandedId === account.id
+              return (
+                <Stack key={account.id} gap="xs">
+                  <Group justify="space-between">
+                    <Group gap="xs">
+                      <Text fw={500}>{`${account.gameName}#${account.tagLine}`}</Text>
+                      {account.isMain && <MainTag />}
+                      <UnverifiedTag verifiedAt={account.verifiedAt} />
+                      <ReResolvedTag reResolvedAt={account.reResolvedAt} />
+                      <UnreadableTag unreadable={account.unreadable} />
+                      <RankTags ranks={account.ranks} showMasterPlusLp />
+                      {levelLabel(account) ? (
+                        <Text size="sm" c="dimmed">
+                          {levelLabel(account)}
+                        </Text>
+                      ) : null}
+                    </Group>
+                    <Group gap="xs">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setExpandedId(expanded ? null : account.id)}
+                        aria-expanded={expanded}
+                      >
+                        {expanded ? 'Hide history' : 'History'}
+                      </Button>
+                      {!account.isMain && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => setMain.mutate(account.id)}
+                          loading={setMain.isPending}
+                        >
+                          Set main
+                        </Button>
+                      )}
+                      <Button
+                        variant="danger"
+                        onClick={() => remove.mutate(account.id)}
+                        loading={remove.isPending}
+                        disabled={removeBlocked}
+                      >
+                        Remove
+                      </Button>
+                    </Group>
+                  </Group>
+                  <RankHistoryPanel accountId={account.id} expanded={expanded} />
+                </Stack>
+              )
+            })}
 
             {unreadable.length > 0 ? (
               <Alert color="red" icon={<IconAlertCircle size={16} />}>

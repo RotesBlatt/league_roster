@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { RankHistoryDto } from '@lol/api/schema-types'
-import { buildRankChart } from '../../../src/lib/profile/rank-chart.ts'
+import { buildRankChart, buildRankCharts } from '../../../src/lib/profile/rank-chart.ts'
 
 const row = (over: Partial<RankHistoryDto>): RankHistoryDto => ({
   queue: 'solo',
@@ -11,7 +11,11 @@ const row = (over: Partial<RankHistoryDto>): RankHistoryDto => ({
   ...over,
 })
 
-const options = { width: 120, height: 60, padding: 10 }
+const options = {
+  width: 120,
+  height: 60,
+  margin: { top: 10, right: 10, bottom: 10, left: 10 },
+}
 
 describe('buildRankChart', () => {
   test('no history has no chart', () => {
@@ -24,7 +28,7 @@ describe('buildRankChart', () => {
     ).toBeNull()
   })
 
-  test('maps the time to x and the ladder score to y inside the padding', () => {
+  test('maps time to x and ladder score to y inside the plot', () => {
     const chart = buildRankChart(
       [
         row({ tier: 'IRON', division: 'IV', lp: 0, recordedAt: 1000 }),
@@ -36,6 +40,7 @@ describe('buildRankChart', () => {
     expect(chart).toMatchObject({
       width: 120,
       height: 60,
+      plot: { left: 10, right: 110, top: 10, bottom: 50, width: 100, height: 40 },
       minTime: 1000,
       maxTime: 2000,
       minScore: 0,
@@ -46,8 +51,24 @@ describe('buildRankChart', () => {
         queue: 'solo',
         segments: [
           [
-            { x: 10, y: 50, recordedAt: 1000, score: 0 },
-            { x: 110, y: 10, recordedAt: 2000, score: 2800 },
+            {
+              x: 10,
+              y: 50,
+              recordedAt: 1000,
+              score: 0,
+              tier: 'IRON',
+              division: 'IV',
+              lp: 0,
+            },
+            {
+              x: 110,
+              y: 10,
+              recordedAt: 2000,
+              score: 2800,
+              tier: 'MASTER',
+              division: null,
+              lp: 0,
+            },
           ],
         ],
       },
@@ -124,5 +145,55 @@ describe('buildRankChart', () => {
     )
 
     expect(chart?.series[0]?.segments[0]?.[0]).toMatchObject({ x: 60, y: 30, recordedAt: 5000 })
+  })
+
+  test('buildRankCharts makes one graph per queue on a shared time domain', () => {
+    const charts = buildRankCharts(
+      [
+        row({ queue: 'solo', recordedAt: 1000, tier: 'IRON', division: 'IV', lp: 0 }),
+        row({ queue: 'flex', recordedAt: 3000, tier: 'MASTER', division: null, lp: 0 }),
+      ],
+      options,
+    )
+
+    expect(charts.map((chart) => chart.series[0]?.queue)).toEqual(['solo', 'flex'])
+    expect(charts[0]).toMatchObject({ minTime: 1000, maxTime: 3000 })
+    expect(charts[1]).toMatchObject({ minTime: 1000, maxTime: 3000 })
+  })
+
+  test('the axes label tier boundaries on y and dates on x', () => {
+    const chart = buildRankChart(
+      [
+        row({
+          recordedAt: Date.UTC(2026, 11, 1, 12),
+          tier: 'IRON',
+          division: 'IV',
+          lp: 0,
+        }),
+        row({
+          recordedAt: Date.UTC(2026, 11, 28, 12),
+          tier: 'MASTER',
+          division: null,
+          lp: 0,
+        }),
+      ],
+      { width: 200, height: 120, margin: { top: 10, right: 10, bottom: 20, left: 40 } },
+    )
+
+    expect(chart?.yTicks.map((tick) => tick.label)).toEqual([
+      'Iron',
+      'Bronze',
+      'Silver',
+      'Gold',
+      'Platinum',
+      'Emerald',
+      'Diamond',
+      'Master+',
+    ])
+    expect(chart?.yTicks[0]).toMatchObject({ score: 0, y: 100 })
+    expect(chart?.yTicks.at(-1)).toMatchObject({ score: 2800, y: 10 })
+    expect(chart?.xTicks.map((tick) => tick.label)).toEqual(['1 Dec', '10 Dec', '19 Dec', '28 Dec'])
+    expect(chart?.xTicks[0]?.x).toBe(40)
+    expect(chart?.xTicks.at(-1)?.x).toBe(190)
   })
 })

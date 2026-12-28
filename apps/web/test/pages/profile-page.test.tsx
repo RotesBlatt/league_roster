@@ -259,6 +259,143 @@ describe('the accounts list', () => {
     expect(screen.getAllByRole('button', { name: 'Set main' })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2)
   })
+
+  const historyRows = () => [
+    {
+      queue: 'solo' as const,
+      tier: 'PLATINUM' as const,
+      division: 'IV' as const,
+      lp: 20,
+      recordedAt: Date.UTC(2026, 11, 28, 12),
+    },
+    {
+      queue: 'solo' as const,
+      tier: 'GOLD' as const,
+      division: 'II' as const,
+      lp: 45,
+      recordedAt: Date.UTC(2026, 11, 1, 12),
+    },
+  ]
+
+  test('expanding an account row loads its history with labelled axes and no change log', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+    apiState.rankHistory = { data: historyRows(), error: null, status: 200 }
+
+    const { container } = renderPage()
+    await screen.findByText('Hide on bush#EUW')
+    expect(apiState.calls.rankHistoryGet).toBe(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+
+    expect(await screen.findByText('Emerald')).toBeDefined()
+    expect(screen.getByText('Rank')).toBeDefined()
+    expect(screen.getByText('Date')).toBeDefined()
+    expect(screen.getByText('1 Dec')).toBeDefined()
+    expect(screen.getByText('28 Dec')).toBeDefined()
+    expect(screen.getByText('Gold')).toBeDefined()
+    expect(apiState.sentRankHistoryId).toBe('acc-1')
+    expect(apiState.calls.rankHistoryGet).toBe(1)
+    expect(container.querySelector('svg[role="img"]')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Rank changes' })).toBeNull()
+    expect(screen.queryByText('Platinum IV · 20 LP')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide history' }))
+    expect(container.querySelector('svg[role="img"]')).toBeNull()
+  })
+
+  test('shows one graph per queue, next to each other', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+    apiState.rankHistory = {
+      data: [
+        ...historyRows(),
+        {
+          queue: 'flex',
+          tier: 'DIAMOND',
+          division: 'III',
+          lp: 4,
+          recordedAt: Date.UTC(2026, 11, 20, 12),
+        },
+        {
+          queue: 'ranked5',
+          tier: 'EMERALD',
+          division: 'IV',
+          lp: 0,
+          recordedAt: Date.UTC(2026, 11, 15, 12),
+        },
+      ],
+      error: null,
+      status: 200,
+    }
+
+    const { container } = renderPage()
+    await screen.findByText('Hide on bush#EUW')
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+
+    expect(await screen.findByText('Ranked 5v5')).toBeDefined()
+    expect(container.querySelectorAll('svg[role="img"]')).toHaveLength(3)
+    expect(screen.getAllByText('Rank')).toHaveLength(3)
+    expect(screen.getAllByText('Date')).toHaveLength(3)
+  })
+
+  test('hovering a line shows the left rank with its emblem', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+    apiState.rankHistory = { data: historyRows(), error: null, status: 200 }
+
+    const { container } = renderPage()
+    await screen.findByText('Hide on bush#EUW')
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    await screen.findByText('Emerald')
+
+    const line = container.querySelector('line[data-rank-line]')
+    expect(line).toBeTruthy()
+
+    fireEvent.mouseEnter(line as Element)
+    expect(screen.getByRole('status').textContent).toContain('Solo · Gold II · 45 LP · 1 Dec 2026')
+    expect(screen.queryByText(/Previous:|First recorded rank/)).toBeNull()
+    expect(container.querySelector('img[src*="emblem-gold"]')).toBeTruthy()
+    expect(screen.queryByText('Hover a point or line for details')).toBeNull()
+
+    fireEvent.mouseLeave(container.querySelector('svg[role="img"]') as Element)
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  test('hovering a point shows that rank with its emblem', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+    apiState.rankHistory = { data: historyRows(), error: null, status: 200 }
+
+    const { container } = renderPage()
+    await screen.findByText('Hide on bush#EUW')
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+    await screen.findByText('Emerald')
+
+    const points = container.querySelectorAll('circle[data-rank-point]')
+    expect(points).toHaveLength(2)
+    fireEvent.mouseEnter(points[1] as Element)
+
+    expect(screen.getByRole('status').textContent).toContain(
+      'Solo · Platinum IV · 20 LP · 28 Dec 2026',
+    )
+    expect(screen.queryByText(/Previous:|First recorded rank/)).toBeNull()
+    expect(container.querySelector('img[src*="emblem-platinum"]')).toBeTruthy()
+  })
+
+  test('an account with no history says so instead of drawing an empty chart', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.riotAccountList = { data: [mainAccount], error: null, status: 200 }
+    apiState.rankHistory = { data: [], error: null, status: 200 }
+
+    const { container } = renderPage()
+    await screen.findByText('Hide on bush#EUW')
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }))
+
+    expect(await screen.findByText('No rank changes recorded yet.')).toBeDefined()
+    expect(container.querySelector('svg[role="img"]')).toBeNull()
+  })
 })
 
 describe('the add-account form', () => {
