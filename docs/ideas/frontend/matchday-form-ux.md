@@ -1,6 +1,6 @@
 # Idea — matchday form UX (opponent suggestions, console controls)
 
-**Status:** idea, nothing implemented.
+**Status:** in progress — patches 1–4 landed (see §3); 5–6 open.
 **Depends on:** `ui-rework.md` — the console `Select` visual language and the tokens are what the
 new controls are drawn with.
 **Interacts with:** `ui-rework.md` slice 7 (Matches) — the skin items (date, time, list sizing) sit
@@ -67,18 +67,36 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
 
 ## 3. Suggested patch sequence (test-first each)
 
-1. **API:** `GET /opponents?q=` with unit + integration tests (guard 401, team scoping, substring
-   and normalisation, top-8 cap, empty `q` returns recent).
+1. ~~**API:** `GET /opponents?q=` with unit + integration tests (guard 401, team scoping, substring
+   and normalisation, top-8 cap, empty `q` returns recent).~~ — **landed** (`f855b1d`).
 2. ~~**Shared `Select` fix:** absolute positioning + `max-height`/internal scroll~~ — **already in
    the code** (`04b7bc5`): `.list` is absolutely positioned under the control with `max-height`
    and internal scroll. If the Serie overflow still reproduces, it is the modal shell (patch 6),
    not the Select.
-3. **Date control:** `DatePicker` in `components/ui` — Mantine `@mantine/dates` styled down to
-   the console skin, `DD-MM-YYYY` display and typed input.
-4. **Time control:** `TimePicker` in `components/ui` — 24h list in the brand colour plus typed
-   `HH:MM` override, keep-last-valid on bad input.
-5. **Opponent combobox:** wire the endpoint into the field, free text preserved.
+3. ~~**Date control:** `DatePicker` in `components/ui` — Mantine `@mantine/dates` styled down to
+   the console skin, `DD-MM-YYYY` display and typed input.~~ — **landed** (`dcda7b7` component,
+   `56d562a` wiring). **Open follow-up:** the calendar dropdown renders in a portal, so it still
+   wears Mantine's default skin — skinning it is its own step.
+4. ~~**Time control:** `TimePicker` in `components/ui` — 24h list in the brand colour plus typed
+   `HH:MM` override, keep-last-valid on bad input.~~ — **landed** (`5405af2` rules, `3ad746b`
+   control, `6a99718` wiring, `aa81207` field-is-the-whole-control).
+5. **Opponent combobox:** wire the endpoint into the field, free text preserved. — **next**.
 6. **Modal shell:** `centered`, `size="xl"`, capped height with internal form scroll.
+
+### Implementation notes (patches 3–4)
+
+Decisions made while building that refine §2 — the code is the record, this is the map:
+
+- **The `TimePicker` field is the whole control** — no chevron. Clicking the field (or ArrowDown)
+  opens the 24h list, like the date picker; the field owns the keyboard in the combobox pattern
+  (`aria-activedescendant`), so typing overrides, arrows walk the open list, Enter picks.
+- **The highlight follows the typed time**, so Enter after typing keeps the typed value instead of
+  a stale list position.
+- **Bad typed text** stays visible in the field, emits nothing (the draft keeps the last valid
+  time), and the form shows its own refusal (`TIME_ERROR`, shared with `formErrors`) — ungated by
+  `touched`, because typing garbage is itself an interaction — and blocks Anlegen until fixed.
+- **The `DatePicker` value crossing the boundary** is the stored `YYYY-MM-DD` (or null); the
+  segments never leak a format of their own.
 
 ## 4. Open questions
 
