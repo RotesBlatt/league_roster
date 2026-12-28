@@ -2,7 +2,7 @@ import { DEFAULT_RIOT_PLATFORM, isPlatform } from '@lol/shared'
 import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
-import { accountSyncs, riotAccounts } from '../db/schema.ts'
+import { accountSyncs, rankHistory, riotAccounts } from '../db/schema.ts'
 import type { Logger } from '../lib/log/logger.ts'
 import { noopLogger } from '../lib/log/noop.ts'
 import { uniqueViolation } from '../lib/pg-errors.ts'
@@ -88,6 +88,42 @@ export function createRiotAccountRoutes(
         return rows.map((row) => toRiotAccountDto(row.account, row.lastError))
       },
       { auth: true },
+    )
+    .get(
+      '/:id/rank-history',
+      async ({ params: { id }, me, status }) => {
+        const [account] = await db
+          .select({ id: riotAccounts.id })
+          .from(riotAccounts)
+          .where(
+            and(
+              eq(riotAccounts.id, id),
+              eq(riotAccounts.userId, me.id),
+              isNull(riotAccounts.archivedAt),
+            ),
+          )
+          .limit(1)
+
+        if (!account) return status(404, NOT_FOUND)
+
+        const rows = await db
+          .select({
+            queue: rankHistory.queue,
+            tier: rankHistory.tier,
+            division: rankHistory.division,
+            lp: rankHistory.lp,
+            recordedAt: rankHistory.recordedAt,
+          })
+          .from(rankHistory)
+          .where(eq(rankHistory.riotAccountId, id))
+          .orderBy(desc(rankHistory.recordedAt), desc(rankHistory.id))
+
+        return rows.map((row) => ({
+          ...row,
+          recordedAt: row.recordedAt.getTime(),
+        }))
+      },
+      { auth: true, params: t.Object({ id: t.String() }) },
     )
     .post(
       '/',

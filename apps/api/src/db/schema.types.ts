@@ -7,6 +7,7 @@ import type {
   MemberStatus,
   PlayWindow,
   PoolLists,
+  Queue,
   Role,
   Tier,
   UserRole,
@@ -131,6 +132,16 @@ export type RiotRankDto = {
   division: Division | null
   /** null for snapshots stored before LP was captured. */
   lp: number | null
+}
+
+/** One observed rank change for an account and queue, newest first in the history read. */
+export type RankHistoryDto = {
+  queue: Queue
+  /** All three rank fields are null for an unranked state, which breaks the chart line. */
+  tier: Tier | null
+  division: Division | null
+  lp: number | null
+  recordedAt: number
 }
 
 /** One of the player's League accounts (`/api/me/riot-accounts`). */
