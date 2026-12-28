@@ -18,9 +18,7 @@ export type RefreshAccountRow = {
   tagLine?: string
 }
 
-export type RefreshAccountResult =
-  | { ok: true }
-  | { ok: false; error: RiotError }
+export type RefreshAccountResult = { ok: true } | { ok: false; error: RiotError }
 
 /** Live accounts whose snapshot is due for the daily fallback (account-refresh.md §2). */
 export async function dueRefreshAccounts(db: Db, now: Date): Promise<RefreshAccountRow[]> {
@@ -108,10 +106,7 @@ export async function refreshAccountSnapshot({
     updates.tagLine = decision.label.tagLine
   }
 
-  await db
-    .update(riotAccounts)
-    .set(updates)
-    .where(eq(riotAccounts.id, account.riotAccountId))
+  await db.update(riotAccounts).set(updates).where(eq(riotAccounts.id, account.riotAccountId))
 
   return { ok: true }
 }

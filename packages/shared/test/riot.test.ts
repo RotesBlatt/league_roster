@@ -10,9 +10,9 @@ import {
   platformRegion,
   QUEUES,
   RANK_QUEUES,
+  RIOT_PLATFORMS,
   rankQueueForQueueId,
   rankQueueForQueueType,
-  RIOT_PLATFORMS,
   TIERS,
 } from '../src/index.ts'
 

@@ -278,12 +278,7 @@ export function parseLeague(body: unknown): WireLeagueEntry[] | null {
     if (!isRecord(entry)) return []
 
     const { queueType, tier, rank, leaguePoints } = entry
-    if (
-      !isText(queueType) ||
-      !isText(tier) ||
-      !isText(rank) ||
-      !isWholeNumber(leaguePoints)
-    ) {
+    if (!isText(queueType) || !isText(tier) || !isText(rank) || !isWholeNumber(leaguePoints)) {
       return []
     }
 

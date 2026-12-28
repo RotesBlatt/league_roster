@@ -46,13 +46,9 @@ export type PuuidInput = { puuid: string; platform: Platform }
 export type SummonerFacts = { summonerLevel: number; profileIconId: number }
 export type AccountIdentity = { puuid: string; gameName: string; tagLine: string }
 
-export type SummonerResult =
-  | { ok: true; summoner: SummonerFacts }
-  | { ok: false; error: RiotError }
+export type SummonerResult = { ok: true; summoner: SummonerFacts } | { ok: false; error: RiotError }
 
-export type RanksResult =
-  | { ok: true; ranks: Ranks }
-  | { ok: false; error: RiotError }
+export type RanksResult = { ok: true; ranks: Ranks } | { ok: false; error: RiotError }
 
 export type AccountByPuuidResult =
   | { ok: true; account: AccountIdentity }

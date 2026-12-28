@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { decideRefresh } from '../../src/lib/account-refresh.ts'
-import type {
-  AccountByPuuidResult,
-  RanksResult,
-  SummonerResult,
-} from '../../src/riot/client.ts'
+import type { AccountByPuuidResult, RanksResult, SummonerResult } from '../../src/riot/client.ts'
 
 const now = new Date('2026-12-25T12:00:00.000Z')
 

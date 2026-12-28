@@ -1,8 +1,4 @@
-import type {
-  AccountByPuuidResult,
-  RanksResult,
-  SummonerResult,
-} from '../riot/client.ts'
+import type { AccountByPuuidResult, RanksResult, SummonerResult } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
 import type { RiotAccountSnapshot } from './riot-accounts.ts'
 

@@ -41,7 +41,9 @@ describe('rankQueueLabel', () => {
   })
 
   test('the divisionless tiers keep their short queue word too', () => {
-    expect(rankQueueLabel('solo', { tier: 'CHALLENGER', division: null, lp: 0 })).toBe('Solo Challenger')
+    expect(rankQueueLabel('solo', { tier: 'CHALLENGER', division: null, lp: 0 })).toBe(
+      'Solo Challenger',
+    )
   })
 
   test('every queue has a short label a badge can fit', () => {
@@ -85,9 +87,9 @@ describe('ranksToShow', () => {
 
   test('absent queues are dropped, not rendered as blanks', () => {
     expect(ranksToShow({ solo: null, flex: null, ranked5: null })).toEqual([])
-    expect(ranksToShow({ solo: { tier: 'MASTER', division: null, lp: 0 }, flex: null, ranked5: null })).toEqual([
-      { queue: 'solo', rank: { tier: 'MASTER', division: null, lp: 0 } },
-    ])
+    expect(
+      ranksToShow({ solo: { tier: 'MASTER', division: null, lp: 0 }, flex: null, ranked5: null }),
+    ).toEqual([{ queue: 'solo', rank: { tier: 'MASTER', division: null, lp: 0 } }])
   })
 })
 

@@ -213,7 +213,13 @@ describe('RankTags', () => {
 
   test('carries the tier emblem, with the division left in the text', () => {
     const { container } = ui(
-      <RankTags ranks={{ solo: { tier: 'GOLD', division: 'II', lp: 0 } as never, flex: null, ranked5: null }} />,
+      <RankTags
+        ranks={{
+          solo: { tier: 'GOLD', division: 'II', lp: 0 } as never,
+          flex: null,
+          ranked5: null,
+        }}
+      />,
     )
 
     const img = container.querySelector('img')
@@ -223,7 +229,13 @@ describe('RankTags', () => {
 
   test('a broken emblem falls back to a tier marker instead of a broken image', () => {
     const { container } = ui(
-      <RankTags ranks={{ solo: { tier: 'GOLD', division: 'II', lp: 0 } as never, flex: null, ranked5: null }} />,
+      <RankTags
+        ranks={{
+          solo: { tier: 'GOLD', division: 'II', lp: 0 } as never,
+          flex: null,
+          ranked5: null,
+        }}
+      />,
     )
     const img = container.querySelector('img')
     expect(img).not.toBeNull()

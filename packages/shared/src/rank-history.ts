@@ -1,4 +1,4 @@
-import { DIVISIONS, type Division, type Tier, TIERS } from './riot.ts'
+import { DIVISIONS, type Division, TIERS, type Tier } from './riot.ts'
 
 /**
  * One number for the rank-trend chart (rank-history.md §3).

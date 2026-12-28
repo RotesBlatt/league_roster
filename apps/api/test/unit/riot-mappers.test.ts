@@ -103,13 +103,13 @@ describe('toRanks', () => {
     for (const tier of ['MASTER', 'GRANDMASTER', 'CHALLENGER'] as const) {
       // Riot always sends `rank: 'I'` for these (live: 300/700/10 000 entries on EUW1, all "I");
       // storing it would make the card say "Master I", which no player has ever had
-      expect(
-        toRanks([{ queueType: 'RANKED_SOLO_5x5', tier, rank: 'I', leaguePoints: 5 }]),
-      ).toEqual({
-        solo: { tier, division: null, lp: 5 },
-        flex: null,
-        ranked5: null,
-      })
+      expect(toRanks([{ queueType: 'RANKED_SOLO_5x5', tier, rank: 'I', leaguePoints: 5 }])).toEqual(
+        {
+          solo: { tier, division: null, lp: 5 },
+          flex: null,
+          ranked5: null,
+        },
+      )
     }
   })
 
@@ -225,11 +225,7 @@ describe('parseLeague', () => {
 
   test('a Master entry keeps the "I" Riot sends — the mapper, not the parser, drops it', () => {
     expect(
-      parseLeague([
-        { queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 300 },
-      ]),
-    ).toEqual([
-      { queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 300 },
-    ])
+      parseLeague([{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 300 }]),
+    ).toEqual([{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 300 }])
   })
 })
