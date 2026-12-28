@@ -241,8 +241,8 @@ describe('RosterPage', () => {
       account: {
         ...rows[0]!.account!,
         ranks: {
-          solo: { tier: 'PLATINUM', division: 'III', lp: 0 },
-          flex: { tier: 'DIAMOND', division: 'IV', lp: 0 },
+          solo: { tier: 'PLATINUM', division: 'III', lp: 45 },
+          flex: { tier: 'DIAMOND', division: 'IV', lp: 12 },
           ranked5: { tier: 'MASTER', division: null, lp: 120 },
         },
       },
@@ -258,6 +258,9 @@ describe('RosterPage', () => {
     expect(within(inspector).getByText('Platinum III')).toBeDefined()
     expect(within(inspector).getByText('Diamond IV')).toBeDefined()
     expect(within(inspector).getByText('Master')).toBeDefined()
+    expect(within(inspector).getByText('45 LP')).toBeDefined()
+    expect(within(inspector).getByText('12 LP')).toBeDefined()
+    expect(within(inspector).getByText('120 LP')).toBeDefined()
     expect(within(inspector).queryByText('Solo Platinum III')).toBeNull()
     expect(within(inspector).queryByText('Flex Diamond IV')).toBeNull()
   })
@@ -267,7 +270,7 @@ describe('RosterPage', () => {
       ...rows[0]!,
       account: {
         ...rows[0]!.account!,
-        ranks: { solo: { tier: 'PLATINUM', division: 'III', lp: 0 }, flex: null, ranked5: null },
+        ranks: { solo: { tier: 'PLATINUM', division: 'III', lp: 45 }, flex: null, ranked5: null },
       },
     }
     apiState.rosterList = { data: [halfRanked], error: null, status: 200 }
@@ -275,6 +278,7 @@ describe('RosterPage', () => {
 
     const inspector = await screen.findByRole('region', { name: 'Selected player' })
     expect(within(inspector).getByText('Platinum III')).toBeDefined()
+    expect(within(inspector).getByText('45 LP')).toBeDefined()
     expect(within(inspector).getAllByText('no rank in this queue')).toHaveLength(2)
   })
 

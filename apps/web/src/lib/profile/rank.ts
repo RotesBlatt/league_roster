@@ -83,10 +83,14 @@ export const QUEUE_SHORT_LABELS: Record<Queue, string> = {
  */
 const MASTER_PLUS_TIERS: readonly Tier[] = ['MASTER', 'GRANDMASTER', 'CHALLENGER']
 
+/** "120 LP" for any stored rank; null for legacy snapshots that never captured LP. */
+export function rankLpText(rank: RiotRankDto): string | null {
+  return rank.lp === null ? null : `${rank.lp} LP`
+}
+
 /** "120 LP" for Master+ only; below Master LP resets on promotion and moves every game. */
 export function rankLpLabel(rank: RiotRankDto): string | null {
-  if (!MASTER_PLUS_TIERS.includes(rank.tier) || rank.lp === null) return null
-  return `${rank.lp} LP`
+  return MASTER_PLUS_TIERS.includes(rank.tier) ? rankLpText(rank) : null
 }
 
 export function rankQueueLabel(queue: Queue, rank: RiotRankDto, showLp = false): string {

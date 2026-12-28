@@ -5,6 +5,7 @@ import {
   QUEUE_SHORT_LABELS,
   rankLabel,
   rankLpLabel,
+  rankLpText,
   rankQueueLabel,
   ranksToShow,
   TIER_COLORS,
@@ -97,6 +98,12 @@ describe('Master+ LP', () => {
     expect(rankLpLabel({ tier: 'CHALLENGER', division: null, lp: 900 })).toBe('900 LP')
     expect(rankLpLabel({ tier: 'DIAMOND', division: 'I', lp: 99 })).toBeNull()
     expect(rankLpLabel({ tier: 'MASTER', division: null, lp: null })).toBeNull()
+  })
+
+  test('the inspector shows the LP text for every tier', () => {
+    expect(rankLpText({ tier: 'DIAMOND', division: 'II', lp: 45 })).toBe('45 LP')
+    expect(rankLpText({ tier: 'MASTER', division: null, lp: 120 })).toBe('120 LP')
+    expect(rankLpText({ tier: 'GOLD', division: 'II', lp: null })).toBeNull()
   })
 
   test('the badge label includes LP only when asked and the rank is Master+', () => {

@@ -35,7 +35,7 @@ import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
-import { QUEUE_SHORT_LABELS, rankLabel } from '../lib/profile/rank.ts'
+import { QUEUE_SHORT_LABELS, rankLabel, rankLpText } from '../lib/profile/rank.ts'
 import {
   defaultAccountId,
   accountOptions as optionsFor,
@@ -360,6 +360,7 @@ export function RosterPage() {
                   <div className={styles.rankCols}>
                     {QUEUES.map((queue) => {
                       const rank = selected.account?.ranks?.[queue]
+                      const lp = rank ? rankLpText(rank) : null
                       return (
                         <div className={styles.rankCol} key={queue}>
                           <span className={styles.rankQueue}>{QUEUE_SHORT_LABELS[queue]}</span>
@@ -367,6 +368,7 @@ export function RosterPage() {
                             <span className={styles.rankValue}>
                               <RankEmblem tier={rank.tier} size={80} />
                               <span className={styles.mono}>{rankLabel(rank)}</span>
+                              {lp ? <span className={styles.rankLp}>{lp}</span> : null}
                             </span>
                           ) : (
                             <span className={styles.rankEmpty}>no rank in this queue</span>
