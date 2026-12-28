@@ -1,6 +1,6 @@
 # Idea — rank history and per-account trend
 
-**Status:** idea, nothing implemented.
+**Status:** done, implemented 2026-12-28 (`c34774f`, `95d705a`, `606e927`, `a0af66e`, `9e6bf63`, `dac64b5`, `c74ff38`).
 **Triage:** ready-for-agent
 **Depends on:** `account-refresh.md` — it adds `leaguePoints` to the snapshot and refreshes accounts
 after ranked games and at least daily. Without that, there is nothing new to record and no LP to
@@ -11,9 +11,10 @@ this doc keeps the *past*.
 ## 1. The idea
 
 Every account already has a current rank; players want to see how it got there. On your own profile
-page, expanding an account row shows that account's solo, flex and Ranked 5v5 progression: a small
-hand-drawn SVG chart over a combined ladder score, plus a reverse-chronological list of the changes
-(date, queue, rank badge, LP).
+page, expanding an account row shows that account's solo, flex and Ranked 5v5 progression as one
+small hand-drawn SVG graph per queue, side by side, plotted over a combined ladder score with
+tier-labelled y axes and dated x axes. Hovering a point or line shows the exact rank, emblem, LP
+and date in a tooltip; the change list was dropped in favour of the interactive chart.
 
 History is **change-only**: a row is written when a queue's tier, division or LP differs from that
 queue's latest stored row. Idle days add nothing; the chart is a step timeline of observed changes,
@@ -87,21 +88,19 @@ GET /api/me/riot-accounts/:id/rank-history    guard { auth: true }
 
 ## 5. UI — own profile only
 
-On `/t/:slug/profile`, each account row gains an expand control. Expanded, it shows:
+On `/t/:slug/profile`, each account row gains a `History` / `Hide history` expand control.
+Expanded, it shows:
 
-1. **Hand-rolled SVG chart** (no chart library): one polyline per queue that has history, plotted on
-   the ladder score, with unranked rows breaking the line. A tiny pure scaling module turns
-   `(timestamp, score)` points into SVG coordinates so it is unit-testable without a DOM. Legend
-   labels the queues (Solo, Flex, Ranked 5v5); hover detail is optional because the list below
-   carries exact values.
-2. **Change list**, newest first: date, queue label, rank badge, LP — e.g. "Platinum IV · 20 LP ·
-   2 Dec". LP appears for **all** tiers here, unlike the collapsed row which shows LP only for
-   Master+ (per `account-refresh.md`).
+1. **One hand-rolled SVG graph per queue** (Solo, Flex, Ranked 5v5) side by side, with no chart
+   dependency. Each graph has a tier-labelled y axis snapped to 400-point boundaries and a dated x
+   axis; the queues share one time domain so their dates line up. Unranked rows break the line.
+2. **Hover/focus tooltip**: hovering or focusing a point shows that point's queue, rank emblem,
+   rank · LP (LP for every tier here) and date. Hovering a line segment shows the left/earlier
+   endpoint. There is no previous-point note and no change list — the tooltip carries the detail.
 
-- Mobile: the same two blocks stack vertically; the chart scales to the card width.
-- Empty state: "No rank changes recorded yet." `welcome` reuses `AccountsSection`; the expanded
-  history is a profile-page enhancement, and `welcome` may simply show the same expandable row or
-  omit it while onboarding — decided at implementation without changing the data contract.
+- Mobile: the graphs wrap into a single column and scale to the card width.
+- Empty state: "No rank changes recorded yet." `welcome` reuses `AccountsSection`, so the same
+  expandable history is available there too.
 
 ## 6. Decisions forced by this idea (grilling, 2026-12-25)
 
@@ -119,7 +118,8 @@ On `/t/:slug/profile`, each account row gains an expand control. Expanded, it sh
 
 - Unit: ladder score boundaries (Iron IV 0 = 0, division steps, Diamond I 100 ≈ 2800, Master 0 =
   2800, Master+ adds LP, unranked = null); change detection (same value = no row, LP-only change =
-  row, ranked→unranked row, unranked→ranked row, queues independent); SVG point scaling.
+  row, ranked→unranked row, unranked→ranked row, queues independent); chart scaling, per-queue
+  graphs sharing a time domain, tier/date axis ticks and hover-label formatting.
 - Integration (throwaway DB + fake Riot):
   - refresh with a changed rank inserts exactly one row for that queue and none for unchanged ones;
   - refresh with no change inserts nothing;
@@ -133,5 +133,23 @@ On `/t/:slug/profile`, each account row gains an expand control. Expanded, it sh
 1. **Season markers** are out of scope for v1: the timeline is continuous and a seasonal reset
    appears as a drop on the same line. Add season labels only if the chart reads confusingly without
    them.
-2. The exact expand/collapse affordance and whether `welcome` shows history during onboarding are
-   presentation details for implementation, not data decisions.
+2. **Resolved 2026-12-28:** a `History` button expands each account row; `welcome` reuses the same
+   `AccountsSection`, so onboarding gets the same history without a second UI.
+
+## 9. Decided while implementing (2026-12-28)
+
+- **Change-only history is written inside the refresh transaction:** `decideRankHistoryChanges` is a
+  pure rule over the latest stored row per queue; the first ranked state records rows, a never-ranked
+  account stays empty, and snapshot + history commit together on successful refresh only. Failed
+  refreshes write neither; no backfill exists.
+- **The read endpoint is flat and owner-only:** `GET /api/me/riot-accounts/:id/rank-history` returns
+  `{ queue, tier, division, lp, recordedAt }[]` newest first with epoch-ms timestamps. Foreign and
+  archived account ids both answer 404, matching the existing account routes.
+- **The UI moved from one combined chart plus a change list to per-queue graphs:** one card each for
+  Solo, Flex and Ranked 5v5 (side by side on desktop, stacked on narrow screens), sharing a time
+  domain while each y axis snaps to its own tier boundaries. This supersedes §6.6's change-list half.
+- **Interaction replaces the log:** points and lines are hoverable/focusable; the tooltip carries the
+  queue, rank emblem (56px), rank · LP and date, and a line shows its left/earlier point. The
+  previous-point line and the persistent hover hint were removed after review.
+- **The migration replay seeder gained legal `rank_history` fixtures** for the queue/tier/division
+  CHECK constraints; no data backfill was attempted.

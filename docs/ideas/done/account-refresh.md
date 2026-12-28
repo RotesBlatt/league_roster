@@ -9,7 +9,7 @@ row and LP in the roster inspector.
 **Depends on:** `riot-api.md` (the injected Riot client, the `riot_account` snapshot columns and
 `lookupAccount`), `match-history.md` §4 (the hourly sync loop, `account_sync`, the shared Riot token
 bucket and the advisory lock).
-**Not the same thing as:** rank history — that is its own idea (`frontend/rank-history.md`), which
+**Not the same thing as:** rank history — that is its own idea (`rank-history.md`), which
 depends on this one storing LP and refreshing on a cadence. This doc only keeps the *current*
 snapshot true.
 
@@ -126,7 +126,7 @@ the tick only wires them to the fake/real `RiotClient`.
 4. Failure handling: **all-or-nothing**; an empty league answer is a successful "unranked".
 5. UI freshness: **no timestamp or warning**; LP shown on the collapsed row only for Master+.
 6. Ranked 5v5 is **in scope now**, not a later follow-up.
-7. History stays a **separate idea** (`frontend/rank-history.md`) — freshness is useful without it.
+7. History stays a **separate idea** (`rank-history.md`) — freshness is useful without it.
 
 ## 7. Testing
 
