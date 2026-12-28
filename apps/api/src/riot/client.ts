@@ -232,7 +232,7 @@ export function createRiotClient({
           ...account.value,
           summonerLevel: summoner.ok ? summoner.value.summonerLevel : null,
           profileIconId: summoner.ok ? summoner.value.profileIconId : null,
-          ranks: league.ok ? toRanks(league.value) : { solo: null, flex: null },
+          ranks: league.ok ? toRanks(league.value) : { solo: null, flex: null, ranked5: null },
         },
       }
     },

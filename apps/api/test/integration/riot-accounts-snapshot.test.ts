@@ -24,8 +24,8 @@ let ctx: TestContext
 const ACCOUNT = { puuid: 'PUUID-1', gameName: 'Canonical Name', tagLine: 'EUW' }
 const SUMMONER = { summonerLevel: 512, profileIconId: 4568 }
 const LEAGUE = [
-  { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II' },
-  { queueType: 'RANKED_FLEX_SR', tier: 'CHALLENGER', rank: 'I' },
+  { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 45 },
+  { queueType: 'RANKED_FLEX_SR', tier: 'CHALLENGER', rank: 'I', leaguePoints: 300 },
 ]
 
 const typed = { gameName: 'typed name', tagLine: 'EUW' }

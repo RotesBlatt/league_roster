@@ -26,7 +26,9 @@ type ParticipantDto = components['schemas']['match-v5.ParticipantDto']
 
 export type WireAccount = Required<Pick<AccountDto, 'puuid' | 'gameName' | 'tagLine'>>
 export type WireSummoner = Required<Pick<SummonerDto, 'summonerLevel' | 'profileIconId'>>
-export type WireLeagueEntry = Required<Pick<LeagueEntryDto, 'queueType' | 'tier' | 'rank'>>
+export type WireLeagueEntry = Required<
+  Pick<LeagueEntryDto, 'queueType' | 'tier' | 'rank' | 'leaguePoints'>
+>
 
 /**
  * The only paths this client calls, named against the generated spec so a rename is a compile
@@ -274,10 +276,17 @@ export function parseLeague(body: unknown): WireLeagueEntry[] | null {
   return body.flatMap((entry): WireLeagueEntry[] => {
     if (!isRecord(entry)) return []
 
-    const { queueType, tier, rank } = entry
-    if (!isText(queueType) || !isText(tier) || !isText(rank)) return []
+    const { queueType, tier, rank, leaguePoints } = entry
+    if (
+      !isText(queueType) ||
+      !isText(tier) ||
+      !isText(rank) ||
+      !isWholeNumber(leaguePoints)
+    ) {
+      return []
+    }
 
     // `rank` is always present — for Master and above it is a meaningless "I" that toRanks drops
-    return [{ queueType, tier, rank }]
+    return [{ queueType, tier, rank, leaguePoints }]
   })
 }

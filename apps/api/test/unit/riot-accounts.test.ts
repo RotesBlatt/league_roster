@@ -161,8 +161,9 @@ describe('snapshotFields', () => {
     summonerLevel: 512,
     profileIconId: 4568,
     ranks: {
-      solo: { tier: 'GOLD' as const, division: 'II' as const },
-      flex: { tier: 'MASTER' as const, division: null },
+      solo: { tier: 'GOLD' as const, division: 'II' as const, lp: 45 },
+      flex: { tier: 'MASTER' as const, division: null, lp: 120 },
+      ranked5: null,
     },
   }
 
@@ -194,7 +195,11 @@ describe('snapshotFields', () => {
 
   test('an unranked player still verifies — no ranks is an answer, not a failure', () => {
     const unranked = snapshotFields(
-      { ok: true, account: { ...account, ranks: { solo: null, flex: null } }, partial: false },
+      {
+        ok: true,
+        account: { ...account, ranks: { solo: null, flex: null, ranked5: null } },
+        partial: false,
+      },
       now,
     )
 

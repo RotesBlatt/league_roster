@@ -47,49 +47,68 @@ describe('toRiotError', () => {
 })
 
 describe('toRanks', () => {
-  test('solo and flex are read from the same payload', () => {
+  test('solo, flex and Ranked 5v5 are read from the same payload, with LP', () => {
     expect(toRanks(parseLeague(fixture('league.json')) ?? [])).toEqual({
-      solo: { tier: 'GOLD', division: 'II' },
-      flex: { tier: 'SILVER', division: 'IV' },
+      solo: { tier: 'GOLD', division: 'II', lp: 45 },
+      flex: { tier: 'SILVER', division: 'IV', lp: 12 },
+      ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
     })
   })
 
-  test('unranked is two empty slots, not an error', () => {
-    expect(toRanks([])).toEqual({ solo: null, flex: null })
+  test('unranked is three empty slots, not an error', () => {
+    expect(toRanks([])).toEqual({ solo: null, flex: null, ranked5: null })
   })
 
   test('a queue we do not want is ignored, even when it is ranked', () => {
-    expect(toRanks([{ queueType: 'RANKED_TFT', tier: 'CHALLENGER', rank: 'I' }])).toEqual({
+    expect(
+      toRanks([
+        { queueType: 'RANKED_TFT', tier: 'CHALLENGER', rank: 'I', leaguePoints: 500 },
+        { queueType: 'RANKED_FLEX_TT', tier: 'GOLD', rank: 'II', leaguePoints: 10 },
+      ]),
+    ).toEqual({
       solo: null,
       flex: null,
+      ranked5: null,
     })
   })
 
   test('a tier we do not know is dropped rather than stored', () => {
-    expect(toRanks([{ queueType: 'RANKED_SOLO_5x5', tier: 'WOOD', rank: 'I' }])).toEqual({
+    expect(
+      toRanks([{ queueType: 'RANKED_SOLO_5x5', tier: 'WOOD', rank: 'I', leaguePoints: 10 }]),
+    ).toEqual({
       solo: null,
       flex: null,
+      ranked5: null,
     })
   })
 
   test('a missing or unknown division below Master is dropped — half a rank is worse than none', () => {
-    expect(toRanks([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: '' }])).toEqual({
+    expect(
+      toRanks([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: '', leaguePoints: 10 }]),
+    ).toEqual({
       solo: null,
       flex: null,
+      ranked5: null,
     })
-    expect(toRanks([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'IX' }])).toEqual({
+    expect(
+      toRanks([{ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'IX', leaguePoints: 10 }]),
+    ).toEqual({
       solo: null,
       flex: null,
+      ranked5: null,
     })
   })
 
   test('Master and above have no division — the tier is the rank, LP is the progress', () => {
     for (const tier of ['MASTER', 'GRANDMASTER', 'CHALLENGER'] as const) {
       // Riot always sends `rank: 'I'` for these (live: 300/700/10 000 entries on EUW1, all "I");
-      // storing it would make the card say "Master I", which no player has ever been
-      expect(toRanks([{ queueType: 'RANKED_SOLO_5x5', tier, rank: 'I' }])).toEqual({
-        solo: { tier, division: null },
+      // storing it would make the card say "Master I", which no player has ever had
+      expect(
+        toRanks([{ queueType: 'RANKED_SOLO_5x5', tier, rank: 'I', leaguePoints: 5 }]),
+      ).toEqual({
+        solo: { tier, division: null, lp: 5 },
         flex: null,
+        ranked5: null,
       })
     }
   })
@@ -97,10 +116,10 @@ describe('toRanks', () => {
   test('solo wins when Riot sends it twice — the first entry is the snapshot', () => {
     expect(
       toRanks([
-        { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II' },
-        { queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'IV' },
+        { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 45 },
+        { queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'IV', leaguePoints: 99 },
       ]),
-    ).toEqual({ solo: { tier: 'GOLD', division: 'II' }, flex: null })
+    ).toEqual({ solo: { tier: 'GOLD', division: 'II', lp: 45 }, flex: null, ranked5: null })
   })
 })
 
@@ -172,7 +191,12 @@ describe('parseLeague', () => {
     const entries = parseLeague(fixture('league.json'))
 
     expect(entries).toHaveLength(3)
-    expect(entries?.[0]).toEqual({ queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II' })
+    expect(entries?.[0]).toEqual({
+      queueType: 'RANKED_SOLO_5x5',
+      tier: 'GOLD',
+      rank: 'II',
+      leaguePoints: 45,
+    })
   })
 
   test('an unranked player is an empty array, not null', () => {
@@ -185,12 +209,14 @@ describe('parseLeague', () => {
     }
   })
 
-  test('entries with no queue, tier or rank are dropped, not coerced', () => {
+  test('entries with no queue, tier, rank or LP are dropped, not coerced', () => {
     expect(
       parseLeague([
-        { tier: 'GOLD', rank: 'I' },
-        { queueType: 'RANKED_SOLO_5x5', rank: 'I' },
-        { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD' },
+        { tier: 'GOLD', rank: 'I', leaguePoints: 10 },
+        { queueType: 'RANKED_SOLO_5x5', rank: 'I', leaguePoints: 10 },
+        { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', leaguePoints: 10 },
+        { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'I' },
+        { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'I', leaguePoints: 1.5 },
         'nope',
         null,
       ]),
@@ -198,8 +224,12 @@ describe('parseLeague', () => {
   })
 
   test('a Master entry keeps the "I" Riot sends — the mapper, not the parser, drops it', () => {
-    expect(parseLeague([{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I' }])).toEqual([
-      { queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I' },
+    expect(
+      parseLeague([
+        { queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 300 },
+      ]),
+    ).toEqual([
+      { queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 300 },
     ])
   })
 })

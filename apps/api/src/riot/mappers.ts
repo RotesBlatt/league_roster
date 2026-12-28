@@ -4,6 +4,7 @@ import {
   isTier,
   MATCH_SIDES,
   type MatchSide,
+  rankQueueForQueueType,
   type Tier,
 } from '@lol/shared'
 import type { WireLeagueEntry, WireMatch, WireParticipant } from './wire.ts'
@@ -21,20 +22,23 @@ export type RiotError =
   | { kind: 'unavailable' }
   | { kind: 'timeout' }
 
-/** A tier and a division, without the queue: which queue it is, the field name already says. */
+/** A tier, a division and LP, without the queue: which queue it is, the field name already says. */
 export type Rank = {
   tier: Tier
   /** null above Diamond: Master, Grandmaster and Challenger have no divisions. */
   division: Division | null
+  /** `leaguePoints` as Riot sends it: 0–99 below Master, continuous above. */
+  lp: number
 }
 
 /** The tiers that carry no division — LP is their only progress signal. */
 const DIVISIONLESS_TIERS: readonly Tier[] = ['MASTER', 'GRANDMASTER', 'CHALLENGER']
 
-/** Both ranked queues, independently optional — playing one and not the other is normal. */
+/** All three ranked queues, independently optional — playing one and not the other is normal. */
 export type Ranks = {
   solo: Rank | null
   flex: Rank | null
+  ranked5: Rank | null
 }
 
 /** `Retry-After` is seconds on Riot's 429; anything unparseable means "we do not know". */
@@ -165,23 +169,26 @@ function toRiotParticipant(entry: WireParticipant, side: MatchSide): RiotPartici
  */
 function toRank(entry: WireLeagueEntry): Rank | null {
   if (!isTier(entry.tier)) return null
-  if (DIVISIONLESS_TIERS.includes(entry.tier)) return { tier: entry.tier, division: null }
+  if (DIVISIONLESS_TIERS.includes(entry.tier)) {
+    return { tier: entry.tier, division: null, lp: entry.leaguePoints }
+  }
 
-  return isDivision(entry.rank) ? { tier: entry.tier, division: entry.rank } : null
+  return isDivision(entry.rank)
+    ? { tier: entry.tier, division: entry.rank, lp: entry.leaguePoints }
+    : null
 }
 
 /**
- * The league payload → the two ranks we store. Only our own queues and vocabulary survive:
+ * The league payload → the three ranks we store. Only our own queues and vocabulary survive:
  * a tier Riot invented last week is dropped, not written to a column whose CHECK would reject it.
  * The first entry for a queue wins, so the result is a snapshot rather than a merge.
  */
 export function toRanks(entries: readonly WireLeagueEntry[]): Ranks {
-  const ranks: Ranks = { solo: null, flex: null }
+  const ranks: Ranks = { solo: null, flex: null, ranked5: null }
 
   for (const entry of entries) {
-    if (entry.queueType !== 'RANKED_SOLO_5x5' && entry.queueType !== 'RANKED_FLEX_SR') continue
-
-    const slot = entry.queueType === 'RANKED_SOLO_5x5' ? 'solo' : 'flex'
+    const slot = rankQueueForQueueType(entry.queueType)
+    if (slot === null) continue
     if (ranks[slot]) continue
 
     ranks[slot] = toRank(entry)

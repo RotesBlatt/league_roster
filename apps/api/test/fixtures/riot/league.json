@@ -28,6 +28,20 @@
     "inactive": false
   },
   {
+    "leagueId": "22222222-2222-2222-2222-222222222222",
+    "puuid": "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789-_aBcDeFgHiJkLmNoPqRsTuVwXyZ",
+    "queueType": "RANKED_PREMADE_5x5",
+    "tier": "PLATINUM",
+    "rank": "IV",
+    "leaguePoints": 96,
+    "wins": 31,
+    "losses": 28,
+    "hotStreak": false,
+    "veteran": false,
+    "freshBlood": true,
+    "inactive": false
+  },
+  {
     "queueType": "RANKED_TFT",
     "tier": "PLATINUM",
     "rank": "I"

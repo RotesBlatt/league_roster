@@ -17,8 +17,8 @@ const ACCOUNT = {
 }
 const SUMMONER = { summonerLevel: 512, profileIconId: 4568 }
 const LEAGUE = [
-  { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II' },
-  { queueType: 'RANKED_FLEX_SR', tier: 'SILVER', rank: 'IV' },
+  { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 45 },
+  { queueType: 'RANKED_FLEX_SR', tier: 'SILVER', rank: 'IV', leaguePoints: 12 },
 ]
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -64,7 +64,11 @@ describe('createRiotClient — the happy path', () => {
       tagLine: 'EUW',
       summonerLevel: 512,
       profileIconId: 4568,
-      ranks: { solo: { tier: 'GOLD', division: 'II' }, flex: { tier: 'SILVER', division: 'IV' } },
+      ranks: {
+        solo: { tier: 'GOLD', division: 'II', lp: 45 },
+        flex: { tier: 'SILVER', division: 'IV', lp: 12 },
+        ranked5: null,
+      },
     })
     expect(calls).toHaveLength(3)
     expect(calls.map((call) => new URL(call.url).pathname)).toEqual([
@@ -117,7 +121,7 @@ describe('createRiotClient — failures are values', () => {
     expect(result.account.summonerLevel).toBeNull()
     expect(result.account.profileIconId).toBeNull()
     // the rank call still ran, so what Riot could answer is shown
-    expect(result.account.ranks.solo).toEqual({ tier: 'GOLD', division: 'II' })
+    expect(result.account.ranks.solo).toEqual({ tier: 'GOLD', division: 'II', lp: 45 })
   })
 
   test('404 on step 3 only is partial with no ranks, and the level is kept', async () => {
@@ -129,7 +133,7 @@ describe('createRiotClient — failures are values', () => {
 
     expect(result.partial).toBe(true)
     expect(result.account.summonerLevel).toBe(512)
-    expect(result.account.ranks).toEqual({ solo: null, flex: null })
+    expect(result.account.ranks).toEqual({ solo: null, flex: null, ranked5: null })
   })
 
   test('an unranked player is an empty list, not a failure: not partial', async () => {
@@ -140,7 +144,7 @@ describe('createRiotClient — failures are values', () => {
     if (!result.ok) return
 
     expect(result.partial).toBe(false)
-    expect(result.account.ranks).toEqual({ solo: null, flex: null })
+    expect(result.account.ranks).toEqual({ solo: null, flex: null, ranked5: null })
   })
 
   test('429 keeps Retry-After and does not retry — the budget is shared', async () => {
@@ -236,7 +240,9 @@ describe('createFakeRiotClient', () => {
     const result = await riot.lookupAccount(lookup)
 
     expect(result.ok).toBe(true)
-    if (result.ok) expect(result.account.ranks.solo).toEqual({ tier: 'GOLD', division: 'II' })
+    if (result.ok) {
+      expect(result.account.ranks.solo).toEqual({ tier: 'GOLD', division: 'II', lp: 45 })
+    }
     expect(riot.calls).toHaveLength(3)
   })
 
