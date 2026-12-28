@@ -90,6 +90,8 @@ export type SyncAccountResult = {
   fetched: number
   /** Rows actually inserted. Less than `fetched` only when another walk raced us to a game. */
   created: number
+  /** Riot queue ids of the games inserted by this walk, for the immediate snapshot refresh. */
+  createdQueues: number[]
   /** Ids we already held, each one a request that was never spent (§4.4). */
   known: number
   /** Ids on the skip list — games Riot listed once and never served again (§4.3). */
@@ -153,6 +155,7 @@ export async function syncAccount({
   const result: SyncAccountResult = {
     fetched: 0,
     created: 0,
+    createdQueues: [],
     known: 0,
     skipped: 0,
     ignored: 0,
@@ -301,7 +304,10 @@ export async function syncAccount({
         continue
       }
 
-      if (stored.created) result.created += 1
+      if (stored.created) {
+        result.created += 1
+        result.createdQueues.push(detail.match.queueId)
+      }
       if (reachedGoal()) return result
     }
 

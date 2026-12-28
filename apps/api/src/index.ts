@@ -61,6 +61,7 @@ const syncTimer = env.riotConfigured
         client,
         riot,
         bucket: syncBucket,
+        logger,
         intervalMs: env.matchSync.minutes * 60_000,
       })
         .then(async (result) => {

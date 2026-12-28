@@ -141,6 +141,7 @@ describe('syncAccount — the first walk', () => {
     expect(result).toEqual({
       fetched: 2,
       created: 2,
+      createdQueues: [440, 440],
       known: 0,
       skipped: 0,
       ignored: 0,
@@ -236,6 +237,7 @@ describe('syncAccount — the second walk costs nothing', () => {
     expect(result).toEqual({
       fetched: 0,
       created: 0,
+      createdQueues: [],
       known: 2,
       skipped: 0,
       ignored: 0,

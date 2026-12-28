@@ -1,8 +1,12 @@
+import { didCreatedGameTriggerRefresh } from '@lol/shared'
 import type { createDb, Db } from '../db/index.ts'
 import { tournamentCodes } from '../db/schema.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
+import { dueRefreshAccounts, refreshAccountSnapshot } from './account-refresh-run.ts'
+import type { Logger } from './log/logger.ts'
+import { noopLogger } from './log/noop.ts'
 import { syncAccount } from './match-sync.ts'
 import {
   dueAccounts,
@@ -81,6 +85,7 @@ export type MatchSyncTickInput = {
   pageSize?: number
   maxPages?: number
   marginMs?: number
+  logger?: Logger
 }
 
 /**
@@ -137,6 +142,7 @@ async function cycle({
   pageSize,
   maxPages,
   marginMs,
+  logger = noopLogger,
 }: Omit<MatchSyncTickInput, 'client'>): Promise<TickSummary> {
   const due = await dueAccounts(db, { now, intervalMs, limit })
 
@@ -155,6 +161,8 @@ async function cycle({
     tournamentErrors: 0,
     error: null,
   }
+
+  const refreshedThisTick = new Set<string>()
 
   for (const account of due) {
     const walked = await syncAccount({
@@ -197,7 +205,39 @@ async function cycle({
 
       // a per-account failure is recorded on that account and nothing more — the cycle did not hit
       // an error of its own, so `error` stays null and the summary keeps meaning "stopped early"
+    } else if (didCreatedGameTriggerRefresh(walked.createdQueues)) {
+      refreshedThisTick.add(account.riotAccountId)
+      await refreshAccountSnapshot({
+        db,
+        riot,
+        bucket,
+        logger,
+        account: {
+          riotAccountId: account.riotAccountId,
+          puuid: account.puuid,
+          platform: account.platform,
+        },
+        includeLabel: false,
+        trigger: 'new_game',
+        now,
+      })
     }
+  }
+
+  /** The daily fallback: every live account whose snapshot is stale, whether or not its walk ran. */
+  for (const account of await dueRefreshAccounts(db, now)) {
+    if (refreshedThisTick.has(account.riotAccountId)) continue
+
+    await refreshAccountSnapshot({
+      db,
+      riot,
+      bucket,
+      logger,
+      account,
+      includeLabel: true,
+      trigger: 'daily',
+      now,
+    })
   }
 
   /**

@@ -110,6 +110,8 @@ async function seedAccount(puuid: string): Promise<string> {
     tagLine: 'EUW',
     platform: 'euw1' as Platform,
     puuid,
+    // a fresh snapshot: the match-walk tests do not also exercise the daily refresh
+    fetchedAt: START,
     createdAt: new Date(),
   })
 
