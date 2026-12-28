@@ -362,13 +362,7 @@ export function RosterPage() {
                       const rank = selected.account?.ranks?.[queue]
                       return (
                         <div className={styles.rankCol} key={queue}>
-                          <span className={styles.rankQueue}>
-                            {
-                              QUEUE_SHORT_LABELS[
-                                queue === 'solo' ? 'RANKED_SOLO_5x5' : 'RANKED_FLEX_SR'
-                              ]
-                            }
-                          </span>
+                          <span className={styles.rankQueue}>{QUEUE_SHORT_LABELS[queue]}</span>
                           {rank ? (
                             <span className={styles.rankValue}>
                               <RankEmblem tier={rank.tier} size={80} />

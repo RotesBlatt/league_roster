@@ -26,8 +26,8 @@ export function ranksToShow(ranks: RankPair | null | undefined): ShownRank[] {
   if (!ranks) return []
 
   const shown: ShownRank[] = []
-  if (ranks.solo) shown.push({ queue: 'RANKED_SOLO_5x5', rank: ranks.solo })
-  if (ranks.flex) shown.push({ queue: 'RANKED_FLEX_SR', rank: ranks.flex })
+  if (ranks.solo) shown.push({ queue: 'solo', rank: ranks.solo })
+  if (ranks.flex) shown.push({ queue: 'flex', rank: ranks.flex })
   return shown
 }
 
@@ -71,8 +71,9 @@ export function rankLabel(rank: RiotRankDto): string {
 
 /** Short enough for a badge: "Solo", not "Ranked Solo/Duo" (that lives in the shared package). */
 export const QUEUE_SHORT_LABELS: Record<Queue, string> = {
-  RANKED_SOLO_5x5: 'Solo',
-  RANKED_FLEX_SR: 'Flex',
+  solo: 'Solo',
+  flex: 'Flex',
+  ranked5: '5v5',
 }
 
 /**

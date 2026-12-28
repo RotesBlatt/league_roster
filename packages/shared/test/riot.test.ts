@@ -9,6 +9,9 @@ import {
   PLATFORM_LABELS,
   platformRegion,
   QUEUES,
+  RANK_QUEUES,
+  rankQueueForQueueId,
+  rankQueueForQueueType,
   RIOT_PLATFORMS,
   TIERS,
 } from '../src/index.ts'
@@ -93,7 +96,27 @@ describe('rank vocabulary guards', () => {
   })
 
   test('solo queue comes first: it is the primary rank the card shows', () => {
-    expect(QUEUES[0]).toBe('RANKED_SOLO_5x5')
-    expect(QUEUES[1]).toBe('RANKED_FLEX_SR')
+    expect(QUEUES[0]).toBe('solo')
+    expect(QUEUES[1]).toBe('flex')
+    expect(QUEUES[2]).toBe('ranked5')
+  })
+
+  test('RANK_QUEUES maps our semantic queue to Riot’s queueType and queueId', () => {
+    expect(RANK_QUEUES.solo).toEqual({ queueType: 'RANKED_SOLO_5x5', queueId: 420 })
+    expect(RANK_QUEUES.flex).toEqual({ queueType: 'RANKED_FLEX_SR', queueId: 440 })
+    expect(RANK_QUEUES.ranked5).toEqual({ queueType: 'RANKED_PREMADE_5x5', queueId: 710 })
+  })
+
+  test('the reverse lookups map Riot’s raw values back to our queue', () => {
+    expect(rankQueueForQueueType('RANKED_SOLO_5x5')).toBe('solo')
+    expect(rankQueueForQueueType('RANKED_FLEX_SR')).toBe('flex')
+    expect(rankQueueForQueueType('RANKED_PREMADE_5x5')).toBe('ranked5')
+    expect(rankQueueForQueueType('RANKED_TFT')).toBeNull()
+    expect(rankQueueForQueueType(null)).toBeNull()
+
+    expect(rankQueueForQueueId(420)).toBe('solo')
+    expect(rankQueueForQueueId(440)).toBe('flex')
+    expect(rankQueueForQueueId(710)).toBe('ranked5')
+    expect(rankQueueForQueueId(1750)).toBeNull()
   })
 })

@@ -7,6 +7,7 @@
  * module split is invisible outside this package.
  */
 
+export * from './account-refresh.ts'
 export * from './availability.ts'
 export * from './backfill.ts'
 export * from './champion-stats.ts'

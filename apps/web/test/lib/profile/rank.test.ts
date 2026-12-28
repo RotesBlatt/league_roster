@@ -34,16 +34,12 @@ describe('TIER_COLORS', () => {
 
 describe('rankQueueLabel', () => {
   test('a badge says which queue the rank is from — solo and flex are different facts', () => {
-    expect(rankQueueLabel('RANKED_SOLO_5x5', { tier: 'GOLD', division: 'II' })).toBe('Solo Gold II')
-    expect(rankQueueLabel('RANKED_FLEX_SR', { tier: 'SILVER', division: 'IV' })).toBe(
-      'Flex Silver IV',
-    )
+    expect(rankQueueLabel('solo', { tier: 'GOLD', division: 'II' })).toBe('Solo Gold II')
+    expect(rankQueueLabel('flex', { tier: 'SILVER', division: 'IV' })).toBe('Flex Silver IV')
   })
 
   test('the divisionless tiers keep their short queue word too', () => {
-    expect(rankQueueLabel('RANKED_SOLO_5x5', { tier: 'CHALLENGER', division: null })).toBe(
-      'Solo Challenger',
-    )
+    expect(rankQueueLabel('solo', { tier: 'CHALLENGER', division: null })).toBe('Solo Challenger')
   })
 
   test('every queue has a short label a badge can fit', () => {
@@ -65,15 +61,15 @@ describe('ranksToShow', () => {
         flex: { tier: 'SILVER', division: 'IV' },
       }),
     ).toEqual([
-      { queue: 'RANKED_SOLO_5x5', rank: { tier: 'GOLD', division: 'II' } },
-      { queue: 'RANKED_FLEX_SR', rank: { tier: 'SILVER', division: 'IV' } },
+      { queue: 'solo', rank: { tier: 'GOLD', division: 'II' } },
+      { queue: 'flex', rank: { tier: 'SILVER', division: 'IV' } },
     ])
   })
 
   test('absent queues are dropped, not rendered as blanks', () => {
     expect(ranksToShow({ solo: null, flex: null })).toEqual([])
     expect(ranksToShow({ solo: { tier: 'MASTER', division: null }, flex: null })).toEqual([
-      { queue: 'RANKED_SOLO_5x5', rank: { tier: 'MASTER', division: null } },
+      { queue: 'solo', rank: { tier: 'MASTER', division: null } },
     ])
   })
 })

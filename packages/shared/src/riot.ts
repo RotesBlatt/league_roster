@@ -7,7 +7,21 @@
  * crash the page that renders it.
  */
 
-export const QUEUES = ['RANKED_SOLO_5x5', 'RANKED_FLEX_SR'] as const
+/**
+ * The ranked ladders we store, keyed by our own word for each queue. Riot's raw `queueType` and
+ * `queueId` live here and nowhere else in code; everything else says `solo`, `flex` or `ranked5`.
+ */
+export const RANK_QUEUES = {
+  solo: { queueType: 'RANKED_SOLO_5x5', queueId: 420 },
+  flex: { queueType: 'RANKED_FLEX_SR', queueId: 440 },
+  ranked5: { queueType: 'RANKED_PREMADE_5x5', queueId: 710 },
+} as const
+
+export type RankQueue = keyof typeof RANK_QUEUES
+export type RankQueueType = (typeof RANK_QUEUES)[RankQueue]['queueType']
+
+/** Ordered primary first: solo leads the card, flex follows, Ranked 5v5 comes last. */
+export const QUEUES = ['solo', 'flex', 'ranked5'] as const satisfies readonly RankQueue[]
 export type Queue = (typeof QUEUES)[number]
 
 export const TIERS = [
@@ -114,4 +128,21 @@ export function isDivision(value: unknown): value is Division {
 
 export function isQueue(value: unknown): value is Queue {
   return typeof value === 'string' && (QUEUES as readonly string[]).includes(value)
+}
+
+/** Riot's wire `queueType` → our semantic queue, or `null` for a queue we do not store. */
+export function rankQueueForQueueType(value: unknown): RankQueue | null {
+  if (typeof value !== 'string') return null
+  for (const [queue, facts] of Object.entries(RANK_QUEUES)) {
+    if (facts.queueType === value) return queue as RankQueue
+  }
+  return null
+}
+
+/** Riot's match `queueId` → our semantic queue, or `null` for a queue we do not store. */
+export function rankQueueForQueueId(queueId: number): RankQueue | null {
+  for (const [queue, facts] of Object.entries(RANK_QUEUES)) {
+    if (facts.queueId === queueId) return queue as RankQueue
+  }
+  return null
 }
