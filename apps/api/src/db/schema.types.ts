@@ -52,7 +52,11 @@ export type RosterEntryDto = {
     /** Riot refused this account's puuid and could not repair it — show "re-add it" (B3). */
     unreadable: boolean
     /** The ranks of the account this team uses; absent until a save resolved it. */
-    ranks: { solo: RiotRankDto | null; flex: RiotRankDto | null }
+    ranks: {
+      solo: RiotRankDto | null
+      flex: RiotRankDto | null
+      ranked5: RiotRankDto | null
+    }
   } | null
 }
 
@@ -120,11 +124,13 @@ export type PlannerDto = {
   weeks: PlannerWeekDto[]
 }
 
-/** A stored rank: a tier, and a division only below Master. */
+/** A stored rank: a tier, a division only below Master, and LP. */
 export type RiotRankDto = {
   tier: Tier
   /** null for Master, Grandmaster and Challenger — those tiers have no divisions. */
   division: Division | null
+  /** null for snapshots stored before LP was captured. */
+  lp: number | null
 }
 
 /** One of the player's League accounts (`/api/me/riot-accounts`). */
@@ -153,8 +159,12 @@ export type RiotAccountDto = {
   unreadable: boolean
   summonerLevel: number | null
   profileIconId: number | null
-  /** Both queues, independently absent: solo-only is the common case. */
-  ranks: { solo: RiotRankDto | null; flex: RiotRankDto | null }
+  /** All three queues, independently absent: solo-only is the common case. */
+  ranks: {
+    solo: RiotRankDto | null
+    flex: RiotRankDto | null
+    ranked5: RiotRankDto | null
+  }
 }
 
 export type InviteDto = {

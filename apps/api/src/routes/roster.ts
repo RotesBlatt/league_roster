@@ -109,8 +109,13 @@ export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlu
               lastError: accountSyncs.lastError,
               soloTier: riotAccounts.soloTier,
               soloDivision: riotAccounts.soloDivision,
+              soloLP: riotAccounts.soloLP,
               flexTier: riotAccounts.flexTier,
               flexDivision: riotAccounts.flexDivision,
+              flexLP: riotAccounts.flexLP,
+              ranked5Tier: riotAccounts.ranked5Tier,
+              ranked5Division: riotAccounts.ranked5Division,
+              ranked5LP: riotAccounts.ranked5LP,
             })
             .from(riotAccounts)
             // every account, not just the main one: the captain picks the account per team

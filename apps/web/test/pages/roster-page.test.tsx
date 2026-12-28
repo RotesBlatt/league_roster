@@ -41,7 +41,7 @@ const rows: RosterEntryDto[] = [
       verifiedAt: null,
       isMain: true,
       unreadable: false,
-      ranks: { solo: null, flex: null },
+      ranks: { solo: null, flex: null, ranked5: null },
     },
   },
   {
@@ -241,8 +241,9 @@ describe('RosterPage', () => {
       account: {
         ...rows[0]!.account!,
         ranks: {
-          solo: { tier: 'PLATINUM', division: 'III' },
-          flex: { tier: 'DIAMOND', division: 'IV' },
+          solo: { tier: 'PLATINUM', division: 'III', lp: 0 },
+          flex: { tier: 'DIAMOND', division: 'IV', lp: 0 },
+          ranked5: null,
         },
       },
     }
@@ -264,7 +265,7 @@ describe('RosterPage', () => {
       ...rows[0]!,
       account: {
         ...rows[0]!.account!,
-        ranks: { solo: { tier: 'PLATINUM', division: 'III' }, flex: null },
+        ranks: { solo: { tier: 'PLATINUM', division: 'III', lp: 0 }, flex: null, ranked5: null },
       },
     }
     apiState.rosterList = { data: [halfRanked], error: null, status: 200 }
@@ -319,8 +320,9 @@ describe('ranks on the roster', () => {
         isMain: true,
         unreadable: false,
         ranks: {
-          solo: { tier: 'GOLD', division: 'II' },
-          flex: { tier: 'SILVER', division: 'IV' },
+          solo: { tier: 'GOLD', division: 'II', lp: 0 },
+          flex: { tier: 'SILVER', division: 'IV', lp: 0 },
+          ranked5: null,
         },
       },
     }

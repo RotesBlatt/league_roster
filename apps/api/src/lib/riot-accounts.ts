@@ -113,19 +113,25 @@ export function snapshotFields(
   }
 }
 
-const toRank = (tier: Tier | null, division: Division | null) =>
-  tier === null ? null : { tier, division }
+const toRank = (tier: Tier | null, division: Division | null, lp: number | null) =>
+  tier === null ? null : { tier, division, lp }
 
-/** The stored columns → the pair of ranks a DTO exposes, for the player page and the roster. */
+/** The stored columns → the three ranks a DTO exposes, for the player page and the roster. */
 export function toRankPair(row: {
   soloTier: Tier | null
   soloDivision: Division | null
+  soloLP: number | null
   flexTier: Tier | null
   flexDivision: Division | null
-}): { solo: RiotAccountDto['ranks']['solo']; flex: RiotAccountDto['ranks']['flex'] } {
+  flexLP: number | null
+  ranked5Tier: Tier | null
+  ranked5Division: Division | null
+  ranked5LP: number | null
+}): RiotAccountDto['ranks'] {
   return {
-    solo: toRank(row.soloTier, row.soloDivision),
-    flex: toRank(row.flexTier, row.flexDivision),
+    solo: toRank(row.soloTier, row.soloDivision, row.soloLP),
+    flex: toRank(row.flexTier, row.flexDivision, row.flexLP),
+    ranked5: toRank(row.ranked5Tier, row.ranked5Division, row.ranked5LP),
   }
 }
 
@@ -144,8 +150,13 @@ export function toRiotAccountDto(
     profileIconId: number | null
     soloTier: Tier | null
     soloDivision: Division | null
+    soloLP: number | null
     flexTier: Tier | null
     flexDivision: Division | null
+    flexLP: number | null
+    ranked5Tier: Tier | null
+    ranked5Division: Division | null
+    ranked5LP: number | null
   },
   /** `account_sync.lastError`: the only place "Riot can no longer read this" is written. */
   lastError: string | null,

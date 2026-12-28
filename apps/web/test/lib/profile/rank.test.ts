@@ -15,14 +15,14 @@ import {
  */
 describe('rankLabel', () => {
   test('a normal tier reads as tier and division', () => {
-    expect(rankLabel({ tier: 'GOLD', division: 'II' })).toBe('Gold II')
-    expect(rankLabel({ tier: 'IRON', division: 'IV' })).toBe('Iron IV')
+    expect(rankLabel({ tier: 'GOLD', division: 'II', lp: 0 })).toBe('Gold II')
+    expect(rankLabel({ tier: 'IRON', division: 'IV', lp: 0 })).toBe('Iron IV')
   })
 
   test('Master and above read as the tier alone — there is no division to show', () => {
-    expect(rankLabel({ tier: 'MASTER', division: null })).toBe('Master')
-    expect(rankLabel({ tier: 'GRANDMASTER', division: null })).toBe('Grandmaster')
-    expect(rankLabel({ tier: 'CHALLENGER', division: null })).toBe('Challenger')
+    expect(rankLabel({ tier: 'MASTER', division: null, lp: 0 })).toBe('Master')
+    expect(rankLabel({ tier: 'GRANDMASTER', division: null, lp: 0 })).toBe('Grandmaster')
+    expect(rankLabel({ tier: 'CHALLENGER', division: null, lp: 0 })).toBe('Challenger')
   })
 })
 
@@ -34,12 +34,12 @@ describe('TIER_COLORS', () => {
 
 describe('rankQueueLabel', () => {
   test('a badge says which queue the rank is from — solo and flex are different facts', () => {
-    expect(rankQueueLabel('solo', { tier: 'GOLD', division: 'II' })).toBe('Solo Gold II')
-    expect(rankQueueLabel('flex', { tier: 'SILVER', division: 'IV' })).toBe('Flex Silver IV')
+    expect(rankQueueLabel('solo', { tier: 'GOLD', division: 'II', lp: 0 })).toBe('Solo Gold II')
+    expect(rankQueueLabel('flex', { tier: 'SILVER', division: 'IV', lp: 0 })).toBe('Flex Silver IV')
   })
 
   test('the divisionless tiers keep their short queue word too', () => {
-    expect(rankQueueLabel('solo', { tier: 'CHALLENGER', division: null })).toBe('Solo Challenger')
+    expect(rankQueueLabel('solo', { tier: 'CHALLENGER', division: null, lp: 0 })).toBe('Solo Challenger')
   })
 
   test('every queue has a short label a badge can fit', () => {
@@ -57,19 +57,20 @@ describe('ranksToShow', () => {
   test('solo leads, flex follows, and each rank carries its queue', () => {
     expect(
       ranksToShow({
-        solo: { tier: 'GOLD', division: 'II' },
-        flex: { tier: 'SILVER', division: 'IV' },
+        solo: { tier: 'GOLD', division: 'II', lp: 0 },
+        flex: { tier: 'SILVER', division: 'IV', lp: 0 },
+        ranked5: null,
       }),
     ).toEqual([
-      { queue: 'solo', rank: { tier: 'GOLD', division: 'II' } },
-      { queue: 'flex', rank: { tier: 'SILVER', division: 'IV' } },
+      { queue: 'solo', rank: { tier: 'GOLD', division: 'II', lp: 0 } },
+      { queue: 'flex', rank: { tier: 'SILVER', division: 'IV', lp: 0 } },
     ])
   })
 
   test('absent queues are dropped, not rendered as blanks', () => {
-    expect(ranksToShow({ solo: null, flex: null })).toEqual([])
-    expect(ranksToShow({ solo: { tier: 'MASTER', division: null }, flex: null })).toEqual([
-      { queue: 'solo', rank: { tier: 'MASTER', division: null } },
+    expect(ranksToShow({ solo: null, flex: null, ranked5: null })).toEqual([])
+    expect(ranksToShow({ solo: { tier: 'MASTER', division: null, lp: 0 }, flex: null, ranked5: null })).toEqual([
+      { queue: 'solo', rank: { tier: 'MASTER', division: null, lp: 0 } },
     ])
   })
 })

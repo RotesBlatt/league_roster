@@ -96,8 +96,13 @@ describe('composeRoster', () => {
             verifiedAt: new Date('2026-01-02T03:04:05.000Z'),
             soloTier: 'GOLD',
             soloDivision: 'II',
+            soloLP: 45,
             flexTier: 'MASTER',
             flexDivision: null,
+            flexLP: 120,
+            ranked5Tier: 'PLATINUM',
+            ranked5Division: 'IV',
+            ranked5LP: 96,
           },
         ],
       }),
@@ -112,8 +117,9 @@ describe('composeRoster', () => {
       unreadable: false,
       // the table shows what the account actually has — divisionless tiers included
       ranks: {
-        solo: { tier: 'GOLD', division: 'II' },
-        flex: { tier: 'MASTER', division: null },
+        solo: { tier: 'GOLD', division: 'II', lp: 45 },
+        flex: { tier: 'MASTER', division: null, lp: 120 },
+        ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
       },
     })
   })
@@ -135,7 +141,7 @@ describe('composeRoster', () => {
       }),
     )
 
-    expect(rows[0]?.account).toMatchObject({ ranks: { solo: null, flex: null } })
+    expect(rows[0]?.account).toMatchObject({ ranks: { solo: null, flex: null, ranked5: null } })
   })
 
   test('an unreadable account is flagged, not hidden: the team sees why stats are missing', () => {

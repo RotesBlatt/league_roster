@@ -44,7 +44,7 @@ const mainAccount: RiotAccountDto = {
   reResolvedAt: null,
   summonerLevel: null,
   profileIconId: null,
-  ranks: { solo: null, flex: null },
+  ranks: { solo: null, flex: null, ranked5: null },
 }
 
 function renderPage() {
@@ -311,8 +311,8 @@ describe('adding an account is the check', () => {
           fetchedAt: 1,
           summonerLevel: 512,
           ranks: {
-            solo: { tier: 'GOLD', division: 'II' },
-            flex: { tier: 'SILVER', division: 'IV' },
+            solo: { tier: 'GOLD', division: 'II', lp: 0 },
+            flex: { tier: 'SILVER', division: 'IV', lp: 0 },
           },
         },
       ],

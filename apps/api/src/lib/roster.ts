@@ -41,8 +41,13 @@ export type RosterSources = {
     /** Optional so a unit fixture may describe only the label; the route always selects them. */
     soloTier?: Tier | null
     soloDivision?: Division | null
+    soloLP?: number | null
     flexTier?: Tier | null
     flexDivision?: Division | null
+    flexLP?: number | null
+    ranked5Tier?: Tier | null
+    ranked5Division?: Division | null
+    ranked5LP?: number | null
   }[]
   users: {
     id: string
@@ -104,8 +109,13 @@ export function composeRoster(sources: RosterSources): RosterEntryDto[] {
               ranks: toRankPair({
                 soloTier: account.soloTier ?? null,
                 soloDivision: account.soloDivision ?? null,
+                soloLP: account.soloLP ?? null,
                 flexTier: account.flexTier ?? null,
                 flexDivision: account.flexDivision ?? null,
+                flexLP: account.flexLP ?? null,
+                ranked5Tier: account.ranked5Tier ?? null,
+                ranked5Division: account.ranked5Division ?? null,
+                ranked5LP: account.ranked5LP ?? null,
               }),
             }
           : null,

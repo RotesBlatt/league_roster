@@ -70,8 +70,13 @@ describe('toRiotAccountDto', () => {
         profileIconId: 4568,
         soloTier: 'GOLD',
         soloDivision: 'II',
+        soloLP: 45,
         flexTier: 'MASTER',
         flexDivision: null,
+        flexLP: 120,
+        ranked5Tier: 'PLATINUM',
+        ranked5Division: 'IV',
+        ranked5LP: 96,
       },
       null,
     )
@@ -89,9 +94,10 @@ describe('toRiotAccountDto', () => {
       summonerLevel: 512,
       profileIconId: 4568,
       ranks: {
-        solo: { tier: 'GOLD', division: 'II' },
+        solo: { tier: 'GOLD', division: 'II', lp: 45 },
         // Master+ has no division; the DTO says so with null, not with a fake "I"
-        flex: { tier: 'MASTER', division: null },
+        flex: { tier: 'MASTER', division: null, lp: 120 },
+        ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
       },
     })
   })
@@ -111,8 +117,13 @@ describe('toRiotAccountDto', () => {
         profileIconId: null,
         soloTier: null,
         soloDivision: null,
+        soloLP: null,
         flexTier: null,
         flexDivision: null,
+        flexLP: null,
+        ranked5Tier: null,
+        ranked5Division: null,
+        ranked5LP: null,
       },
       null,
     )
@@ -138,8 +149,13 @@ describe('toRiotAccountDto', () => {
         profileIconId: 657,
         soloTier: null,
         soloDivision: null,
+        soloLP: null,
         flexTier: null,
         flexDivision: null,
+        flexLP: null,
+        ranked5Tier: null,
+        ranked5Division: null,
+        ranked5LP: null,
       },
       'bad_request',
     )

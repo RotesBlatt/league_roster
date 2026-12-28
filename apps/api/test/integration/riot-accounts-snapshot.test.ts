@@ -26,6 +26,7 @@ const SUMMONER = { summonerLevel: 512, profileIconId: 4568 }
 const LEAGUE = [
   { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: 'II', leaguePoints: 45 },
   { queueType: 'RANKED_FLEX_SR', tier: 'CHALLENGER', rank: 'I', leaguePoints: 300 },
+  { queueType: 'RANKED_PREMADE_5x5', tier: 'PLATINUM', rank: 'IV', leaguePoints: 96 },
 ]
 
 const typed = { gameName: 'typed name', tagLine: 'EUW' }
@@ -40,7 +41,7 @@ type Account = {
   fetchedAt: number | null
   summonerLevel: number | null
   profileIconId: number | null
-  ranks: { solo: unknown; flex: unknown }
+  ranks: { solo: unknown; flex: unknown; ranked5: unknown }
 }
 
 type Harness = {
@@ -115,8 +116,9 @@ describe('POST /api/me/riot-accounts writes what Riot said', () => {
         profileIconId: 4568,
         // Master and above have no division, so the DTO says null instead of Riot's "I"
         ranks: {
-          solo: { tier: 'GOLD', division: 'II' },
-          flex: { tier: 'CHALLENGER', division: null },
+          solo: { tier: 'GOLD', division: 'II', lp: 45 },
+          flex: { tier: 'CHALLENGER', division: null, lp: 300 },
+          ranked5: { tier: 'PLATINUM', division: 'IV', lp: 96 },
         },
       })
       expect(row?.verifiedAt).toBeNumber()
@@ -129,7 +131,7 @@ describe('POST /api/me/riot-accounts writes what Riot said', () => {
       await add({ ...typed, puuid: 'CLIENT-CLAIMED', soloTier: 'DIAMOND', verifiedAt: 1 })
 
       const [row] = await list()
-      expect(row).toMatchObject({ ranks: { solo: { tier: 'GOLD', division: 'II' } } })
+      expect(row).toMatchObject({ ranks: { solo: { tier: 'GOLD', division: 'II', lp: 45 } } })
     })
   })
 
@@ -155,7 +157,7 @@ describe('POST /api/me/riot-accounts writes what Riot said', () => {
         expect(row?.verifiedAt).toBeNull()
         expect(row?.fetchedAt).toBeNumber()
         expect(row?.summonerLevel).toBeNull()
-        expect(row).toMatchObject({ ranks: { solo: { tier: 'GOLD', division: 'II' } } })
+        expect(row).toMatchObject({ ranks: { solo: { tier: 'GOLD', division: 'II', lp: 45 } } })
       },
     )
   })

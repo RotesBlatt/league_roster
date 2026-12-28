@@ -41,7 +41,7 @@ const account = (over: Partial<RiotAccountDto> = {}): RiotAccountDto => ({
   reResolvedAt: null,
   summonerLevel: null,
   profileIconId: null,
-  ranks: { solo: null, flex: null },
+  ranks: { solo: null, flex: null, ranked5: null },
   ...over,
 })
 

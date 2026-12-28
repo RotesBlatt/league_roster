@@ -59,7 +59,7 @@ const rows: RosterEntryDto[] = [
       verifiedAt: 1,
       isMain: true,
       unreadable: false,
-      ranks: { solo: { tier: 'GOLD', division: 'II' }, flex: null },
+      ranks: { solo: { tier: 'GOLD', division: 'II', lp: 0 }, flex: null, ranked5: null },
     },
   },
   {
