@@ -67,8 +67,7 @@ describe('NewMatchdayForm date field', () => {
  * form's inline error, and blocks submit — nothing invalid can be created.
  */
 describe('NewMatchdayForm time field', () => {
-  const timeField = () => screen.getByRole('textbox', { name: 'Start time' }) as HTMLInputElement
-  const chevron = () => screen.getByRole('button', { name: /open start time/i })
+  const timeField = () => screen.getByRole('combobox', { name: 'Start time' }) as HTMLInputElement
   const button = () => screen.getByRole('button', { name: 'Anlegen' })
 
   test('the time is the console control, not a native time input', () => {
@@ -81,7 +80,7 @@ describe('NewMatchdayForm time field', () => {
     renderForm()
 
     fireEvent.change(screen.getByLabelText('Opponent'), { target: { value: 'Anes' } })
-    fireEvent.click(chevron())
+    fireEvent.click(timeField())
     fireEvent.click(screen.getByRole('option', { name: '20:15' }))
 
     expect(button().getAttribute('disabled')).toBeNull()

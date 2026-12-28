@@ -54,24 +54,6 @@
   cursor: not-allowed;
 }
 
-.chevron {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.chevron:hover {
-  color: var(--text);
-  background: color-mix(in srgb, var(--violet) 14%, transparent);
-}
-
 .list {
   position: absolute;
   top: 100%;

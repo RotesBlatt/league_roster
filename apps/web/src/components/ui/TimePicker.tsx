@@ -19,10 +19,11 @@ export type TimePickerProps = {
 
 /**
  * The console's time control (matchday-form-ux.md §2): a 24h list in fixed 15-minute steps
- * drawn in the brand colour, plus a typed `HH:MM` override. The control emits only valid
- * values — bad typed text stays visible in the field and is reported through
- * `onInvalidChange`, while the value stays at the last valid time, so nothing invalid can
- * be submitted.
+ * drawn in the brand colour, plus a typed `HH:MM` override. Clicking the field opens the list —
+ * like the date picker — and the field keeps the keyboard: typing overrides, arrows walk the
+ * open list, Enter picks. The control emits only valid values — bad typed text stays visible
+ * in the field and is reported through `onInvalidChange`, while the value stays at the last
+ * valid time, so nothing invalid can be submitted.
  */
 export function TimePicker({
   label,
@@ -35,7 +36,6 @@ export function TimePicker({
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const fieldRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLUListElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   // what the control last reported: an external change to the value (a form reset) moves the
   // field, our own emissions do not
@@ -43,6 +43,7 @@ export function TimePicker({
   const invalid = useRef(false)
   const id = useId()
   const labelId = `${id}-label`
+  const listId = `${id}-list`
   const name = label ?? 'Time'
 
   const current = parseTime(text) ?? value
@@ -80,11 +81,6 @@ export function TimePicker({
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  // the open list takes the keyboard
-  useEffect(() => {
-    if (open) listRef.current?.focus()
-  }, [open])
-
   const openList = () => {
     // the keyboard starts where the value is, not at the top of the list
     const index = OPTIONS.findIndex((option) => option.value === current)
@@ -115,9 +111,20 @@ export function TimePicker({
       return
     }
     emit(parsed)
+    // the highlight follows the typed time, so Enter keeps it instead of a stale option
+    const index = OPTIONS.findIndex((option) => option.value === parsed)
+    if (index >= 0) setActive(index)
   }
 
-  const onListKeyDown = (event: React.KeyboardEvent) => {
+  // the field owns the keyboard while the list is open; ArrowDown also opens it from rest
+  const onInputKeyDown = (event: React.KeyboardEvent) => {
+    if (!open) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        openList()
+      }
+      return
+    }
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
@@ -136,7 +143,6 @@ export function TimePicker({
         setActive(OPTIONS.length - 1)
         return
       case 'Enter':
-      case ' ':
         event.preventDefault()
         if (OPTIONS[active]) pick(OPTIONS[active])
         return
@@ -166,62 +172,38 @@ export function TimePicker({
           placeholder="HH:MM"
           value={text}
           disabled={disabled}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={open && OPTIONS[active] ? `${id}-option-${active}` : undefined}
           aria-labelledby={label === undefined ? undefined : labelId}
           aria-label={label === undefined ? name : undefined}
+          onClick={() => {
+            if (!open) openList()
+          }}
+          onKeyDown={onInputKeyDown}
           onChange={(event) => onTextChange(event.currentTarget.value)}
         />
-        <button
-          type="button"
-          className={styles.chevron}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-label={`Open ${name} list`}
-          disabled={disabled}
-          onClick={() => (open ? close() : openList())}
-        >
-          <svg
-            className={styles.chevronIcon}
-            width="10"
-            height="6"
-            viewBox="0 0 10 6"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 1l4 4 4-4"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
       </div>
       {open ? (
         <ul
-          ref={listRef}
+          id={listId}
           className={styles.list}
-          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern puts the listbox role on the popup container; the list is keyboard-driven through its own keydown
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the listbox role on the popup; the field drives the keyboard through aria-activedescendant
           role="listbox"
           aria-label={name}
-          tabIndex={-1}
-          onKeyDown={onListKeyDown}
         >
           {OPTIONS.map((option, index) => (
+            // biome-ignore lint/a11y/useFocusableInteractive: the field owns focus via aria-activedescendant; the options are not tab stops
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the field drives the keyboard; the options are click targets
             <li
               key={option.value}
-              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern puts the option role on each item; the active option carries the tab stop and the list owns the arrow keys
+              id={`${id}-option-${index}`}
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the option role on each item
               role="option"
               aria-selected={option.value === current}
               data-active={String(index === active)}
               className={index === active ? styles.optionActive : styles.option}
-              tabIndex={index === active ? 0 : -1}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  pick(option)
-                }
-              }}
               onClick={() => pick(option)}
               onMouseEnter={() => setActive(index)}
             >

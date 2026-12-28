@@ -4,15 +4,15 @@ import { TimePicker } from '../../../src/components/ui/TimePicker.tsx'
 
 /**
  * The console's time control (matchday-form-ux.md §2): a 24h list in fixed 15-minute steps
- * plus a typed `HH:MM` override. The control emits only valid values — bad typed text stays
+ * plus a typed `HH:MM` override. Clicking the field opens the list — like the date picker —
+ * and the field keeps the keyboard. The control emits only valid values — bad typed text stays
  * visible in the field and is reported through `onInvalidChange`, while the value stays at
  * the last valid time, so nothing invalid can be submitted.
  */
 const renderPicker = (props: Partial<React.ComponentProps<typeof TimePicker>> = {}) =>
   render(<TimePicker label="Start time" value="19:00" onChange={() => {}} {...props} />)
 
-const field = () => screen.getByRole('textbox', { name: 'Start time' }) as HTMLInputElement
-const chevron = () => screen.getByRole('button', { name: /open start time/i })
+const field = () => screen.getByRole('combobox', { name: 'Start time' }) as HTMLInputElement
 
 describe('TimePicker', () => {
   test('the value shows as HH:MM', () => {
@@ -20,20 +20,25 @@ describe('TimePicker', () => {
     expect(field().value).toBe('19:00')
   })
 
-  test('the chevron opens the 24h list in 15-minute steps', () => {
+  test('clicking the field opens the 24h list in 15-minute steps', () => {
     renderPicker()
-    fireEvent.click(chevron())
+    fireEvent.click(field())
     const options = screen.getAllByRole('option')
     expect(options).toHaveLength(96)
     expect(options[0]?.textContent).toBe('00:00')
     expect(options.at(-1)?.textContent).toBe('23:45')
   })
 
+  test('the field is the whole control — no chevron', () => {
+    renderPicker()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
   test('picking a time reports it and closes the list', () => {
     const seen: (string | null)[] = []
     renderPicker({ onChange: (value) => seen.push(value) })
 
-    fireEvent.click(chevron())
+    fireEvent.click(field())
     fireEvent.click(screen.getByRole('option', { name: '20:15' }))
 
     expect(seen).toEqual(['20:15'])
@@ -87,15 +92,37 @@ describe('TimePicker', () => {
     expect(seen).toEqual([null])
   })
 
-  test('the list is keyboard-driven: arrows move, Enter picks', () => {
+  test('typing while the list is open still reports the value', () => {
     const seen: (string | null)[] = []
     renderPicker({ onChange: (value) => seen.push(value) })
 
-    fireEvent.click(chevron())
-    const list = screen.getByRole('listbox')
+    fireEvent.click(field())
+    fireEvent.change(field(), { target: { value: '20:00' } })
+
+    expect(seen).toEqual(['20:00'])
+    expect(screen.getByRole('listbox')).toBeTruthy()
+  })
+
+  test('Enter after typing keeps the typed time instead of a stale highlight', () => {
+    const seen: (string | null)[] = []
+    renderPicker({ onChange: (value) => seen.push(value) })
+
+    fireEvent.click(field())
+    fireEvent.change(field(), { target: { value: '20:00' } })
+    fireEvent.keyDown(field(), { key: 'Enter' })
+
+    expect(seen.at(-1)).toBe('20:00')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  test('the field drives the open list: arrows move, Enter picks', () => {
+    const seen: (string | null)[] = []
+    renderPicker({ onChange: (value) => seen.push(value) })
+
+    fireEvent.click(field())
     // the keyboard starts where the value is, not at the top of the list
-    fireEvent.keyDown(list, { key: 'ArrowDown' })
-    fireEvent.keyDown(list, { key: 'Enter' })
+    fireEvent.keyDown(field(), { key: 'ArrowDown' })
+    fireEvent.keyDown(field(), { key: 'Enter' })
 
     expect(seen).toEqual(['19:15'])
     expect(screen.queryByRole('listbox')).toBeNull()
@@ -103,8 +130,8 @@ describe('TimePicker', () => {
 
   test('Escape closes the list', () => {
     renderPicker()
-    fireEvent.click(chevron())
-    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+    fireEvent.click(field())
+    fireEvent.keyDown(field(), { key: 'Escape' })
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 })
