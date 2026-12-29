@@ -1,12 +1,14 @@
 # Idea — reactive UI (edits show up for everyone at once)
 
 **Status:** in progress — Tier 0's first item landed 2026-11-26 (commit `fe30a3c`):
-`refetchOnWindowFocus` on, in `apps/web/src/lib/query/client.ts` with a unit test. The rest of Tier 0
-(reconnect/visibility refetch, optimistic writes, the matchday poll) and all of Tier 1 are still open;
-the remaining Tier 0 items are the list in §3 below (the `quick-wins` queue that carried this one is
-now in `../done/quick-wins.md`). **A third consumer is named 2026-11-29:** the stats page's backfill
-progress (`useBackfillState`) polls at 3 s while a run walks — read-only page, one live widget, and
-the poll a `match:backfill` hint would replace (§2.1).
+`refetchOnWindowFocus` on, in `apps/web/src/lib/query/client.ts` with a unit test. **The Tier 1
+scope was agreed 2026-12-29 (§12):** SSE with an in-process bus for three event families — `pools`,
+`matchdays`, `match:games` — covering the pools page, the matches/matchday pages and the stats page
+(including backfill progress). Reconnect/visibility refetch is part of that slice; optimistic writes
+and the matchday poll stay out. The remaining Tier 0 items are the list in §3 below (the
+`quick-wins` queue that carried this one is now in `../done/quick-wins.md`). **A third consumer was
+named 2026-11-29:** the stats page's backfill progress (`useBackfillState`) polls at 3 s while a run
+walks — read-only page, one live widget, and the poll a `match:games` hint replaces (§2.1).
 **Answer up front:** not a break, and the cheap version is genuinely cheap — but only if it is built
 as *"a push that says 'refetch'"* and never as *"state sync over the wire"*. The schema does not
 change at all. The one recurring cost is per-route discipline (§6), and there is a structural way to
@@ -177,9 +179,9 @@ apps/web/src/main.tsx               <TeamEventsProvider/> inside QueryClientProv
 
 - The hook only calls `queryClient.invalidateQueries({ queryKey })` — the cache remains the single
   place the UI reads from, exactly as today.
-- With multi-team, query keys must gain the `teamId` (`['players', teamId]`). Today they are flat
-  (`['players']`), which is fine for one team and becomes a cross-team cache bug the moment membership
-  exists — an event for team B would invalidate team A's key. Fix the keys with that change, not later.
+- Query keys already carry the team slug (`['pools', slug]`, `['matchdays', slug]`, `['stats', slug]`,
+  …), so the cross-team cache bug multi-team warned about does not exist. The map builds each key
+  with the active slug, and the provider re-opens on a slug change.
 
 ## 5. The parts that are not free (the actual risk list)
 
@@ -339,15 +341,62 @@ traps (§5.2, §5.4, §5.5, mobile sleep), which is where the days actually go.
 
 ## 11. Open questions
 
-1. **Does the scrim page actually need < 15 s freshness**, or is a poll enough? Answer that before
-   writing `bus.ts` — it decides whether this feature exists at all.
-2. **`LISTEN/NOTIFY` vs in-process bus**: is the single-replica assumption something to protect now,
-   or accept with a comment? (The deployment is one container today.)
-3. **Which events are "hints" for a *whole* team vs a *person*?** A membership change affects one
-   person's visibility (their teams, their role). Do we need a user-scoped stream, or is closing their
-   connection on a role change enough?
+1. **Does the scrim page actually need < 15 s freshness**, or is a poll enough? Answered 2026-12-29: we
+   build Tier 1 for pools/matchdays/stats rather than shipping the 15 s poll first (§12).
+2. **`LISTEN/NOTIFY` vs in-process bus**: decided 2026-12-29 — in-process bus, single-replica
+   assumption documented in `bus.ts` (§12, §5.3).
+3. **Which events are "hints" for a *whole* team vs *person*?** Not needed for this scope; the stream
+   is team-scoped and revalidates membership on every keepalive (§12). A membership change that
+   revokes access ends the stream on the next tick.
 4. **Do we ever want a "someone changed this while you were typing" guard** on forms (notes, results)?
    That is optimistic-concurrency (send `updatedAt`, get 409) — cheaper than realtime and independent
    of it. Probably yes for notes, no for checkboxes.
 5. **Keepalive interval** — 15 s? 30 s? Sets mobile battery cost and how fast a dead connection is
-   noticed.
+   noticed. Decided 2026-12-29: 30 s (§12).
+
+## 12. Decided in grilling (2026-12-29)
+
+**Scope.** SSE for three families, one stream per open tab:
+
+| Kind | Invalidates |
+| --- | --- |
+| `pools` | `['pools', slug]` |
+| `matchdays` | `['matchdays', slug]` (prefix: list and one matchday) |
+| `match:games` | `['stats', slug]`, `['games', slug]` (prefix: per-player too), `['match-backfill', slug]` |
+
+The kind enum lives in `packages/shared`. Events stay hints, never data — no rows, no ordering, no
+resume tokens; an unknown kind is ignored.
+
+**Bus.** An in-process bus created in `index.ts` and injected into `createApp` and the background
+sync/backfill loops. Its API is `publish` / `subscribe`, keyed by team and kind. This is a deliberate
+departure from §5.3's leaning toward `LISTEN/NOTIFY`: the deployment is one container, the bus needs
+no database connection, and it stays unit-testable without infrastructure. The single-replica
+constraint is written loudly in `bus.ts`.
+
+**Publish sites.** Explicit calls after a successful write at each writer — no shared helper, no
+route-inventory guard test. Pools: `PUT /api/pools` publishes `pools` to every team where the owner
+has an active membership (pools are global per person). Matchdays: matchday create/edit/delete,
+game edits, imports and enemy roles publish `matchdays`. Match history: manual entry, notes,
+tournaments, refresh, the hourly sync tick and the backfill drain publish `match:games`. Error and
+rollback paths publish nothing; a bulk action publishes once.
+
+**Stream.** `GET /api/teams/:slug/events`, inside the existing `teamMember` guard so it sits in the
+`/teams/:slug` group and answers 401/404 like its siblings. The 30 s keepalive comment doubles as the
+auth tick: it re-runs the session and membership read and ends the stream if the session is gone or
+the member is inactive. Frames are `event: change` with `data: {"kind":"…"}`, plus
+`Cache-Control: no-cache` and `X-Accel-Buffering: no`.
+
+**Client.** One `TeamEventsProvider` for the active slug in the team shell. On `error`: close the
+`EventSource`, probe `GET /api/me`, stop on 401, otherwise reopen with capped backoff (1 s → 2 s →
+4 s … max 30 s, reset on a successful open). Incoming kinds are coalesced with a 150 ms per-kind
+debounce before invalidating query keys. `online` and `visibilitychange` → visible refetch are added
+as a safety net; optimistic writes stay out of this slice and the matchday poll is not built. The
+backfill's 3 s poll in `useBackfillState` is removed.
+
+**Corrections to the earlier sections.** §4.4's claim that keys are flat is stale — they already
+carry the slug. §5.4 mentions nginx/Caddy, but the repo has neither: Vite proxies `/api` in dev and
+the app serves everything directly on `:3001` in production. The response headers stay so an external
+proxy does not buffer.
+
+**Assumptions recorded.** SSE frames use the named `change` event; keepalive and auth revalidation
+run on the same 30 s tick.
