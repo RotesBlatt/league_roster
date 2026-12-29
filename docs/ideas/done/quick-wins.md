@@ -130,7 +130,7 @@ was `'player.role'`, not another enum column — so a future `CHECK` on a column
 the *source* override, not the target one.
 
 **Nothing here is left to pick up.** What remains of the queue lives in its own doc:
-`../frontend/realtime.md` §3 for the rest of Tier 0, `../matches/matchdays.md` before the poll on the
+`realtime.md` §3 for the rest of Tier 0, `../matches/matchdays.md` before the poll on the
 matchday page can exist.
 
 **Known-stale doc rows elsewhere** (found while walking the tree, not fixed because they are other

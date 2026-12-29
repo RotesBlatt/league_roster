@@ -1,14 +1,9 @@
-# Idea — reactive UI (edits show up for everyone at once)
-
-**Status:** in progress — Tier 0's first item landed 2026-11-26 (commit `fe30a3c`):
-`refetchOnWindowFocus` on, in `apps/web/src/lib/query/client.ts` with a unit test. **The Tier 1
-scope was agreed 2026-12-29 (§12):** SSE with an in-process bus for three event families — `pools`,
-`matchdays`, `match:games` — covering the pools page, the matches/matchday pages and the stats page
-(including backfill progress). Reconnect/visibility refetch is part of that slice; optimistic writes
-and the matchday poll stay out. The remaining Tier 0 items are the list in §3 below (the
-`quick-wins` queue that carried this one is now in `../done/quick-wins.md`). **A third consumer was
-named 2026-11-29:** the stats page's backfill progress (`useBackfillState`) polls at 3 s while a run
-walks — read-only page, one live widget, and the poll a `match:games` hint replaces (§2.1).
+**Status:** done — 2026-12-29, commits `fe30a3c`, `5b4e7f0`, `c8c0b84`, `d3f2762`, `c41ad85`,
+`5282590`, `e221ecd`, `66ad795`, `be7505b`, `e79da17`, `2d6efaf`, `7203a16`.
+**Shipped:** focus refetch (2026-11-26), then live SSE hints for `pools`, `matchdays` and
+`match:games` over one stream per tab, with an in-process bus, stream-side auth revalidation,
+client reconnect/coalescing, `refetchOnReconnect`, and the backfill poll removed (§12 records what
+landed and what was deliberately left out).
 **Answer up front:** not a break, and the cheap version is genuinely cheap — but only if it is built
 as *"a push that says 'refetch'"* and never as *"state sync over the wire"*. The schema does not
 change at all. The one recurring cost is per-route discipline (§6), and there is a structural way to
@@ -94,17 +89,13 @@ defaults now live in `apps/web/src/lib/query/client.ts` (`createQueryClient()`),
   instead of a literal buried in the entry point. This one flag covers the most common real situation:
   I was in Discord/the draft tool, I come back, my data is from 20 minutes ago. It is the cheapest
   "reactive" there is.
-- **Refetch on reconnect** (`online` event) and on `visibilitychange` → `visible`. Still open, and
-  the next cheapest slice: focus covers "I came back to the tab", it does not cover a laptop that
-  slept or a phone that changed networks while the page stayed focused.
-- **Optimistic updates** for the mutations that feel laggy (record a result, toggle a topic, set
-  availability) — write the cache, roll back on error. Also `invalidateQueries` on success, which is
-  already happening in a few places.
-- **Poll while the tab is visible** for the one hot surface (matchday): `refetchInterval: 15_000` with
-  `refetchIntervalInBackground: false`. Six people × a 15 s poll is 0.4 req/s for the whole server —
-  invisible, and it covers the scrim burst completely.
-- **Stale-while-revalidate copy**: show the old value with a subtle "updating" tick instead of a
-  skeleton. Perceived reactivity is mostly about not flashing empty state.
+- ✅ **Refetch on reconnect and visibility** — **done 2026-12-29.** `refetchOnReconnect` is set
+  explicitly in `apps/web/src/lib/query/client.ts`; visibility → visible rides the existing focus
+  manager and `refetchOnWindowFocus`.
+- **Optimistic updates** for the mutations that feel laggy — not built; explicitly left out of the
+  agreed slice. `invalidateQueries` on success already exists in several hooks.
+- **Poll while the tab is visible** — not built; the SSE stream covers the agreed surfaces instead.
+- **Stale-while-revalidate copy** — not built; unchanged skeleton behaviour.
 
 If only the scrim page matters, **stop here and ship Tier 0.** The honest recommendation is to ship
 Tier 0, use it for two weeks, and only then decide whether anyone actually noticed the 15 s delay.
@@ -400,3 +391,24 @@ proxy does not buffer.
 
 **Assumptions recorded.** SSE frames use the named `change` event; keepalive and auth revalidation
 run on the same 30 s tick.
+
+**Shipped 2026-12-29.** What actually landed:
+
+- `TEAM_EVENT_KINDS` / `isTeamEventKind` in `packages/shared`.
+- `apps/api/src/realtime/bus.ts`: `publish` / `subscribe` keyed by team and kind; a duplicate
+  subscription of the same listener for a team is a silent no-op; a throwing listener never breaks
+  the write or other listeners; the single-replica constraint is in the header.
+- `apps/api/src/routes/events.ts`: `GET /api/teams/:slug/events` under `teamMember`, named `change`
+  frames, `: ping` keepalive every 30 s that revalidates session + membership, abort/cancel cleanup.
+- Publish sites: `PUT /api/pools` (every team where the owner has an active membership); all seven
+  matchday writes plus the opponent-note write; match-history manual entry, annotation note, refresh
+  only when `newMatches > 0`, accepted backfill start, and tournament-code deletion only when games
+  were unlinked; background loops — the hourly tick notifies every active team with a participant in
+  a newly stored game (and the tournament's team when a code links games), and the backfill walk
+  publishes one hint per finished account/chunk, never per game (a 100-game account is one hint).
+- Web: `queryKeysForEvent`, `createTeamEventsConnection`, `useTeamEvents` (401 stops and invalidates
+  `['me']`), `TeamEventsProvider` mounted in `AppLayout` so every `/t/:slug/*` page carries the
+  stream and `/new-team` carries none; `useBackfillState` has no interval; test harness supplies a
+  no-op `EventSource` because happy-dom has none.
+- Deferred on purpose: optimistic writes, the matchday poll, presence/typing, Web Push, per-widget
+  streams, and `LISTEN/NOTIFY` (revisit only if the API ever runs more than one replica).
