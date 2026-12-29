@@ -1,6 +1,6 @@
 # Idea — matchday form UX (opponent suggestions, console controls)
 
-**Status:** in progress — patches 1–4 landed (see §3); 5–6 open.
+**Status:** in progress — patches 1–6 landed (see §3); the `DatePicker` calendar skin follow-up is open.
 **Depends on:** `ui-rework.md` — the console `Select` visual language and the tokens are what the
 new controls are drawn with.
 **Interacts with:** `ui-rework.md` slice 7 (Matches) — the skin items (date, time, list sizing) sit
@@ -44,11 +44,14 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
   not when the row was added. Free text for a brand-new opponent is always allowed.
 - **List opens on focus and on typing.** Focus with an empty input shows the team's recent
   opponents (top 8); typing filters with the substring match.
-- **The Serie overflow is fixed in the shared `Select`** (`components/ui/Select.tsx`), not local to
-  this form: the open list becomes absolutely positioned under the control with a `max-height` and
-  internal scroll. Every consumer (Liga, Serie, Win/Lose, Archived…) benefits.
+- **The console popups escape the modal's scroll flow via a portal.** The shared `Select`,
+  `TimePicker` and `Combobox` render their open list on `document.body` with fixed positioning
+  under the field (`lib/ui/use-portal-list.ts`) and a `max-height` with internal scroll. Opening
+  Serie, Start time or Opponent no longer grows the modal's scrollable content, and the list may
+  extend past the dialog — the same behaviour as the date picker's calendar. Every consumer
+  (Liga, Serie, Win/Lose, Archived…) benefits.
 - **Date and time become console controls**, matching the `Select` visual language: a field
-  opening an absolutely-positioned, internally scrolling popup. No native
+  opening a portaled, internally scrolling popup. No native
   `<input type="date">`/`<input type="time">` remains. Both are reusable components in
   `components/ui` (the profile birthday field adopts the `DatePicker` later, in its own patch).
 - **The `DatePicker` is Mantine's `@mantine/dates` styled down** to the console skin — the
@@ -59,8 +62,9 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
   locale cannot override it, unlike the native input — **plus a typed `HH:MM` override**. An
   unparseable typed value keeps the last valid time and surfaces the form's inline error; nothing
   invalid can be submitted.
-- **The modal becomes `centered`, `size="xl"`, with a max-height and an internally scrolling form
-  body** — the form stays inside the viewport and the dropdowns stay inside the form.
+- **The modal keeps its top-aligned `size="lg"` shell with a capped height and an internally
+  scrolling form body** — centring and `xl` were rejected during review; the title stays put and
+  long form content scrolls inside the body.
 - **Picking a suggestion only fills the field** — no head-to-head shortcut inside the modal; that
   page stays reachable from the opponent elsewhere.
 - **The time list uses fixed 15-minute steps** everywhere; no per-team configuration.
@@ -69,10 +73,9 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
 
 1. ~~**API:** `GET /opponents?q=` with unit + integration tests (guard 401, team scoping, substring
    and normalisation, top-8 cap, empty `q` returns recent).~~ — **landed** (`f855b1d`).
-2. ~~**Shared `Select` fix:** absolute positioning + `max-height`/internal scroll~~ — **already in
-   the code** (`04b7bc5`): `.list` is absolutely positioned under the control with `max-height`
-   and internal scroll. If the Serie overflow still reproduces, it is the modal shell (patch 6),
-   not the Select.
+2. ~~**Shared `Select` fix:** `max-height`/internal scroll~~ — **already in the code**
+   (`04b7bc5`) for the list itself. The in-flow absolute positioning was later replaced by a
+   portaled fixed overlay (`cf68ef3`) so the list cannot grow the modal's scroll area.
 3. ~~**Date control:** `DatePicker` in `components/ui` — Mantine `@mantine/dates` styled down to
    the console skin, `DD-MM-YYYY` display and typed input.~~ — **landed** (`dcda7b7` component,
    `56d562a` wiring). **Open follow-up:** the calendar dropdown renders in a portal, so it still
@@ -80,10 +83,12 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
 4. ~~**Time control:** `TimePicker` in `components/ui` — 24h list in the brand colour plus typed
    `HH:MM` override, keep-last-valid on bad input.~~ — **landed** (`5405af2` rules, `3ad746b`
    control, `6a99718` wiring, `aa81207` field-is-the-whole-control).
-5. **Opponent combobox:** wire the endpoint into the field, free text preserved. — **next**.
-6. **Modal shell:** `centered`, `size="xl"`, capped height with internal form scroll.
+5. ~~**Opponent combobox:** wire the endpoint into the field, free text preserved.~~ — **landed**
+   (`3a34878`).
+6. ~~**Modal shell:** capped height with internal form scroll.~~ — **landed** (`aa09e5b`);
+   popups portaled out of the modal shell (`cf68ef3`). The modal stays top-aligned `size="lg"`.
 
-### Implementation notes (patches 3–4)
+### Implementation notes (patches 3–6)
 
 Decisions made while building that refine §2 — the code is the record, this is the map:
 
@@ -97,6 +102,14 @@ Decisions made while building that refine §2 — the code is the record, this i
   `touched`, because typing garbage is itself an interaction — and blocks Anlegen until fixed.
 - **The `DatePicker` value crossing the boundary** is the stored `YYYY-MM-DD` (or null); the
   segments never leak a format of their own.
+- **The opponent suggestions fetch while the list is open**, keyed by the typed `q`; picking
+  fills the field, and a typed name that is not suggested still submits as free text.
+- **Console popups render through a portal on `document.body`** (`usePortalList`), fixed under
+  their field and repositioned on resize/ancestor scroll; outside-click checks include the
+  portaled list so picking still works. This keeps the modal body's scroll height independent
+  of open dropdowns.
+- **The modal shell stays `size="lg"` and top-aligned**; `.modalContent` stacks header and body
+  without scrolling itself, and `.modalBody` is the one scrolling region.
 
 ## 4. Open questions
 
