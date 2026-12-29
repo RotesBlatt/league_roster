@@ -4,6 +4,7 @@ import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import styles from '../../src/pages/MatchesPage.module.css'
 import { apiState, installApiMock, resetApiState } from '../api-mock.ts'
 
 /**
@@ -407,6 +408,26 @@ describe('creating a matchday (§1.1, §12)', () => {
 
     const submit = (await screen.findByRole('button', { name: 'Anlegen' })) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
+  })
+
+  test('the modal stays top-aligned and lg-sized, with its form body scrolling internally', async () => {
+    renderPage()
+    await screen.findByText('Upcoming')
+    fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
+    await screen.findByLabelText('Opponent')
+
+    const dialog = screen.getByRole('dialog')
+    const root = dialog.parentElement?.parentElement as HTMLElement
+    expect(document.querySelector('[data-centered]')).toBeNull()
+    expect(root.style.getPropertyValue('--modal-size')).toContain('lg')
+
+    const contentClass = styles.modalContent ?? ''
+    const bodyClass = styles.modalBody ?? ''
+    expect(contentClass).not.toBe('')
+    expect(bodyClass).not.toBe('')
+    expect(dialog.classList.contains(contentClass)).toBe(true)
+    const body = dialog.querySelector(`.${bodyClass}`)
+    expect(body?.contains(screen.getByLabelText('Opponent'))).toBe(true)
   })
 
   test('a fresh form is quiet; the error appears once the opponent is touched (B7)', async () => {

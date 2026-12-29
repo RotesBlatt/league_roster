@@ -105,3 +105,16 @@
   font-size: 10px;
   color: var(--text-muted);
 }
+
+/* the new-matchday modal: capped to the viewport, the title stays put and only the form scrolls */
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modalBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

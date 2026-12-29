@@ -211,7 +211,13 @@ export function MatchesPage() {
         </section>
       </div>
 
-      <Modal opened={creating} onClose={() => setCreating(false)} title="Neuer Matchday" size="lg">
+      <Modal
+        opened={creating}
+        onClose={() => setCreating(false)}
+        title="Neuer Matchday"
+        size="lg"
+        classNames={{ content: styles.modalContent, body: styles.modalBody }}
+      >
         <NewMatchdayForm slug={slug} today={today} onDone={() => setCreating(false)} />
       </Modal>
     </Stack>
