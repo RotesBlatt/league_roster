@@ -1,6 +1,6 @@
 # Idea — matchday form UX (opponent suggestions, console controls)
 
-**Status:** in progress — patches 1–6 landed (see §3); the `DatePicker` calendar skin follow-up is open.
+**Status:** done — 2026-12-29, commits `f855b1d`, `dcda7b7`, `56d562a`, `5405af2`, `3ad746b`, `6a99718`, `aa81207`, `3a34878`, `cf68ef3`, `aa09e5b`, `654350c`.
 **Depends on:** `ui-rework.md` — the console `Select` visual language and the tokens are what the
 new controls are drawn with.
 **Interacts with:** `ui-rework.md` slice 7 (Matches) — the skin items (date, time, list sizing) sit
@@ -53,11 +53,13 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
 - **Date and time become console controls**, matching the `Select` visual language: a field
   opening a portaled, internally scrolling popup. No native
   `<input type="date">`/`<input type="time">` remains. Both are reusable components in
-  `components/ui` (the profile birthday field adopts the `DatePicker` later, in its own patch).
+  `components/ui`; the profile/welcome birthday field uses the `DatePicker` too.
 - **The `DatePicker` is Mantine's `@mantine/dates` styled down** to the console skin — the
   calendar math (month lengths, leap years, keyboard nav) is already solved there; the skin is CSS
   we control. It displays `DD-MM-YYYY` and accepts typed `DD-MM-YYYY` only — display, input and
-  stored value are one format family (`YYYY-MM-DD` stays the stored format).
+  stored value are one format family (`YYYY-MM-DD` stays the stored format). Its calendar dropdown
+  renders in a Mantine portal and inherits the app's dark palette, brand colour, font and radius,
+  which is accepted as already in style — no separate popup skin.
 - **Time is a 24-hour list** (15-minute steps, `HH:MM` labels) drawn in the brand colour — the
   locale cannot override it, unlike the native input — **plus a typed `HH:MM` override**. An
   unparseable typed value keeps the last valid time and surfaces the form's inline error; nothing
@@ -78,8 +80,9 @@ The "Neuer Matchday" modal (`MatchesPage.tsx` → `NewMatchdayForm.tsx`) carries
    portaled fixed overlay (`cf68ef3`) so the list cannot grow the modal's scroll area.
 3. ~~**Date control:** `DatePicker` in `components/ui` — Mantine `@mantine/dates` styled down to
    the console skin, `DD-MM-YYYY` display and typed input.~~ — **landed** (`dcda7b7` component,
-   `56d562a` wiring). **Open follow-up:** the calendar dropdown renders in a portal, so it still
-   wears Mantine's default skin — skinning it is its own step.
+   `56d562a` wiring). **Follow-up landed:** the profile/welcome birthday field adopts it too
+   (`654350c`), with the hint between label and input; the calendar popup inherits the Mantine
+   theme and needed no extra skin.
 4. ~~**Time control:** `TimePicker` in `components/ui` — 24h list in the brand colour plus typed
    `HH:MM` override, keep-last-valid on bad input.~~ — **landed** (`5405af2` rules, `3ad746b`
    control, `6a99718` wiring, `aa81207` field-is-the-whole-control).
@@ -110,6 +113,9 @@ Decisions made while building that refine §2 — the code is the record, this i
   of open dropdowns.
 - **The modal shell stays `size="lg"` and top-aligned**; `.modalContent` stacks header and body
   without scrolling itself, and `.modalBody` is the one scrolling region.
+- **The profile/welcome birthday field reuses `DatePicker`** (`ProfileSection`), with its hint
+  rendered between the label and the date segments; the calendar popup is accepted as-is because
+  it inherits the Mantine theme.
 
 ## 4. Open questions
 

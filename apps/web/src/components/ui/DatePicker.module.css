@@ -3,8 +3,8 @@
  * console skin. Mantine's input is driven by CSS variables, so the skin is the variables — the
  * same tokens the `Select` reads — not a fight over hashed class names.
  *
- * The calendar dropdown renders in a portal, so it does not inherit these; skinning the popup is
- * its own step.
+ * The calendar dropdown renders in a portal; it inherits the Mantine theme's dark palette, brand
+ * colour, font and radius, which matches the console.
  */
 
 .field {
