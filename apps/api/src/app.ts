@@ -205,9 +205,9 @@ export function createApp(options: AppOptions = {}) {
               // games: `match` has no teamId by design, so this one gets the plain db (§5.2)
               .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client }))
               // matchdays: the fixture half (matchdays.md) — any member creates, score is derived
-              .use(createMatchdayRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
+              .use(createMatchdayRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, bus))
               // opponents: head-to-head and the accumulating scouting note (§9, §11)
-              .use(createOpponentRoutes(db, authPlugin))
+              .use(createOpponentRoutes(db, authPlugin, bus))
               // tournament codes: members read them, only a captain records one (§4.7)
               .use(
                 createTournamentRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, {

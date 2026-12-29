@@ -2,6 +2,7 @@ import { Elysia, t } from 'elysia'
 import type { Db } from '../db/index.ts'
 import { readHeadToHead, searchOpponents, setOpponentNote } from '../lib/opponents.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /**
  * The opponent side of matchdays (matchdays.md §9, §11): the head-to-head view and the accumulating
@@ -10,7 +11,7 @@ import type { AuthPlugin } from '../plugins/auth.ts'
  * Every query carries `teamId` from the session's membership, so an opponent id from another team is
  * absent and answers 404, never 403.
  */
-export function createOpponentRoutes(db: Db, authPlugin: AuthPlugin) {
+export function createOpponentRoutes(db: Db, authPlugin: AuthPlugin, bus: Bus) {
   return (
     new Elysia({ prefix: '/opponents' })
       .use(authPlugin)
@@ -60,6 +61,8 @@ export function createOpponentRoutes(db: Db, authPlugin: AuthPlugin) {
             note: (body as { note?: unknown } | null)?.note,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          // the note shows on every matchday detail of this opponent
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return { note: result.note }
         },

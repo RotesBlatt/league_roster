@@ -27,6 +27,7 @@ import type { TeamScope } from '../lib/team-db.ts'
 import { teamPlatform } from '../lib/team-platform.ts'
 import { todayInZone } from '../planner/week.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /**
  * The matchday fixture routes (matchdays.md §14). The path is `matchdays`, not `matches`:
@@ -59,7 +60,7 @@ const matchdayBody = t.Object({
   note: t.Optional(t.Union([t.String(), t.Null()])),
 })
 
-export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin) {
+export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin, bus: Bus) {
   return (
     new Elysia({ prefix: '/matchdays' })
       .use(authPlugin)
@@ -205,6 +206,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             patch: parsed.value,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return { matchday: result.matchday }
         },
@@ -224,6 +226,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             matchdayId: params.matchId,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return { deleted: true }
         },
@@ -251,6 +254,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             patch: parsed.value,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return { game: result.game }
         },
@@ -289,6 +293,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
               typeof input.multisearchUrl === 'string' ? input.multisearchUrl.trim() : undefined,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return {
             added: result.added,
@@ -318,6 +323,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             patch: parsed.value,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return { player: result.player }
         },
@@ -339,6 +345,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             idx,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return status(201, { idx: result.idx })
         },
@@ -356,6 +363,7 @@ export function createMatchdayRoutes(db: Db, scope: TeamScope, authPlugin: AuthP
             value: parsed.value,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          bus.publish({ teamId: team.id, kind: 'matchdays' })
 
           return status(201, { matchdayId: result.matchdayId })
         },
