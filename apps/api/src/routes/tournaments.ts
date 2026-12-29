@@ -6,6 +6,7 @@ import { tournamentCodes, tournaments } from '../db/schema.ts'
 import type { TeamScope } from '../lib/team-db.ts'
 import { createTournamentFromCode, deleteTournamentCode } from '../lib/tournament-write.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 
@@ -21,6 +22,7 @@ export type TournamentRouteDeps = {
   riot: RiotClient
   /** The shared budget: verifying a code is a Riot call like any other (§4.2). */
   bucket: TokenBucket
+  bus: Bus
 }
 
 /**
@@ -144,6 +146,10 @@ export function createTournamentRoutes(
           const result = await deleteTournamentCode({ db, teamId: team.id, code })
 
           if (!result.ok) return status(404, { message: result.message })
+          // unlinking changes the games' tournament tag; removing an empty code changes no game
+          if (result.unlinkedGames > 0) {
+            deps.bus.publish({ teamId: team.id, kind: 'match:games' })
+          }
 
           return {
             unlinkedGames: result.unlinkedGames,

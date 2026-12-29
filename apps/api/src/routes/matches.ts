@@ -9,6 +9,7 @@ import { loadBackfill, startBackfill } from '../lib/match-backfill-store.ts'
 import { parseGamesQuery, readGames } from '../lib/match-read.ts'
 import { refreshStateFor, runTeamRefresh } from '../lib/match-refresh-write.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 
@@ -23,6 +24,7 @@ export type MatchRouteDeps = {
   riot: RiotClient
   bucket: TokenBucket
   client: Client
+  bus: Bus
 }
 
 /**
@@ -67,6 +69,7 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
             body,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          deps.bus.publish({ teamId: team.id, kind: 'match:games' })
 
           return status(201, { matchId: result.matchId })
         },
@@ -92,6 +95,7 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
             note: (body as { note?: unknown } | null)?.note,
           })
           if (!result.ok) return status(result.status, { message: result.message })
+          deps.bus.publish({ teamId: team.id, kind: 'match:games' })
 
           return { note: result.note }
         },
@@ -128,6 +132,9 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
             set.headers['retry-after'] = String(result.retryAfterSeconds)
             return status(429, { retryAfterSeconds: result.retryAfterSeconds })
           }
+
+          // a click that stored nothing changes no game row
+          if (result.newMatches > 0) deps.bus.publish({ teamId: team.id, kind: 'match:games' })
 
           return {
             started: true as const,
@@ -173,6 +180,8 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
 
           const result = await startBackfill(db, { teamId: team.id, userId: me.id, games })
           if (!result.ok) return status(409, { reason: result.reason })
+          // the run is now visible as `running` to everyone reading the backfill state
+          deps.bus.publish({ teamId: team.id, kind: 'match:games' })
 
           /**
            * **Start it now** (§4.5), without awaiting.

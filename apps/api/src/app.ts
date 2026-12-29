@@ -203,7 +203,7 @@ export function createApp(options: AppOptions = {}) {
               // champion pools: everyone reads the roster's columns, only the owner writes
               .use(createPoolRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // games: `match` has no teamId by design, so this one gets the plain db (§5.2)
-              .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client }))
+              .use(createMatchRoutes(db, authPlugin, { riot, bucket: riotBucket, client, bus }))
               // matchdays: the fixture half (matchdays.md) — any member creates, score is derived
               .use(createMatchdayRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, bus))
               // opponents: head-to-head and the accumulating scouting note (§9, §11)
@@ -213,6 +213,7 @@ export function createApp(options: AppOptions = {}) {
                 createTournamentRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, {
                   riot,
                   bucket: riotBucket,
+                  bus,
                 }),
               )
               // champion stats per player: same tenancy rule, no scope (§8)
