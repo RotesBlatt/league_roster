@@ -1,5 +1,6 @@
 **Status:** done — 2026-12-29, commits `fe30a3c`, `5b4e7f0`, `c8c0b84`, `d3f2762`, `c41ad85`,
-`5282590`, `e221ecd`, `66ad795`, `be7505b`, `e79da17`, `2d6efaf`, `7203a16`.
+`5282590`, `e221ecd`, `66ad795`, `be7505b`, `e79da17`, `2d6efaf`, `7203a16`; planner/roster
+extension `fb4b9bc`, `eccbc9b`, `b163f4c`.
 **Shipped:** focus refetch (2026-11-26), then live SSE hints for `pools`, `matchdays` and
 `match:games` over one stream per tab, with an in-process bus, stream-side auth revalidation,
 client reconnect/coalescing, `refetchOnReconnect`, and the backfill poll removed (§12 records what
@@ -412,3 +413,17 @@ run on the same 30 s tick.
   no-op `EventSource` because happy-dom has none.
 - Deferred on purpose: optimistic writes, the matchday poll, presence/typing, Web Push, per-widget
   streams, and `LISTEN/NOTIFY` (revisit only if the API ever runs more than one replica).
+
+**Extension 2026-12-29 — planner and roster** (commits `fb4b9bc`, `eccbc9b`, `b163f4c`). Two more
+families on the same stream and provider:
+
+- `planner` invalidates `['planner', slug]` (prefix covers opened weeks). Published by the planner
+  writes — week save, skip, reset, no-practice, unlock — and by membership changes, because the
+  planner's active-roster chase list moves with them. Saving the personal standing-times template
+  publishes nothing; nobody else can read it.
+- `roster` invalidates `['roster', slug]` and `['members', slug]`. Published by roster add/update/
+  delete, profile saves, Riot-account add/switch-main/remove (to every active team of that player;
+  a switch that is already main stays silent), and membership changes (captain member edit, invite
+  claim). Membership changes publish `roster` then `planner`.
+- Still on focus refetch by choice: the hourly rank/label snapshot refresh does not publish
+  `roster`.
