@@ -11,6 +11,7 @@ import { account, memberships, session, teams, user } from '../../src/db/schema.
 import { env } from '../../src/env.ts'
 import type { HexserveClient } from '../../src/hexserve/client.ts'
 import type { Logger } from '../../src/lib/log/logger.ts'
+import { type Bus, createBus } from '../../src/realtime/bus.ts'
 import type { TokenBucket } from '../../src/riot/bucket.ts'
 import type { RiotClient } from '../../src/riot/client.ts'
 import type { Throttle } from '../../src/riot/throttle.ts'
@@ -181,6 +182,7 @@ export function cookieFrom(res: Response): string {
 }
 
 export type TestServer = {
+  bus: Bus
   call: (
     path: string,
     options?: { method?: string; body?: unknown; cookie?: string },
@@ -201,16 +203,20 @@ export type TestAppOptions = {
   /** a fast bucket: sync tests count requests, they must not wait for the real budget */
   riotBucket?: TokenBucket
   hexserve?: HexserveClient
+  bus?: Bus
+  eventKeepaliveMs?: number
 }
 
 export function createTestApp(ctx: TestContext, options: TestAppOptions = {}): TestServer {
-  const app = createApp({ db: ctx.db, auth: ctx.auth, client: ctx.client, ...options })
+  const bus = options.bus ?? createBus()
+  const app = createApp({ db: ctx.db, auth: ctx.auth, client: ctx.client, ...options, bus })
   app.listen(0)
 
   const port = (app.server as { port?: number } | undefined)?.port
   if (!port) throw new Error('test server did not start')
 
   return {
+    bus,
     port,
     close: () => app.stop(),
     call: async (path, options = {}) => {

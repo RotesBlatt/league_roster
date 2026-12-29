@@ -9,11 +9,13 @@ import { noopLogger } from './lib/log/noop.ts'
 import { createSpa } from './lib/spa.ts'
 import { forTeam } from './lib/team-db.ts'
 import { createAuthPlugin } from './plugins/auth.ts'
+import { type Bus, createBus } from './realtime/bus.ts'
 import { createTokenBucket, type TokenBucket } from './riot/bucket.ts'
 import { createRiotClient, type RiotClient } from './riot/client.ts'
 import { createThrottle, type Throttle } from './riot/throttle.ts'
 import { createChampionRoutes } from './routes/champions.ts'
 import { createClaimRoutes } from './routes/claim.ts'
+import { createEventRoutes } from './routes/events.ts'
 import { createInviteRoutes } from './routes/invites.ts'
 import { createMatchdayRoutes } from './routes/matchdays.ts'
 import { createMatchRoutes } from './routes/matches.ts'
@@ -66,6 +68,10 @@ export type AppOptions = {
    * a canned `fetch` so "the dump is down" is a real answer rather than a mock of our own code.
    */
   hexserve?: HexserveClient
+  /** team event bus for the SSE stream; `index.ts` shares one instance with the background loops */
+  bus?: Bus
+  /** tests shrink the stream keepalive so auth revalidation does not wait 30 s */
+  eventKeepaliveMs?: number
 }
 
 /**
@@ -89,6 +95,7 @@ export function createApp(options: AppOptions = {}) {
   const riotBucket = options.riotBucket ?? createTokenBucket()
   const client = options.client ?? defaultClient
   const hexserve = options.hexserve ?? createHexserveClient({ baseUrl: env.hexserve.baseUrl })
+  const bus = options.bus ?? createBus()
 
   return (
     new Elysia()
@@ -210,6 +217,12 @@ export function createApp(options: AppOptions = {}) {
               )
               // champion stats per player: same tenancy rule, no scope (§8)
               .use(createStatsRoutes(db, authPlugin))
+              .use(
+                createEventRoutes(
+                  { db, auth, bus, keepaliveMs: options.eventKeepaliveMs },
+                  authPlugin,
+                ),
+              )
               .use(createInviteRoutes((scoped) => forTeam(db, scoped), authPlugin, requestLogger))
               .use(
                 createMemberRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, requestLogger),

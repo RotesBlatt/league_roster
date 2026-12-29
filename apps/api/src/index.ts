@@ -15,6 +15,7 @@ import { createLogger } from './lib/log/logger.ts'
 import { drainBackfills } from './lib/match-backfill-run.ts'
 import { runMatchSyncTick } from './lib/match-sync-tick.ts'
 import { installProcessErrorHandlers } from './lib/process-errors.ts'
+import { createBus } from './realtime/bus.ts'
 import { createTokenBucket } from './riot/bucket.ts'
 import { createRiotClient } from './riot/client.ts'
 
@@ -36,7 +37,8 @@ try {
 // budgets pretending to be one, and a refresh click could burst past the hourly cycle's allowance
 const riot = createRiotClient({ apiKey: env.riot.apiKey })
 const syncBucket = createTokenBucket()
-const app = createApp({ logger, riot, riotBucket: syncBucket }).listen(env.port)
+const bus = createBus()
+const app = createApp({ logger, riot, riotBucket: syncBucket, bus }).listen(env.port)
 logServerStart(logger, {
   port: app.server?.port,
   db: env.databaseTarget,
