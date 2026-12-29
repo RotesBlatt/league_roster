@@ -32,6 +32,7 @@ import {
   VISIBLE_WEEKS,
 } from '../planner/write.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /**
  * The week planner (availability-planner.md §4–§9).
@@ -144,7 +145,7 @@ async function activeRoster(scope: ReturnType<TeamScope>): Promise<string[]> {
   return members.map((member) => member.userId)
 }
 
-export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin) {
+export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin, bus: Bus) {
   const windowOf = (team: TeamRow, now: Date) =>
     resolveWindowStart(now, { floor: team.plannerStart, timezone: team.timezone })
 
@@ -270,6 +271,7 @@ export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPl
           }
 
           await db.update(teams).set({ plannerStart: moved.floor }).where(eq(teams.id, team.id))
+          bus.publish({ teamId: team.id, kind: 'planner' })
 
           return {
             ok: true,
@@ -292,6 +294,7 @@ export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPl
         '/reset',
         async ({ team }) => {
           await db.update(teams).set({ plannerStart: null }).where(eq(teams.id, team.id))
+          bus.publish({ teamId: team.id, kind: 'planner' })
           const now = new Date()
 
           return {
@@ -338,6 +341,7 @@ export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPl
 
           const week = updated[0]
           if (!week) return status(500, { message: 'Could not open that week' })
+          bus.publish({ teamId: team.id, kind: 'planner' })
 
           return { ok: true, startsOn, unlocked: week.unlockedAt != null }
         },
@@ -378,6 +382,7 @@ export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPl
 
           const week = updated[0]
           if (!week) return status(500, { message: 'Could not mark that week' })
+          bus.publish({ teamId: team.id, kind: 'planner' })
 
           return { ok: true, startsOn, noPractice: week.noPractice }
         },
@@ -495,6 +500,7 @@ export function createPlannerRoutes(db: Db, scope: TeamScope, authPlugin: AuthPl
               })
           })
 
+          bus.publish({ teamId: team.id, kind: 'planner' })
           return { ok: true, startsOn, answeredAt: now.getTime(), intervals: rows.length }
         },
         { teamMember: true, params: weekParams, body: weekBody },

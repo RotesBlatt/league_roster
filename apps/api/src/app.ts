@@ -199,7 +199,7 @@ export function createApp(options: AppOptions = {}) {
               // the new roster: a join over what replaced the old `player` table
               .use(createRosterRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // the week planner: reads are derived, writes are personal and week-scoped
-              .use(createPlannerRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
+              .use(createPlannerRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, bus))
               // champion pools: everyone reads the roster's columns, only the owner writes
               .use(createPoolRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
               // games: `match` has no teamId by design, so this one gets the plain db (§5.2)
