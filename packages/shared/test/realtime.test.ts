@@ -8,8 +8,14 @@ import { isTeamEventKind, TEAM_EVENT_KINDS } from '../src/realtime.ts'
  */
 
 describe('TEAM_EVENT_KINDS', () => {
-  test('is the three families the stream covers', () => {
-    expect([...TEAM_EVENT_KINDS]).toEqual(['pools', 'matchdays', 'match:games'])
+  test('is the families the stream covers', () => {
+    expect([...TEAM_EVENT_KINDS]).toEqual([
+      'pools',
+      'matchdays',
+      'match:games',
+      'planner',
+      'roster',
+    ])
   })
 
   test('has no duplicates', () => {
@@ -23,7 +29,7 @@ describe('isTeamEventKind', () => {
   })
 
   test('rejects an unknown string, so version skew is ignored rather than a crash', () => {
-    expect(isTeamEventKind('roster')).toBe(false)
+    expect(isTeamEventKind('draft')).toBe(false)
     expect(isTeamEventKind('match:backfill')).toBe(false)
     expect(isTeamEventKind('')).toBe(false)
   })

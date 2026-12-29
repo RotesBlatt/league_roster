@@ -26,5 +26,13 @@ export function queryKeysForEvent(kind: unknown, slug: string): QueryKey[] {
         ['games', slug],
         ['match-backfill', slug],
       ]
+    case 'planner':
+      // prefix match also reaches ['planner', slug, 'week', startsOn]
+      return [['planner', slug]]
+    case 'roster':
+      return [
+        ['roster', slug],
+        ['members', slug],
+      ]
   }
 }

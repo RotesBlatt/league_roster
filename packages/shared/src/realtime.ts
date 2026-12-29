@@ -7,7 +7,7 @@
  * instead of reaching the invalidation map as a surprise.
  */
 
-export const TEAM_EVENT_KINDS = ['pools', 'matchdays', 'match:games'] as const
+export const TEAM_EVENT_KINDS = ['pools', 'matchdays', 'match:games', 'planner', 'roster'] as const
 
 export type TeamEventKind = (typeof TEAM_EVENT_KINDS)[number]
 

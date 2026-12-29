@@ -23,8 +23,19 @@ describe('queryKeysForEvent', () => {
     ])
   })
 
+  test('planner invalidates the planner and its opened weeks through the prefix', () => {
+    expect(queryKeysForEvent('planner', 'alpha')).toEqual([['planner', 'alpha']])
+  })
+
+  test('roster invalidates the roster and the members list beside it', () => {
+    expect(queryKeysForEvent('roster', 'alpha')).toEqual([
+      ['roster', 'alpha'],
+      ['members', 'alpha'],
+    ])
+  })
+
   test('every key carries the active slug', () => {
-    for (const kind of ['pools', 'matchdays', 'match:games'] as const) {
+    for (const kind of ['pools', 'matchdays', 'match:games', 'planner', 'roster'] as const) {
       for (const key of queryKeysForEvent(kind, 'team-x')) {
         expect(key[1]).toBe('team-x')
       }
@@ -32,7 +43,7 @@ describe('queryKeysForEvent', () => {
   })
 
   test('an unknown kind is ignored rather than crashing', () => {
-    for (const kind of ['roster', 'match:backfill', '', null, 5, {}]) {
+    for (const kind of ['draft', 'match:backfill', '', null, 5, {}]) {
       expect(queryKeysForEvent(kind, 'alpha')).toEqual([])
     }
   })

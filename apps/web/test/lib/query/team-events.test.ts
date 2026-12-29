@@ -156,7 +156,7 @@ describe('createTeamEventsConnection — frames', () => {
     const { scheduler, events } = setup()
     const source = FakeEventSource.all[0]!
     source.emitFrame('not json')
-    source.emitFrame({ kind: 'roster' })
+    source.emitFrame({ kind: 'draft' })
     source.emitFrame({})
 
     scheduler.advance(1_000)
