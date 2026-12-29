@@ -189,7 +189,7 @@ describe('the hourly sync tick publishes match:games', () => {
 })
 
 describe('the backfill walk publishes match:games', () => {
-  test('a chunk that finishes an account notifies that team', async () => {
+  test('a chunk that stores several games for one account publishes exactly one hint', async () => {
     const member = await seedMember('puuid-1')
     const queued = await startBackfill(ctx.db, {
       teamId: member.teamId,
@@ -201,7 +201,7 @@ describe('the backfill walk publishes match:games', () => {
     const bus = createBus()
     const seen = watch(bus, member.teamId)
     const riot = createFakeRiotClient({
-      matchIds: { body: ['EUW1_777'] },
+      matchIds: { body: ['EUW1_773', 'EUW1_772', 'EUW1_771'] },
       match: (matchId) => ({ body: PAYLOAD(matchId) }),
     })
     const result = await runBackfill({
@@ -215,6 +215,7 @@ describe('the backfill walk publishes match:games', () => {
     })
 
     expect(result.ran).toBe(true)
+    if (result.ran) expect(result.created).toBe(3)
     expect(seen).toEqual(['match:games'])
   })
 })
