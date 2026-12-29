@@ -201,6 +201,7 @@ export function createMatchRoutes(db: Db, authPlugin: AuthPlugin, deps: MatchRou
             riot: deps.riot,
             bucket: deps.bucket,
             teamId: team.id,
+            bus: deps.bus,
           }).catch(() => undefined)
 
           return status(202, { queued: true as const, games, accounts: result.accounts })

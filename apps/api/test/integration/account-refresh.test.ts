@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { rankHistory, riotAccounts } from '../../src/db/schema.ts'
 import { createLogger } from '../../src/lib/log/logger.ts'
 import { runMatchSyncTick } from '../../src/lib/match-sync-tick.ts'
+import { createBus } from '../../src/realtime/bus.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotOptions } from '../../src/riot/client.ts'
 import {
@@ -110,6 +111,7 @@ function tick(
     bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
     now: START,
     logger,
+    bus: createBus(),
   })
 }
 

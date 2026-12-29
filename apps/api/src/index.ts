@@ -65,6 +65,7 @@ const syncTimer = env.riotConfigured
         bucket: syncBucket,
         logger,
         intervalMs: env.matchSync.minutes * 60_000,
+        bus,
       })
         .then(async (result) => {
           logMatchSync(logger, result)
@@ -86,6 +87,7 @@ const syncTimer = env.riotConfigured
             client,
             riot,
             bucket: syncBucket,
+            bus,
           })
           logBackfillDrain(logger, drained)
         })

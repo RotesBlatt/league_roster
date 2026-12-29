@@ -6,6 +6,7 @@ import { drainBackfills, runBackfill } from '../../src/lib/match-backfill-run.ts
 import { loadBackfill, startBackfill } from '../../src/lib/match-backfill-store.ts'
 import { syncAccount } from '../../src/lib/match-sync.ts'
 import { withMatchSyncLock } from '../../src/lib/match-sync-tick.ts'
+import { createBus } from '../../src/realtime/bus.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
 import {
@@ -114,6 +115,7 @@ const run = (
     // generous: these tests count requests, they do not wait for the real budget
     bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
     teamId,
+    bus: createBus(),
     ...overrides,
   })
 
@@ -359,6 +361,7 @@ const drain = (
     client: ctx.client,
     riot,
     bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
+    bus: createBus(),
     ...overrides,
   })
 

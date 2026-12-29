@@ -1,6 +1,15 @@
 import { didCreatedGameTriggerRefresh } from '@lol/shared'
+import { and, eq, inArray } from 'drizzle-orm'
 import type { createDb, Db } from '../db/index.ts'
-import { tournamentCodes } from '../db/schema.ts'
+import {
+  matches,
+  matchParticipants,
+  memberships,
+  riotAccounts,
+  tournamentCodes,
+  tournaments,
+} from '../db/schema.ts'
+import type { Bus } from '../realtime/bus.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
@@ -86,6 +95,8 @@ export type MatchSyncTickInput = {
   maxPages?: number
   marginMs?: number
   logger?: Logger
+  /** publishes `match:games` hints for games and tournament links this cycle stored */
+  bus: Bus
 }
 
 /**
@@ -143,8 +154,10 @@ async function cycle({
   maxPages,
   marginMs,
   logger = noopLogger,
+  bus,
 }: Omit<MatchSyncTickInput, 'client'>): Promise<TickSummary> {
   const due = await dueAccounts(db, { now, intervalMs, limit })
+  const createdMatchIds: string[] = []
 
   const summary: TickSummary = {
     ran: true,
@@ -185,6 +198,7 @@ async function cycle({
     summary.missing += walked.missing.length
     summary.unstoreable += walked.unstoreable
     summary.requests += walked.requests
+    createdMatchIds.push(...walked.createdMatchIds)
 
     const accountFailure = walked.error === null || isAccountFailure(walked.error)
 
@@ -200,6 +214,7 @@ async function cycle({
       // the budget is gone or the key is dead: continuing would just spend what is left (§4.2)
       if (!accountFailure) {
         summary.error = walked.error
+        await notifyCreatedMatches(db, bus, createdMatchIds)
         return summary
       }
 
@@ -245,12 +260,32 @@ async function cycle({
    * per account, and a code Riot refuses is counted and skipped: a development key that cannot query
    * codes must not turn the whole cycle into a failure.
    */
-  const polled = await pollCodes({ db, riot, bucket, now })
+  const polled = await pollCodes({ db, riot, bucket, now, bus })
   summary.codes = polled.codes
   summary.tournamentLinked = polled.linked
   summary.tournamentErrors = polled.errors
 
+  await notifyCreatedMatches(db, bus, createdMatchIds)
   return summary
+}
+
+/**
+ * Hints every team with an active member in one of the newly stored games. A `match` row has no
+ * `teamId` (§5.2): the teams that see a game are the ones whose members played in it, so the
+ * participants are what decides who gets the hint.
+ */
+async function notifyCreatedMatches(db: Db, bus: Bus, matchIds: string[]): Promise<void> {
+  if (matchIds.length === 0) return
+
+  const rows = await db
+    .selectDistinct({ teamId: memberships.teamId })
+    .from(matchParticipants)
+    .innerJoin(matches, eq(matches.id, matchParticipants.matchId))
+    .innerJoin(riotAccounts, eq(riotAccounts.puuid, matchParticipants.puuid))
+    .innerJoin(memberships, eq(memberships.userId, riotAccounts.userId))
+    .where(and(inArray(matches.riotMatchId, matchIds), eq(memberships.status, 'active')))
+
+  for (const row of rows) bus.publish({ teamId: row.teamId, kind: 'match:games' })
 }
 
 /** Every recorded code, once. Cheap by design: the join is one request per code. */
@@ -259,15 +294,22 @@ async function pollCodes({
   riot,
   bucket,
   now,
+  bus,
 }: {
   db: Db
   riot: RiotClient
   bucket: TokenBucket
   now: Date
+  bus: Bus
 }): Promise<{ codes: number; linked: number; errors: number }> {
   const codes = await db
-    .select({ code: tournamentCodes.code, tournamentId: tournamentCodes.tournamentId })
+    .select({
+      code: tournamentCodes.code,
+      tournamentId: tournamentCodes.tournamentId,
+      teamId: tournaments.teamId,
+    })
     .from(tournamentCodes)
+    .innerJoin(tournaments, eq(tournaments.id, tournamentCodes.tournamentId))
 
   let linked = 0
   let errors = 0
@@ -287,6 +329,7 @@ async function pollCodes({
       continue
     }
 
+    if (result.linked > 0) bus.publish({ teamId: row.teamId, kind: 'match:games' })
     linked += result.linked
   }
 

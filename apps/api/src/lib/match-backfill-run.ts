@@ -1,5 +1,6 @@
 import { RIOT_MATCH_ID_PAGE_MAX } from '@lol/shared'
 import type { createDb, Db } from '../db/index.ts'
+import type { Bus } from '../realtime/bus.ts'
 import type { TokenBucket } from '../riot/bucket.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
@@ -57,6 +58,8 @@ export type RunBackfillInput = {
   maxChunks?: number
   /** Injected so a test never waits on the bucket. */
   sleep?: (ms: number) => Promise<void>
+  /** publishes `match:games` for the team whenever a chunk changes games or progress */
+  bus: Bus
 }
 
 export type RunBackfillResult =
@@ -100,7 +103,7 @@ export function backfillRetryable(error: RiotError): boolean {
  * backfills — or a backfill and a tick — still never walk at the same moment (§4.5).
  */
 export async function runBackfill(input: RunBackfillInput): Promise<RunBackfillResult> {
-  const { client, db, teamId, chunkAccounts = 1, maxChunks = 10, ...rest } = input
+  const { client, db, teamId, chunkAccounts = 1, maxChunks = 10, bus, ...rest } = input
 
   let accounts = 0
   let requests = 0
@@ -122,6 +125,11 @@ export async function runBackfill(input: RunBackfillInput): Promise<RunBackfillR
     requests += outcome.requests
     created += outcome.created
 
+    // progress changed when an account finished, even if the walk found no new game
+    if (outcome.accounts > 0 || outcome.created > 0) {
+      bus.publish({ teamId, kind: 'match:games' })
+    }
+
     if (outcome.complete) {
       return { ran: true, accounts, requests, created, complete: true }
     }
@@ -134,7 +142,7 @@ export async function runBackfill(input: RunBackfillInput): Promise<RunBackfillR
   return { ran: true, accounts, requests, created, complete: false }
 }
 
-type ChunkInput = Omit<RunBackfillInput, 'client' | 'maxChunks'>
+type ChunkInput = Omit<RunBackfillInput, 'client' | 'maxChunks' | 'bus'>
 
 export type DrainBackfillsInput = Omit<RunBackfillInput, 'teamId'> & {
   /** Teams served per drain. Three keeps one cycle from becoming a backfill job (§4.2). */

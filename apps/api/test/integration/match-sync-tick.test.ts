@@ -9,6 +9,7 @@ import {
 } from '../../src/db/schema.ts'
 import { runMatchSyncTick, withMatchSyncLock } from '../../src/lib/match-sync-tick.ts'
 import { storeRiotMatch } from '../../src/lib/riot-match-write.ts'
+import { createBus } from '../../src/realtime/bus.ts'
 import { createTokenBucket } from '../../src/riot/bucket.ts'
 import { createFakeRiotClient, type FakeRiotClient } from '../../src/riot/client.ts'
 import type { RiotMatch } from '../../src/riot/mappers.ts'
@@ -131,6 +132,7 @@ function tick(
     riot,
     bucket: createTokenBucket({ capacity: 1_000, refillPerSecond: 1_000 }),
     now: START,
+    bus: createBus(),
     ...overrides,
   })
 }
