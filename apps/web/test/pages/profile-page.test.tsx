@@ -47,6 +47,8 @@ const mainAccount: RiotAccountDto = {
   ranks: { solo: null, flex: null, ranked5: null },
 }
 
+const field = (name: string) => screen.getByRole('spinbutton', { name }) as HTMLInputElement
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -72,9 +74,26 @@ describe('the profile form', () => {
     renderPage()
 
     expect(await screen.findByDisplayValue('Jules')).toBeDefined()
-    expect(screen.getByDisplayValue('2001-07-14')).toBeDefined()
+    // the birthday is the console date control, showing DD-MM-YYYY segments
+    expect(document.querySelector('input[type="date"]')).toBeNull()
+    expect(field('Day').value).toBe('14')
+    expect(field('Month').value).toBe('07')
+    expect(field('Year').value).toBe('2001')
     // a description under every field keeps the three inputs the same height in the row
     expect(screen.getByText('Shown on the roster and in team stats')).toBeDefined()
+  })
+
+  test('changing the birthday saves it in YYYY-MM-DD', async () => {
+    apiState.profile = { data: saved, error: null, status: 200 }
+    apiState.profileSave = { data: saved, error: null, status: 200 }
+
+    renderPage()
+    await screen.findByDisplayValue('Jules')
+    fireEvent.change(field('Year'), { target: { value: '2002' } })
+
+    await waitFor(() => expect(apiState.sentProfile).toMatchObject({ birthday: '2002-07-14' }), {
+      timeout: 3000,
+    })
   })
 
   test('the page uses the default 1240px column so the account row has room', async () => {
@@ -142,8 +161,12 @@ describe('the profile form', () => {
     renderPage()
 
     expect(await screen.findByDisplayValue('Julius')).toBeDefined()
-    // no birthday is not an error, and the field stays empty
-    expect(screen.getByLabelText('Birthday')).toBeDefined()
+    // no birthday is not an error, and the field stays empty with its hint
+    expect(
+      screen.getByText("Optional — used for the team's birthday list, and skippable"),
+    ).toBeDefined()
+    expect(field('Day').value).toBe('')
+    expect(field('Day').placeholder).toBe('--')
   })
 
   test('editing saves itself after a pause, trimmed, with no Save button', async () => {

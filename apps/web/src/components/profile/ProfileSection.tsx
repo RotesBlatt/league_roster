@@ -10,6 +10,7 @@ import {
   profileChanged,
   todayIso,
 } from '../../lib/profile/profile-form.ts'
+import { DatePicker } from '../ui/DatePicker.tsx'
 import { RoleSelect } from '../ui/RoleSelect.tsx'
 import { SectionPanel } from '../ui/SectionPanel.tsx'
 
@@ -103,12 +104,11 @@ export function ProfileSection({ saveDelayMs = 700 }: { saveDelayMs?: number } =
               value={current.preferredRole}
               onChange={(preferredRole) => update({ preferredRole })}
             />
-            <TextInput
+            <DatePicker
               label="Birthday"
               description="Optional — used for the team's birthday list, and skippable"
-              type="date"
-              value={current.birthday}
-              onChange={(event) => update({ birthday: event.currentTarget.value })}
+              value={current.birthday === '' ? null : current.birthday}
+              onChange={(value) => update({ birthday: value ?? '' })}
             />
           </div>
 
