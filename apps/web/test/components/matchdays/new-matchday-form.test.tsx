@@ -115,3 +115,64 @@ describe('NewMatchdayForm time field', () => {
     expect((apiState.sentMatchdayCreate as { startMinute: number }).startMinute).toBe(1200)
   })
 })
+
+/**
+ * The opponent field (matchday-form-ux.md §2): a console combobox fed by `GET /opponents?q=`. Focus
+ * shows the team's recent opponents, typing asks the endpoint for the narrowed list, picking fills
+ * the field — and a name that is not suggested stays usable as free text.
+ */
+describe('NewMatchdayForm opponent field', () => {
+  const opponentField = () => screen.getByRole('combobox', { name: 'Opponent' }) as HTMLInputElement
+
+  beforeEach(() => {
+    apiState.opponentSuggestions = {
+      data: {
+        opponents: [
+          { id: 'o1', name: 'Anes' },
+          { id: 'o2', name: 'Anestris' },
+        ],
+      },
+      error: null,
+      status: 200,
+    }
+  })
+
+  test('focus opens the suggestion list and picking fills the field', async () => {
+    renderForm()
+
+    fireEvent.focus(opponentField())
+    expect(await screen.findByRole('option', { name: 'Anes' })).toBeTruthy()
+    expect((apiState.sentOpponentQuery as { q: string }).q).toBe('')
+
+    fireEvent.click(screen.getByRole('option', { name: 'Anestris' }))
+    expect(opponentField().value).toBe('Anestris')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  test('typing asks the endpoint for the narrowed list and the pick reaches the create body', async () => {
+    renderForm()
+
+    fireEvent.focus(opponentField())
+    fireEvent.change(opponentField(), { target: { value: 'An' } })
+    await screen.findByRole('option', { name: 'Anes' })
+    expect((apiState.sentOpponentQuery as { q: string }).q).toBe('An')
+
+    fireEvent.click(screen.getByRole('option', { name: 'Anes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }))
+    await Bun.sleep(0)
+    expect((apiState.sentMatchdayCreate as { opponentName: string }).opponentName).toBe('Anes')
+  })
+
+  test('free text that is not suggested still submits', async () => {
+    renderForm()
+
+    fireEvent.focus(opponentField())
+    fireEvent.change(opponentField(), { target: { value: 'Brandneu' } })
+
+    const submit = screen.getByRole('button', { name: 'Anlegen' })
+    expect(submit.getAttribute('disabled')).toBeNull()
+    fireEvent.click(submit)
+    await Bun.sleep(0)
+    expect((apiState.sentMatchdayCreate as { opponentName: string }).opponentName).toBe('Brandneu')
+  })
+})

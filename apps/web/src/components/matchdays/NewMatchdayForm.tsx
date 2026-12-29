@@ -1,6 +1,6 @@
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
-import { useCreateMatchday } from '../../api/hooks.ts'
+import { useCreateMatchday, useOpponentSuggestions } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
 import {
   BEST_OF_CHOICES,
@@ -12,6 +12,7 @@ import {
   TYPE_CHOICES,
   toBody,
 } from '../../lib/matchdays/matchday-form.ts'
+import { Combobox } from '../ui/Combobox.tsx'
 import { DatePicker } from '../ui/DatePicker.tsx'
 import { Select } from '../ui/Select.tsx'
 import { TimePicker } from '../ui/TimePicker.tsx'
@@ -42,8 +43,15 @@ export function NewMatchdayForm({
   // the time field's typed text is unparseable: the draft keeps the last valid time, the error
   // shows, and submit stays blocked until the text is fixed
   const [timeInvalid, setTimeInvalid] = useState(false)
+  // the suggestion query runs while the opponent list is open; focus asks for the recent list
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false)
 
   const form = draft ?? emptyMatchdayDraft(today)
+  const suggestions = useOpponentSuggestions(slug, form.opponentName, suggestionsOpen)
+  const opponentOptions = (suggestions.data?.opponents ?? []).map((opponent) => ({
+    value: opponent.name,
+    label: opponent.name,
+  }))
   const errors = [...(touched ? formErrors(form) : []), ...(timeInvalid ? [TIME_ERROR] : [])]
   const update = (patch: Partial<MatchdayDraft>) => {
     setTouched(true)
@@ -53,11 +61,13 @@ export function NewMatchdayForm({
   return (
     <Stack gap="sm">
       <Group grow align="flex-end" wrap="wrap">
-        <TextInput
+        <Combobox
           label="Opponent"
           placeholder="Anes"
           value={form.opponentName}
-          onChange={(event) => update({ opponentName: event.currentTarget.value })}
+          options={opponentOptions}
+          onOpenChange={setSuggestionsOpen}
+          onChange={(value) => update({ opponentName: value })}
         />
         <Select
           label="Liga"

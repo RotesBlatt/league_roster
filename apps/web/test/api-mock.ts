@@ -55,6 +55,10 @@ export const apiState: {
   matchGamesByCursor: Record<string, Result>
   /** the query handed to GET /api/teams/:slug/matches, for assertions */
   sentGamesQuery: unknown | undefined
+  /** GET /api/teams/:slug/opponents?q= — opponent suggestions for the new-matchday form */
+  opponentSuggestions: Result
+  /** the query handed to GET /api/teams/:slug/opponents, for assertions */
+  sentOpponentQuery: unknown | undefined
   /** GET /api/teams/:slug/matchdays — the fixture list, with the team's today */
   matchdayList: Result
   /** POST /api/teams/:slug/matchdays */
@@ -219,6 +223,8 @@ export const apiState: {
   },
   matchGamesByCursor: {},
   sentGamesQuery: undefined,
+  opponentSuggestions: { data: { opponents: [] }, error: null, status: 200 },
+  sentOpponentQuery: undefined,
   matchdayList: { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 },
   matchdayCreate: { data: { matchdayId: 'md-new' }, error: null, status: 200 },
   matchdayDetail: { data: null, error: null, status: 200 },
@@ -325,6 +331,8 @@ export function resetApiState() {
   }
   apiState.matchGamesByCursor = {}
   apiState.sentGamesQuery = undefined
+  apiState.opponentSuggestions = { data: { opponents: [] }, error: null, status: 200 }
+  apiState.sentOpponentQuery = undefined
   apiState.matchdayList = { data: { today: '2026-12-01', matchdays: [] }, error: null, status: 200 }
   apiState.matchdayCreate = { data: { matchdayId: 'md-new' }, error: null, status: 200 }
   apiState.matchdayDetail = { data: null, error: null, status: 200 }
@@ -541,6 +549,12 @@ export function installApiMock() {
               },
             },
           ),
+          opponents: {
+            get: (opts?: { query?: unknown }) => {
+              apiState.sentOpponentQuery = opts?.query
+              return Promise.resolve(apiState.opponentSuggestions)
+            },
+          },
           // callable for :matchId, verbs on the collection — same shape as roster and planner
           matchdays: Object.assign(
             (params: { matchId: string }) => ({

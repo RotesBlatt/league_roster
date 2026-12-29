@@ -631,6 +631,21 @@ export function useDeleteTournamentCode(slug: string) {
   })
 }
 
+export const OPPONENTS_KEY = ['opponents'] as const
+
+/**
+ * `GET /api/teams/:slug/opponents?q=` — the new-matchday form's opponent suggestions
+ * (matchday-form-ux.md §2): substring match, top 8, most recently played first. An empty `q`
+ * returns the team's recent opponents, which is what focus shows before anything is typed.
+ */
+export function useOpponentSuggestions(slug: string, q: string, enabled = true) {
+  return useQuery({
+    queryKey: [...OPPONENTS_KEY, slug, q],
+    queryFn: () => unwrap(api.teams({ slug }).opponents.get({ query: { q } })),
+    enabled: enabled && slug.length > 0,
+  })
+}
+
 export const MATCHDAYS_KEY = ['matchdays'] as const
 
 /** What the list needs from a filter: nothing for the default view (§10.4). */
