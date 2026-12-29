@@ -6,7 +6,9 @@ import { profile } from '../db/schema.ts'
 import type { Logger } from '../lib/log/logger.ts'
 import { noopLogger } from '../lib/log/noop.ts'
 import { normalizeProfileInput, parseRole, todayIso, toProfileDto } from '../lib/profile.ts'
+import { listTeamsForUser } from '../lib/teams.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /**
  * The body a save takes. Bounds only; the real rules live in `lib/profile.ts`.
@@ -33,6 +35,7 @@ const profileBody = t.Object({
 export function createProfileRoutes(
   db: Db,
   authPlugin: AuthPlugin,
+  bus: Bus,
   requestLogger?: (request: Request) => Logger,
 ) {
   return (
@@ -100,6 +103,10 @@ export function createProfileRoutes(
             preferredRole: values.preferredRole,
             hasBirthday: values.birthday !== null,
           })
+
+          // the display name and role show on every team's roster
+          const teams = await listTeamsForUser(db, me.id)
+          for (const team of teams) bus.publish({ teamId: team.id, kind: 'roster' })
 
           return toProfileDto(row)
         },

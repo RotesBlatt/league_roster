@@ -108,6 +108,7 @@ describe('claimInvite', () => {
     expect(await claimInvite(ctx.db, { userId, code: invite.code })).toEqual({
       ok: true,
       inviteId: invite.id,
+      teamId,
     })
 
     const [after] = await ctx.db.select().from(invites).where(eq(invites.id, invite.id))

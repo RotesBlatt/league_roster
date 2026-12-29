@@ -13,7 +13,9 @@ import {
   snapshotFields,
   toRiotAccountDto,
 } from '../lib/riot-accounts.ts'
+import { listTeamsForUser } from '../lib/teams.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 import type { RiotClient } from '../riot/client.ts'
 import type { RiotError } from '../riot/mappers.ts'
 import type { Throttle } from '../riot/throttle.ts'
@@ -63,8 +65,15 @@ export function createRiotAccountRoutes(
   riot: RiotClient,
   throttle: Throttle,
   authPlugin: AuthPlugin,
+  bus: Bus,
   requestLogger?: (request: Request) => Logger,
 ) {
+  /** The account list and its main flag show on every team's roster. */
+  const publishRoster = async (userId: string) => {
+    const teams = await listTeamsForUser(db, userId)
+    for (const team of teams) bus.publish({ teamId: team.id, kind: 'roster' })
+  }
+
   /** Serialises account writes per player; the lock is released when the transaction ends. */
   const lockPlayer = (tx: Parameters<Parameters<Db['transaction']>[0]>[0], userId: string) =>
     tx.execute(sql`select id from "user" where id = ${userId} for update`)
@@ -220,6 +229,7 @@ export function createRiotAccountRoutes(
           partial: result.partial,
         })
 
+        await publishRoster(me.id)
         return toRiotAccountDto(row, null)
       },
       { auth: true, body: accountBody },
@@ -227,6 +237,7 @@ export function createRiotAccountRoutes(
     .put(
       '/:id/main',
       async ({ params: { id }, me, status, request }) => {
+        let changedMain = false
         const result = await db.transaction(async (tx) => {
           await lockPlayer(tx, me.id)
 
@@ -262,6 +273,7 @@ export function createRiotAccountRoutes(
             .where(eq(riotAccounts.id, target.id))
             .returning()
 
+          changedMain = true
           return updated
         })
 
@@ -273,6 +285,7 @@ export function createRiotAccountRoutes(
           accountId: result.id,
         })
 
+        if (changedMain) await publishRoster(me.id)
         return toRiotAccountDto(result, null)
       },
       { auth: true, params: t.Object({ id: t.String() }) },
@@ -344,6 +357,7 @@ export function createRiotAccountRoutes(
           wasMain: archived.isMain,
         })
 
+        await publishRoster(me.id)
         return { ok: true }
       },
       { auth: true, params: t.Object({ id: t.String() }) },

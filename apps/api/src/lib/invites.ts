@@ -5,7 +5,7 @@ import type { Fields, Logger } from './log/logger.ts'
 import { noopLogger } from './log/noop.ts'
 
 export type ClaimOutcome =
-  | { ok: true; inviteId: string }
+  | { ok: true; inviteId: string; teamId: string }
   | { ok: false; status: 404 | 410; message: string }
 
 type Rejection = 'not_found' | 'revoked' | 'expired' | 'used_up'
@@ -76,5 +76,5 @@ export async function claimInvite(
     uses: invite.uses + 1,
     maxUses: invite.maxUses,
   })
-  return { ok: true, inviteId: invite.id }
+  return { ok: true, inviteId: invite.id, teamId: invite.teamId }
 }

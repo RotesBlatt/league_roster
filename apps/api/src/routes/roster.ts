@@ -14,6 +14,7 @@ import { composeRoster, normalizeRosterWrite } from '../lib/roster.ts'
 import type { TeamScope } from '../lib/team-db.ts'
 import { teamParams } from '../lib/validate.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /** Only the fields a captain owns. Name, position preference and Riot ID are the player's. */
 const writeBody = t.Object({
@@ -74,7 +75,7 @@ const TEAM_MEMBER_INDEX = 'roster_entry_teamId_userId_idx'
  * their Riot ID from here — that is the player's own page, and the split exists to make that
  * impossible rather than merely discouraged.
  */
-export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin) {
+export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlugin, bus: Bus) {
   const detail = (problems: { field: string; message: string }[]) =>
     problems.map((problem) => ({ path: problem.field, message: problem.message }))
 
@@ -167,6 +168,7 @@ export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlu
           })
 
           if (!row) return status(500, { message: 'Could not add to the roster' })
+          bus.publish({ teamId: team.id, kind: 'roster' })
           return { ok: true, id: row.id }
         } catch (error) {
           if (uniqueViolation(error) === TEAM_MEMBER_INDEX) return status(409, ALREADY_ON_ROSTER)
@@ -201,6 +203,7 @@ export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlu
         )
 
         if (updated.length === 0) return status(404, NOT_FOUND)
+        bus.publish({ teamId: team.id, kind: 'roster' })
         return { ok: true }
       },
       { teamCaptain: true, params: teamParams, body: writeBody },
@@ -213,6 +216,7 @@ export function createRosterRoutes(db: Db, scope: TeamScope, authPlugin: AuthPlu
         const deleted = await scope(team).deleteFrom(rosterEntries, eq(rosterEntries.id, id))
 
         if (deleted.length === 0) return status(404, NOT_FOUND)
+        bus.publish({ teamId: team.id, kind: 'roster' })
         return { ok: true }
       },
       { teamCaptain: true, params: teamParams },

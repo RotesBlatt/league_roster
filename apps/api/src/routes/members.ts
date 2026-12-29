@@ -9,6 +9,7 @@ import { decideMemberChange } from '../lib/member-change.ts'
 import type { TeamScope } from '../lib/team-db.ts'
 import { memberStatusSchema, teamParams, userRoleSchema } from '../lib/validate.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /** The joined row this route maps: membership fields plus the identity they belong to. */
 type MemberRow = {
@@ -34,6 +35,7 @@ export function createMemberRoutes(
   db: Db,
   scope: TeamScope,
   authPlugin: AuthPlugin,
+  bus: Bus,
   requestLogger?: (request: Request) => Logger,
 ) {
   return new Elysia({ prefix: '/members' })
@@ -170,6 +172,8 @@ export function createMemberRoutes(
           ...(body.role !== undefined && { role: body.role }),
           ...(body.status !== undefined && { status: body.status }),
         })
+        bus.publish({ teamId: team.id, kind: 'roster' })
+        bus.publish({ teamId: team.id, kind: 'planner' })
         return { ok: true }
       },
       {

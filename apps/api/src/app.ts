@@ -177,13 +177,13 @@ export function createApp(options: AppOptions = {}) {
           // global: login credentials belong to the person, not to a team
           .use(createMePasswordRoutes(db, auth, authPlugin))
           // global: a person's own profile exists before (and without) any team
-          .use(createProfileRoutes(db, authPlugin, requestLogger))
+          .use(createProfileRoutes(db, authPlugin, bus, requestLogger))
           // global: a pool belongs to the person, so the write names no team and no owner
           .use(createMyPoolRoutes(db, authPlugin, bus))
           // global: the accounts belong to the person, not to a team
-          .use(createRiotAccountRoutes(db, riot, riotThrottle, authPlugin, requestLogger))
+          .use(createRiotAccountRoutes(db, riot, riotThrottle, authPlugin, bus, requestLogger))
           // global: the code identifies the team being joined
-          .use(createClaimRoutes(db, authPlugin, requestLogger))
+          .use(createClaimRoutes(db, authPlugin, bus, requestLogger))
           // global: champion ids and names are the same for every team
           .use(createChampionRoutes(db, hexserve, authPlugin, logger))
           // global: creating a team is the act that makes you its captain, so there is
@@ -197,7 +197,7 @@ export function createApp(options: AppOptions = {}) {
             team
               // route factories get a scope, not the db: no team in the path, no handle
               // the new roster: a join over what replaced the old `player` table
-              .use(createRosterRoutes(db, (scoped) => forTeam(db, scoped), authPlugin))
+              .use(createRosterRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, bus))
               // the week planner: reads are derived, writes are personal and week-scoped
               .use(createPlannerRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, bus))
               // champion pools: everyone reads the roster's columns, only the owner writes
@@ -226,7 +226,13 @@ export function createApp(options: AppOptions = {}) {
               )
               .use(createInviteRoutes((scoped) => forTeam(db, scoped), authPlugin, requestLogger))
               .use(
-                createMemberRoutes(db, (scoped) => forTeam(db, scoped), authPlugin, requestLogger),
+                createMemberRoutes(
+                  db,
+                  (scoped) => forTeam(db, scoped),
+                  authPlugin,
+                  bus,
+                  requestLogger,
+                ),
               ),
           ),
       )
