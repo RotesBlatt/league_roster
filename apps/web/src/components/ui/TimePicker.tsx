@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { parseTime, timeOptions } from '../../lib/ui/time.ts'
+import { usePortalList } from '../../lib/ui/use-portal-list.ts'
 import styles from './TimePicker.module.css'
 
 const OPTIONS = timeOptions()
@@ -37,6 +39,7 @@ export function TimePicker({
   const [active, setActive] = useState(0)
   const fieldRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   // what the control last reported: an external change to the value (a form reset) moves the
   // field, our own emissions do not
   const emitted = useRef<string | null>(value)
@@ -46,6 +49,7 @@ export function TimePicker({
   const listId = `${id}-list`
   const name = label ?? 'Time'
 
+  const listStyle = usePortalList(open, fieldRef)
   const current = parseTime(text) ?? value
 
   const onInvalidChangeRef = useRef(onInvalidChange)
@@ -75,7 +79,8 @@ export function TimePicker({
   useEffect(() => {
     if (!open) return
     const onDown = (event: MouseEvent) => {
-      if (!fieldRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!fieldRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -185,33 +190,38 @@ export function TimePicker({
           onChange={(event) => onTextChange(event.currentTarget.value)}
         />
       </div>
-      {open ? (
-        <ul
-          id={listId}
-          className={styles.list}
-          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the listbox role on the popup; the field drives the keyboard through aria-activedescendant
-          role="listbox"
-          aria-label={name}
-        >
-          {OPTIONS.map((option, index) => (
-            // biome-ignore lint/a11y/useFocusableInteractive: the field owns focus via aria-activedescendant; the options are not tab stops
-            // biome-ignore lint/a11y/useKeyWithClickEvents: the field drives the keyboard; the options are click targets
-            <li
-              key={option.value}
-              id={`${id}-option-${index}`}
-              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the option role on each item
-              role="option"
-              aria-selected={option.value === current}
-              data-active={String(index === active)}
-              className={index === active ? styles.optionActive : styles.option}
-              onClick={() => pick(option)}
-              onMouseEnter={() => setActive(index)}
+      {open && listStyle
+        ? createPortal(
+            <ul
+              id={listId}
+              ref={listRef}
+              className={styles.list}
+              style={listStyle}
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the listbox role on the popup; the field drives the keyboard through aria-activedescendant
+              role="listbox"
+              aria-label={name}
             >
-              {option.label}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+              {OPTIONS.map((option, index) => (
+                // biome-ignore lint/a11y/useFocusableInteractive: the field owns focus via aria-activedescendant; the options are not tab stops
+                // biome-ignore lint/a11y/useKeyWithClickEvents: the field drives the keyboard; the options are click targets
+                <li
+                  key={option.value}
+                  id={`${id}-option-${index}`}
+                  // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the option role on each item
+                  role="option"
+                  aria-selected={option.value === current}
+                  data-active={String(index === active)}
+                  className={index === active ? styles.optionActive : styles.option}
+                  onClick={() => pick(option)}
+                  onMouseEnter={() => setActive(index)}
+                >
+                  {option.label}
+                </li>
+              ))}
+            </ul>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

@@ -31,6 +31,17 @@ describe('Combobox', () => {
     ])
   })
 
+  test('the open list is portaled to the body, so a scrolling container does not grow', () => {
+    const { container } = render(
+      <Combobox label="Opponent" value="" onChange={() => {}} options={options} />,
+    )
+    fireEvent.focus(field())
+
+    const list = screen.getByRole('listbox')
+    expect(container.contains(list)).toBe(false)
+    expect(document.body.contains(list)).toBe(true)
+  })
+
   test('typing reports the free text and keeps the list open', () => {
     const seen: string[] = []
     renderBox({ onChange: (value) => seen.push(value) })

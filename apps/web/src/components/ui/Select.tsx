@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { usePortalList } from '../../lib/ui/use-portal-list.ts'
 import styles from './Select.module.css'
 
 export type SelectOption = { value: string; label: string }
@@ -50,6 +52,7 @@ export function Select({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const listStyle = usePortalList(open, fieldRef)
   const id = useId()
   const labelId = `${id}-label`
   const listId = `${id}-list`
@@ -78,7 +81,8 @@ export function Select({
   useEffect(() => {
     if (!open) return
     const onDown = (event: MouseEvent) => {
-      if (!fieldRef.current?.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (!fieldRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -216,49 +220,53 @@ export function Select({
           onKeyDown={move}
         />
       ) : null}
-      {open ? (
-        visible.length === 0 ? (
-          <div className={styles.list}>
-            <div className={styles.empty}>No matches</div>
-          </div>
-        ) : (
-          <ul
-            id={listId}
-            ref={listRef}
-            className={styles.list}
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern puts the listbox role on the popup container; the list is keyboard-driven through its own keydown
-            role="listbox"
-            {...nameProps}
-            aria-activedescendant={searchable ? undefined : `${id}-option-${active}`}
-            tabIndex={-1}
-            onKeyDown={onListKeyDown}
-          >
-            {visible.map((option, index) => (
-              <li
-                key={option.value}
-                id={`${id}-option-${index}`}
-                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern puts the option role on each item; the active option carries the tab stop and the list owns the arrow keys
-                role="option"
-                aria-selected={option.value === value}
-                data-active={String(index === active)}
-                data-value={option.value}
-                className={index === active ? styles.optionActive : styles.option}
-                tabIndex={index === active ? 0 : -1}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    pick(option)
-                  }
-                }}
-                onClick={() => pick(option)}
-                onMouseEnter={() => setActive(index)}
+      {open && listStyle
+        ? createPortal(
+            visible.length === 0 ? (
+              <div className={styles.list} style={listStyle}>
+                <div className={styles.empty}>No matches</div>
+              </div>
+            ) : (
+              <ul
+                id={listId}
+                ref={listRef}
+                className={styles.list}
+                style={listStyle}
+                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern puts the listbox role on the popup container; the list is keyboard-driven through its own keydown
+                role="listbox"
+                {...nameProps}
+                aria-activedescendant={searchable ? undefined : `${id}-option-${active}`}
+                tabIndex={-1}
+                onKeyDown={onListKeyDown}
               >
-                {option.label}
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
+                {visible.map((option, index) => (
+                  <li
+                    key={option.value}
+                    id={`${id}-option-${index}`}
+                    // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA listbox pattern puts the option role on each item; the active option carries the tab stop and the list owns the arrow keys
+                    role="option"
+                    aria-selected={option.value === value}
+                    data-active={String(index === active)}
+                    data-value={option.value}
+                    className={index === active ? styles.optionActive : styles.option}
+                    tabIndex={index === active ? 0 : -1}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        pick(option)
+                      }
+                    }}
+                    onClick={() => pick(option)}
+                    onMouseEnter={() => setActive(index)}
+                  >
+                    {option.label}
+                  </li>
+                ))}
+              </ul>
+            ),
+            document.body,
+          )
+        : null}
     </div>
   )
 }

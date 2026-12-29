@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { usePortalList } from '../../lib/ui/use-portal-list.ts'
 import styles from './Combobox.module.css'
 
 export type ComboboxOption = { value: string; label: string }
@@ -39,6 +41,7 @@ export function Combobox({
   const [active, setActive] = useState(0)
   const fieldRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const openRef = useRef(false)
   const onOpenChangeRef = useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
@@ -47,6 +50,7 @@ export function Combobox({
   const listId = `${id}-list`
   const name = label ?? ariaLabel ?? ''
 
+  const listStyle = usePortalList(open, fieldRef)
   const activeIndex = options.length === 0 ? -1 : Math.min(active, options.length - 1)
 
   const setOpenState = useCallback((next: boolean) => {
@@ -76,7 +80,10 @@ export function Combobox({
   useEffect(() => {
     if (!open) return
     const onDown = (event: MouseEvent) => {
-      if (!fieldRef.current?.contains(event.target as Node)) setOpenState(false)
+      const target = event.target as Node
+      if (!fieldRef.current?.contains(target) && !listRef.current?.contains(target)) {
+        setOpenState(false)
+      }
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -156,39 +163,44 @@ export function Combobox({
           }}
         />
       </div>
-      {open ? (
-        <ul
-          id={listId}
-          className={styles.list}
-          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the listbox role on the popup; the field drives the keyboard through aria-activedescendant
-          role="listbox"
-          aria-label={name}
-        >
-          {options.length === 0 ? (
-            <li className={styles.empty} role="presentation">
-              {emptyText}
-            </li>
-          ) : (
-            options.map((option, index) => (
-              // biome-ignore lint/a11y/useFocusableInteractive: the field owns focus via aria-activedescendant; the options are not tab stops
-              // biome-ignore lint/a11y/useKeyWithClickEvents: the field drives the keyboard; the options are click targets
-              <li
-                key={option.value}
-                id={`${id}-option-${index}`}
-                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the option role on each item
-                role="option"
-                aria-selected={option.value === value}
-                data-active={String(index === activeIndex)}
-                className={index === activeIndex ? styles.optionActive : styles.option}
-                onClick={() => pick(option)}
-                onMouseEnter={() => setActive(index)}
-              >
-                {option.label}
-              </li>
-            ))
-          )}
-        </ul>
-      ) : null}
+      {open && listStyle
+        ? createPortal(
+            <ul
+              id={listId}
+              ref={listRef}
+              className={styles.list}
+              style={listStyle}
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the listbox role on the popup; the field drives the keyboard through aria-activedescendant
+              role="listbox"
+              aria-label={name}
+            >
+              {options.length === 0 ? (
+                <li className={styles.empty} role="presentation">
+                  {emptyText}
+                </li>
+              ) : (
+                options.map((option, index) => (
+                  // biome-ignore lint/a11y/useFocusableInteractive: the field owns focus via aria-activedescendant; the options are not tab stops
+                  // biome-ignore lint/a11y/useKeyWithClickEvents: the field drives the keyboard; the options are click targets
+                  <li
+                    key={option.value}
+                    id={`${id}-option-${index}`}
+                    // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the ARIA combobox pattern puts the option role on each item
+                    role="option"
+                    aria-selected={option.value === value}
+                    data-active={String(index === activeIndex)}
+                    className={index === activeIndex ? styles.optionActive : styles.option}
+                    onClick={() => pick(option)}
+                    onMouseEnter={() => setActive(index)}
+                  >
+                    {option.label}
+                  </li>
+                ))
+              )}
+            </ul>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }

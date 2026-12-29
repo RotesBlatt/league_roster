@@ -113,6 +113,16 @@ describe('Select', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  test('the open list is portaled to the body, so a scrolling container does not grow', () => {
+    const { container } = render(
+      <Select label="Past week" value="2026-11-23" onChange={() => {}} options={OPTIONS} />,
+    )
+
+    const list = openList()
+    expect(container.contains(list)).toBe(false)
+    expect(document.body.contains(list)).toBe(true)
+  })
+
   test('ariaLabel names the button and the list when there is no visible label', () => {
     render(<Select ariaLabel="Side" value="blue" onChange={() => {}} options={SIDE_OPTIONS} />)
 

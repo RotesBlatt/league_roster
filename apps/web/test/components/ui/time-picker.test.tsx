@@ -29,6 +29,17 @@ describe('TimePicker', () => {
     expect(options.at(-1)?.textContent).toBe('23:45')
   })
 
+  test('the open list is portaled to the body, so a scrolling container does not grow', () => {
+    const { container } = render(
+      <TimePicker label="Start time" value="19:00" onChange={() => {}} />,
+    )
+    fireEvent.click(field())
+
+    const list = screen.getByRole('listbox')
+    expect(container.contains(list)).toBe(false)
+    expect(document.body.contains(list)).toBe(true)
+  })
+
   test('the field is the whole control — no chevron', () => {
     renderPicker()
     expect(screen.queryAllByRole('button')).toHaveLength(0)
