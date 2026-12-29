@@ -9,6 +9,10 @@ import { type DefaultOptions, QueryClient } from '@tanstack/react-query'
  * ago; with it, "I came back" is a refetch — the cheapest reactive behaviour there is, and no server
  * change at all.
  *
+ * `refetchOnReconnect` covers the online/offline and sleep/wake case: TanStack's focus manager
+ * already listens to `visibilitychange`, and its online manager listens to `online`, so these two
+ * flags are the whole safety net around the stream.
+ *
  * `retry: 1` because the stock default of 3 turns one flaky request into four round trips before the
  * member sees anything.
  *
@@ -16,7 +20,7 @@ import { type DefaultOptions, QueryClient } from '@tanstack/react-query'
  * unit test without a DOM — the logic-in-plain-modules rule that the rest of `src/lib/` follows.
  */
 export const queryDefaults: DefaultOptions = {
-  queries: { retry: 1, refetchOnWindowFocus: true },
+  queries: { retry: 1, refetchOnWindowFocus: true, refetchOnReconnect: true },
 }
 
 export function createQueryClient(): QueryClient {

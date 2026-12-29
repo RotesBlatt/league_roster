@@ -24,6 +24,7 @@ import styles from './AppLayout.module.css'
 import { Crest } from './layout/Crest.tsx'
 import { PageContainer } from './layout/PageContainer.tsx'
 import { StatusTag } from './Tags.tsx'
+import { TeamEventsProvider } from './TeamEventsProvider.tsx'
 import { TeamSwitcher } from './team/TeamSwitcher.tsx'
 
 // §11.3: the command bar is a sticky 60px strip, not the old 56px header
@@ -189,6 +190,7 @@ export function AppLayout({ me }: { me: Me }) {
         </PageContainer>
       </AppShell.Header>
       <AppShell.Main>
+        <TeamEventsProvider />
         <Box py="md">
           <PageContainer width={width}>
             <Outlet />

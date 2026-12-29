@@ -15,6 +15,12 @@ describe('the app query client', () => {
     expect(createQueryClient().getDefaultOptions().queries?.refetchOnWindowFocus).toBe(true)
   })
 
+  test('refetches when the network comes back', () => {
+    // online/offline is the safety net for a laptop that slept or changed networks: the stream
+    // reconnects on its own, and this covers the queries that were open the whole time.
+    expect(createQueryClient().getDefaultOptions().queries?.refetchOnReconnect).toBe(true)
+  })
+
   test('retries a failed request once, not three times', () => {
     // The default of 3 turns one flaky request into four round trips before the error is shown.
     expect(createQueryClient().getDefaultOptions().queries?.retry).toBe(1)
