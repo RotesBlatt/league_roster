@@ -7,7 +7,9 @@ import type { PoolsDto } from '../db/schema.types.ts'
 import { composePools, type PoolRosterPerson } from '../lib/pools.ts'
 import { compareRosterOrder } from '../lib/roster.ts'
 import type { TeamScope } from '../lib/team-db.ts'
+import { listTeamsForUser } from '../lib/teams.ts'
 import type { AuthPlugin } from '../plugins/auth.ts'
+import type { Bus } from '../realtime/bus.ts'
 
 /**
  * The team's champion pools, read (champion-pools.md §7, §8).
@@ -124,7 +126,7 @@ const writeBody = t.Object({
  * own answer instead of racing a read-then-write. Nothing is deleted until the header has moved, so
  * a rejected write leaves the stored pool exactly as it was.
  */
-export function createMyPoolRoutes(db: Db, authPlugin: AuthPlugin) {
+export function createMyPoolRoutes(db: Db, authPlugin: AuthPlugin, bus: Bus) {
   return new Elysia().use(authPlugin).put(
     '/pools',
     async ({ body, me, status }) => {
@@ -154,7 +156,8 @@ export function createMyPoolRoutes(db: Db, authPlugin: AuthPlugin) {
         })),
       )
 
-      return db.transaction(async (tx) => {
+      let saved = false
+      const response = await db.transaction(async (tx) => {
         const [header] = await tx
           .insert(pools)
           .values({ ownerId: me.id, version: 1, updatedAt: now })
@@ -180,8 +183,17 @@ export function createMyPoolRoutes(db: Db, authPlugin: AuthPlugin) {
         await tx.delete(poolEntries).where(eq(poolEntries.ownerId, me.id))
         if (rows.length > 0) await tx.insert(poolEntries).values(rows)
 
+        saved = true
         return { version: header.version }
       })
+
+      // a pool belongs to the person, so every team they are an active member of shows it
+      if (saved) {
+        const teams = await listTeamsForUser(db, me.id)
+        for (const team of teams) bus.publish({ teamId: team.id, kind: 'pools' })
+      }
+
+      return response
     },
     { auth: true, body: writeBody },
   )

@@ -179,7 +179,7 @@ export function createApp(options: AppOptions = {}) {
           // global: a person's own profile exists before (and without) any team
           .use(createProfileRoutes(db, authPlugin, requestLogger))
           // global: a pool belongs to the person, so the write names no team and no owner
-          .use(createMyPoolRoutes(db, authPlugin))
+          .use(createMyPoolRoutes(db, authPlugin, bus))
           // global: the accounts belong to the person, not to a team
           .use(createRiotAccountRoutes(db, riot, riotThrottle, authPlugin, requestLogger))
           // global: the code identifies the team being joined
