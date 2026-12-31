@@ -1,6 +1,7 @@
 import type { Role } from '@lol/shared'
-import { ROLE_LABELS, ROLES } from '@lol/shared'
+import { ROLES } from '@lol/shared'
 import { Group, Select } from '@mantine/core'
+import { ROLE_LABELS } from '../../lib/labels.ts'
 import { roleIcon } from '../../lib/ui/role-icons.ts'
 import { AssetIcon } from './AssetIcon.tsx'
 

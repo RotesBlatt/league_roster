@@ -1,5 +1,6 @@
-import { ROLE_LABELS, type Role } from '@lol/shared'
+import type { Role } from '@lol/shared'
 import { Stack, Text } from '@mantine/core'
+import { ROLE_LABELS } from '../../lib/labels.ts'
 import styles from './EmptyPoolColumn.module.css'
 
 /**

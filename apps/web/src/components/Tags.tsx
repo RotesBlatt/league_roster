@@ -1,6 +1,6 @@
 import type { Me } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
-import { ROLE_LABELS } from '@lol/shared'
+import { ROLE_LABELS } from '../lib/labels.ts'
 import { reResolvedLabel, UNREADABLE_NOTICE } from '../lib/profile/account-state.ts'
 import type { RankPair } from '../lib/profile/rank.ts'
 import { rankQueueLabel, ranksToShow } from '../lib/profile/rank.ts'

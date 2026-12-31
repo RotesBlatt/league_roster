@@ -5,19 +5,12 @@ import {
   MEMBER_STATUSES,
   missingProfileFields,
   normalizeDisplayName,
-  ROLE_LABELS,
   ROLES,
   TIERS,
   USER_ROLES,
 } from '../src/index.ts'
 
 describe('role constants', () => {
-  test('every role has a label', () => {
-    for (const role of ROLES) {
-      expect(ROLE_LABELS[role].length).toBeGreaterThan(0)
-    }
-  })
-
   test('roles are unique', () => {
     expect(new Set(ROLES).size).toBe(ROLES.length)
   })

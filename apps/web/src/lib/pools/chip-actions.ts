@@ -1,4 +1,5 @@
-import { POOL_KIND_LABELS, type PoolKind, type PoolLists } from '@lol/shared'
+import type { PoolKind, PoolLists } from '@lol/shared'
+import { POOL_KIND_LABELS } from '../labels.ts'
 import { moveAcross, moveWithin, removeChampion } from './pool-edit.ts'
 
 /**

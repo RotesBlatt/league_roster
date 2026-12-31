@@ -1,6 +1,6 @@
 import type { RosterEntryDto } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
-import { QUEUES, ROLE_LABELS, ROLES } from '@lol/shared'
+import { QUEUES, ROLES } from '@lol/shared'
 import {
   Button,
   Group,
@@ -35,6 +35,7 @@ import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
+import { ROLE_LABELS } from '../lib/labels.ts'
 import { QUEUE_SHORT_LABELS, rankLabel, rankLpText } from '../lib/profile/rank.ts'
 import {
   defaultAccountId,

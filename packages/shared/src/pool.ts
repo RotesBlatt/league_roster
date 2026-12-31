@@ -27,13 +27,6 @@ export type PoolLists = Record<PoolKind, number[]>
 /** Hard sanity bound per list, not a target (§10.1). A 40-champion "pool" is a list, not a pool. */
 export const POOL_CAP = 15
 
-export const POOL_KIND_LABELS: Record<PoolKind, string> = {
-  main: 'Main',
-  situational: 'Situational',
-  blind: 'Blind-pickable',
-  wip: 'Learning',
-}
-
 /** A pool nobody has written yet: four empty lists, never a missing key. */
 export function emptyPoolLists(): PoolLists {
   return { main: [], situational: [], blind: [], wip: [] }

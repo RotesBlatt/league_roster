@@ -2,7 +2,7 @@
  * Roster vocabulary: what a team is called, what a position is called, and who may change it.
  *
  * Shared so the create form, the admin page and the API read the same list — a role added here is
- * usable everywhere, and a label can never disagree with its enum.
+ * usable everywhere. Display labels are owned by `apps/web` (i18n.md §2b), not here.
  */
 
 /** Team name limits. Shared so the create form and the API cannot disagree about them. */
@@ -12,14 +12,6 @@ export const SHORT_NAME_MAX = 8
 
 export const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const
 export type Role = (typeof ROLES)[number]
-
-export const ROLE_LABELS: Record<Role, string> = {
-  TOP: 'Top',
-  JGL: 'Jungle',
-  MID: 'Mid',
-  ADC: 'ADC',
-  SUP: 'Support',
-}
 
 export const MEMBER_STATUSES = ['active', 'disabled'] as const
 export type MemberStatus = (typeof MEMBER_STATUSES)[number]

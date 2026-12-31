@@ -1,5 +1,5 @@
 import type { ChampionStatDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
-import { ROLE_LABELS } from '@lol/shared'
+import { ROLE_LABELS } from '../labels.ts'
 
 /**
  * The stats page's cells (match-history.md §8, §9) — plain functions, no React.

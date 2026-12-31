@@ -1,5 +1,5 @@
 import type { Role } from '@lol/shared'
-import { ROLE_LABELS } from '@lol/shared'
+import { ROLE_LABELS } from '../labels.ts'
 
 /**
  * League's position glyphs from CommunityDragon (ui-rework.md §6.1), verified live at

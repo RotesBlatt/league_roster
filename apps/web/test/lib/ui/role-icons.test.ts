@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { ROLE_LABELS, ROLES } from '@lol/shared'
+import { ROLES } from '@lol/shared'
+import { ROLE_LABELS } from '../../../src/lib/labels.ts'
 import { ROLE_ICONS, roleIcon } from '../../../src/lib/ui/role-icons.ts'
 
 /**

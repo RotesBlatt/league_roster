@@ -1,4 +1,4 @@
-import { ROLE_LABELS, ROLES, type Role, type TaggableKind } from '@lol/shared'
+import { ROLES, type Role, type TaggableKind } from '@lol/shared'
 import {
   Alert,
   Button,
@@ -15,6 +15,7 @@ import {
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useChampions, useCreateManualMatch, useMembers, useRoster } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
+import { ROLE_LABELS } from '../../lib/labels.ts'
 import {
   emptyDraft,
   formErrors,

@@ -4,7 +4,6 @@ import {
   emptyPoolLists,
   moveEntry,
   POOL_CAP,
-  POOL_KIND_LABELS,
   POOL_KINDS,
   validatePoolWrite,
 } from '../src/pool.ts'
@@ -138,8 +137,7 @@ describe('validatePoolWrite', () => {
  * promise of the list is "I want to add Yone, I have not played it yet".
  */
 describe('the wip list', () => {
-  test('is called Learning on screen, and sorts last so the page can divide it off', () => {
-    expect(POOL_KIND_LABELS.wip).toBe('Learning')
+  test('sorts last so the page can divide it off', () => {
     expect(POOL_KINDS[POOL_KINDS.length - 1]).toBe('wip')
   })
 

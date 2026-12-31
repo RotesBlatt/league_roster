@@ -1,5 +1,5 @@
 import type { ChampionLabelDto } from '@lol/api/schema-types'
-import { POOL_KIND_LABELS, type PoolKind } from '@lol/shared'
+import type { PoolKind } from '@lol/shared'
 import {
   ActionIcon,
   Button,
@@ -14,6 +14,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
 import { searchChampions } from '../../lib/champions/search.ts'
+import { POOL_KIND_LABELS } from '../../lib/labels.ts'
 import { ChampionIcon } from '../champions/ChampionIcon.tsx'
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Role } from '@lol/shared'
-import { ROLE_LABELS, ROLES } from '@lol/shared'
+import { ROLES } from '@lol/shared'
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen } from '@testing-library/react'
 import {
@@ -12,6 +12,7 @@ import {
   UnreadableTag,
   UnverifiedTag,
 } from '../../src/components/Tags.tsx'
+import { ROLE_LABELS } from '../../src/lib/labels.ts'
 
 function ui(node: React.ReactNode) {
   return render(<MantineProvider>{node}</MantineProvider>)
