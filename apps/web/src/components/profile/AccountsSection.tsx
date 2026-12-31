@@ -1,4 +1,4 @@
-import { DEFAULT_RIOT_PLATFORM, PLATFORM_LABELS, type Platform, RIOT_PLATFORMS } from '@lol/shared'
+import { DEFAULT_RIOT_PLATFORM, type Platform, RIOT_PLATFORMS } from '@lol/shared'
 import { Alert, Group, Select, Stack, Text, TextInput } from '@mantine/core'
 import { IconAlertCircle } from '@tabler/icons-react'
 import { type SubmitEvent, useState } from 'react'
@@ -8,6 +8,7 @@ import {
   useRiotAccounts,
   useSwitchMainRiotAccount,
 } from '../../api/hooks.ts'
+import { PLATFORM_LABELS } from '../../lib/labels.ts'
 import {
   accountLabel,
   UNREADABLE_NOTICE,

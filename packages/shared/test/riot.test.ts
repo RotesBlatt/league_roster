@@ -6,7 +6,6 @@ import {
   isPlatform,
   isQueue,
   isTier,
-  PLATFORM_LABELS,
   platformRegion,
   QUEUES,
   RANK_QUEUES,
@@ -32,12 +31,6 @@ describe('RIOT_PLATFORMS', () => {
     expect(DEFAULT_RIOT_PLATFORM).toBe('euw1')
     expect(RIOT_PLATFORMS).toContain(DEFAULT_RIOT_PLATFORM)
     expect(RIOT_PLATFORMS).not.toContain('europe')
-  })
-
-  test('every platform has a label a person recognises', () => {
-    for (const platform of RIOT_PLATFORMS) {
-      expect(PLATFORM_LABELS[platform].length).toBeGreaterThan(0)
-    }
   })
 
   test('the guard accepts exactly those codes — a regional route is not a platform', () => {

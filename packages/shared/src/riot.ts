@@ -68,24 +68,6 @@ export type Platform = (typeof RIOT_PLATFORMS)[number]
 /** Where a new account starts; changing it is a one-line decision, not a migration. */
 export const DEFAULT_RIOT_PLATFORM: Platform = 'euw1'
 
-export const PLATFORM_LABELS: Record<Platform, string> = {
-  br1: 'Brazil',
-  eun1: 'EU Nordic & East',
-  euw1: 'EU West',
-  jp1: 'Japan',
-  kr: 'Korea',
-  la1: 'Latin America North',
-  la2: 'Latin America South',
-  me1: 'Middle East',
-  na1: 'North America',
-  oc1: 'Oceania',
-  ru: 'Russia',
-  sg2: 'Singapore',
-  tr1: 'Turkey',
-  tw2: 'Taiwan',
-  vn2: 'Vietnam',
-}
-
 /** The regional host families: account lookup lives here, summoner/rank on the platform host. */
 export const RIOT_REGIONS = ['europe', 'americas', 'asia', 'sea'] as const
 export type Region = (typeof RIOT_REGIONS)[number]

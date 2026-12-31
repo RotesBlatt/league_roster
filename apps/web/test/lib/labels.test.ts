@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { POOL_KINDS, ROLES } from '@lol/shared'
-import { POOL_KIND_LABELS, ROLE_LABELS } from '../../src/lib/labels.ts'
+import { POOL_KINDS, RIOT_PLATFORMS, ROLES } from '@lol/shared'
+import { PLATFORM_LABELS, POOL_KIND_LABELS, ROLE_LABELS } from '../../src/lib/labels.ts'
 
 /**
  * Display labels are web-owned (i18n.md §2b): the enums stay in `shared`, the words that render
@@ -16,6 +16,12 @@ describe('label maps', () => {
   test('every pool kind has a non-empty label', () => {
     for (const kind of POOL_KINDS) {
       expect(POOL_KIND_LABELS[kind].length).toBeGreaterThan(0)
+    }
+  })
+
+  test('every platform has a non-empty label', () => {
+    for (const platform of RIOT_PLATFORMS) {
+      expect(PLATFORM_LABELS[platform].length).toBeGreaterThan(0)
     }
   })
 
