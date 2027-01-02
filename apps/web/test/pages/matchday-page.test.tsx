@@ -568,7 +568,7 @@ describe('metadata, archive and delete (§9, §12)', () => {
     expect((screen.getByLabelText('Note for this matchday') as HTMLTextAreaElement).disabled).toBe(
       true,
     )
-    expect(screen.getByText(/ein Captain muss den Matchday erst entsperren/)).toBeDefined()
+    expect(screen.getByText(/a captain has to unlock the matchday first/)).toBeDefined()
   })
 
   test('an archived matchday disables the game and scouting controls for a member (§12)', async () => {

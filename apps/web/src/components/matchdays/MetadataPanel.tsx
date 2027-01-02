@@ -1,5 +1,6 @@
 import { canEditMatchday, type MatchdayStatus } from '@lol/shared'
 import { Group, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { useState } from 'react'
 import { useUpdateMatchday } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -54,7 +55,7 @@ export function MetadataPanel({
         {/* one thin strip: just the title. There is no save button — a change stores itself when
          * the field loses focus (§19 #11), so there is nothing to submit. */}
         <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-          Notes & links
+          {m.matchday_meta_title()}
         </Text>
 
         {/*
@@ -65,8 +66,8 @@ export function MetadataPanel({
           <TextInput
             size="xs"
             style={{ flex: 2 }}
-            aria-label="Note for this matchday"
-            placeholder="Note for this matchday — e.g. sub toplaner, no comms"
+            aria-label={m.matchday_meta_note_aria()}
+            placeholder={m.matchday_meta_note_placeholder()}
             value={draft.note}
             disabled={!canEdit}
             onChange={(event) => setDraft({ ...draft, note: event.currentTarget.value })}
@@ -75,8 +76,8 @@ export function MetadataPanel({
           <TextInput
             size="xs"
             style={{ flex: 1 }}
-            aria-label="Draft-Link"
-            placeholder="Draft-Link (drafter.lol)"
+            aria-label={m.matchday_meta_draft_aria()}
+            placeholder={m.matchday_meta_draft_placeholder()}
             value={draft.draftUrl}
             disabled={!canEdit}
             onChange={(event) => setDraft({ ...draft, draftUrl: event.currentTarget.value })}
@@ -86,7 +87,7 @@ export function MetadataPanel({
 
         {!canEdit ? (
           <Text size="xs" c="dimmed">
-            Archiviert — ein Captain muss den Matchday erst entsperren.
+            {m.matchday_meta_archived_hint()}
           </Text>
         ) : null}
 

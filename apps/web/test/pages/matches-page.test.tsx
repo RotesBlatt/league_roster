@@ -345,11 +345,11 @@ describe('creating a matchday (§1.1, §12)', () => {
     expect(screen.queryByLabelText('Opponent')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
-    // §19 #9: the type field is a Liga, not a "Wettbewerb" — a scrim is not a competition
-    expect((await screen.findAllByLabelText('Liga')).length).toBeGreaterThan(0)
+    // §19 #9: the type field is a League — a scrim is not a competition
+    expect((await screen.findAllByLabelText('League')).length).toBeGreaterThan(0)
     fireEvent.change(await screen.findByLabelText('Opponent'), { target: { value: '  Anes  ' } })
 
-    const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
+    const submit = screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement
     await waitFor(() => expect(submit.disabled).toBe(false))
     fireEvent.click(submit)
 
@@ -366,20 +366,20 @@ describe('creating a matchday (§1.1, §12)', () => {
     })
   })
 
-  test("Liga and Serie are console selects: a button that opens the page's list", async () => {
+  test("League and Series are console selects: a button that opens the page's list", async () => {
     renderPage()
     await screen.findByText('Upcoming')
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
 
     // the console select's control is a button — a combobox input is not one
-    fireEvent.click(await screen.findByRole('button', { name: 'Liga' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'League' }))
     // the list opens with the type options; picking "Other" reveals the Label field
     fireEvent.click(screen.getByRole('option', { name: 'Other' }))
     expect(await screen.findByLabelText('Label')).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Serie' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Series' }))
     fireEvent.click(screen.getByRole('option', { name: 'Bo5' }))
-    expect(screen.getByRole('button', { name: 'Serie' }).textContent).toContain('Bo5')
+    expect(screen.getByRole('button', { name: 'Series' }).textContent).toContain('Bo5')
   })
 
   test('a pasted op.gg link travels with the create body (§19 #8)', async () => {
@@ -393,7 +393,7 @@ describe('creating a matchday (§1.1, §12)', () => {
       target: { value: link },
     })
 
-    const submit = screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement
+    const submit = screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement
     await waitFor(() => expect(submit.disabled).toBe(false))
     fireEvent.click(submit)
 
@@ -406,7 +406,7 @@ describe('creating a matchday (§1.1, §12)', () => {
     await screen.findByText('Upcoming')
     fireEvent.click(screen.getByRole('button', { name: '+ Match' }))
 
-    const submit = (await screen.findByRole('button', { name: 'Anlegen' })) as HTMLButtonElement
+    const submit = (await screen.findByRole('button', { name: 'Create' })) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
   })
 
@@ -439,7 +439,7 @@ describe('creating a matchday (§1.1, §12)', () => {
     await screen.findByLabelText('Opponent')
     expect(screen.queryByText(/An opponent is needed/)).toBeNull()
     expect(screen.getByText(/The game rows arrive/)).toBeDefined()
-    expect((screen.getByRole('button', { name: 'Anlegen' }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement).disabled).toBe(
       true,
     )
 

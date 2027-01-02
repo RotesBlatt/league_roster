@@ -52,7 +52,7 @@ describe('NewMatchdayForm date field', () => {
     fireEvent.change(screen.getByLabelText('Opponent'), { target: { value: 'Anes' } })
     fireEvent.change(field('Day'), { target: { value: '15' } })
 
-    const button = screen.getByRole('button', { name: 'Anlegen' })
+    const button = screen.getByRole('button', { name: 'Create' })
     expect(button.getAttribute('disabled')).toBeNull()
 
     fireEvent.click(button)
@@ -68,7 +68,7 @@ describe('NewMatchdayForm date field', () => {
  */
 describe('NewMatchdayForm time field', () => {
   const timeField = () => screen.getByRole('combobox', { name: 'Start time' }) as HTMLInputElement
-  const button = () => screen.getByRole('button', { name: 'Anlegen' })
+  const button = () => screen.getByRole('button', { name: 'Create' })
 
   test('the time is the console control, not a native time input', () => {
     renderForm()
@@ -158,7 +158,7 @@ describe('NewMatchdayForm opponent field', () => {
     expect((apiState.sentOpponentQuery as { q: string }).q).toBe('An')
 
     fireEvent.click(screen.getByRole('option', { name: 'Anes' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     await Bun.sleep(0)
     expect((apiState.sentMatchdayCreate as { opponentName: string }).opponentName).toBe('Anes')
   })
@@ -169,7 +169,7 @@ describe('NewMatchdayForm opponent field', () => {
     fireEvent.focus(opponentField())
     fireEvent.change(opponentField(), { target: { value: 'Brandneu' } })
 
-    const submit = screen.getByRole('button', { name: 'Anlegen' })
+    const submit = screen.getByRole('button', { name: 'Create' })
     expect(submit.getAttribute('disabled')).toBeNull()
     fireEvent.click(submit)
     await Bun.sleep(0)

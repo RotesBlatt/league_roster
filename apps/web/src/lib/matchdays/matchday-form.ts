@@ -1,4 +1,6 @@
 import { MATCHDAY_TYPES, type MatchdayType, parseMultisearch } from '@lol/shared'
+import { m } from '@paraglide/messages.js'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
 
 /**
  * The create form's state (matchdays.md §1.1, §7) — plain data, no React.
@@ -65,24 +67,28 @@ export function emptyMatchdayDraft(today: string): MatchdayDraft {
 }
 
 /** The start time's refusal, shared by the form's errors and the time field's invalid report. */
-export const TIME_ERROR = 'The start time is missing or invalid.'
+export function timeError(locale: Locale = getLocale()): string {
+  return m.matchday_form_error_time({}, { locale })
+}
 
 /** Every problem at once, like the route's own validator. */
-export function formErrors(draft: MatchdayDraft): string[] {
+export function formErrors(draft: MatchdayDraft, locale: Locale = getLocale()): string[] {
   const errors: string[] = []
 
-  if (draft.opponentName.trim() === '') errors.push('An opponent is needed.')
-
-  if (draft.type === 'other' && draft.typeLabel.trim() === '') {
-    errors.push('The label for "Other" is missing.')
+  if (draft.opponentName.trim() === '') {
+    errors.push(m.matchday_form_error_opponent({}, { locale }))
   }
 
-  if (!DATE_PATTERN.test(draft.playDate)) errors.push('The date is missing.')
+  if (draft.type === 'other' && draft.typeLabel.trim() === '') {
+    errors.push(m.matchday_form_error_type_label({}, { locale }))
+  }
 
-  if (toStartMinute(draft.startTime) === null) errors.push(TIME_ERROR)
+  if (!DATE_PATTERN.test(draft.playDate)) errors.push(m.matchday_form_error_date({}, { locale }))
+
+  if (toStartMinute(draft.startTime) === null) errors.push(timeError(locale))
 
   if (!BEST_OF_CHOICES.includes(draft.bestOf as (typeof BEST_OF_CHOICES)[number])) {
-    errors.push('The series length is invalid.')
+    errors.push(m.matchday_form_error_best_of({}, { locale }))
   }
 
   /**
@@ -133,16 +139,18 @@ export function toBody(draft: MatchdayDraft): MatchdayBody {
 }
 
 /** The competition choices the form offers, with a readable label each (§3). */
-export const TYPE_CHOICES: { value: MatchdayType; label: string }[] = MATCHDAY_TYPES.map(
-  (type) => ({
+export function typeChoices(
+  locale: Locale = getLocale(),
+): { value: MatchdayType; label: string }[] {
+  return MATCHDAY_TYPES.map((type) => ({
     value: type,
     label:
       type === 'scrim'
-        ? 'Scrim'
+        ? m.matchday_type_scrim({}, { locale })
         : type === 'ace_league'
-          ? 'ACE League'
+          ? m.matchday_type_ace_league({}, { locale })
           : type === 'prime_league'
-            ? 'Prime League'
-            : 'Other',
-  }),
-)
+            ? m.matchday_type_prime_league({}, { locale })
+            : m.matchday_type_other({}, { locale }),
+  }))
+}

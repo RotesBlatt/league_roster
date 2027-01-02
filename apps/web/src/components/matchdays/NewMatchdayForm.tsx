@@ -1,4 +1,5 @@
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { useState } from 'react'
 import { useCreateMatchday, useOpponentSuggestions } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -8,9 +9,9 @@ import {
   formErrors,
   isSubmittable,
   type MatchdayDraft,
-  TIME_ERROR,
-  TYPE_CHOICES,
+  timeError,
   toBody,
+  typeChoices,
 } from '../../lib/matchdays/matchday-form.ts'
 import { Combobox } from '../ui/Combobox.tsx'
 import { DatePicker } from '../ui/DatePicker.tsx'
@@ -52,7 +53,7 @@ export function NewMatchdayForm({
     value: opponent.name,
     label: opponent.name,
   }))
-  const errors = [...(touched ? formErrors(form) : []), ...(timeInvalid ? [TIME_ERROR] : [])]
+  const errors = [...(touched ? formErrors(form) : []), ...(timeInvalid ? [timeError()] : [])]
   const update = (patch: Partial<MatchdayDraft>) => {
     setTouched(true)
     setDraft({ ...form, ...patch })
@@ -62,23 +63,23 @@ export function NewMatchdayForm({
     <Stack gap="sm">
       <Group grow align="flex-end" wrap="wrap">
         <Combobox
-          label="Opponent"
-          placeholder="Anes"
+          label={m.matchday_form_opponent()}
+          placeholder={m.matchday_form_opponent_placeholder()}
           value={form.opponentName}
           options={opponentOptions}
           onOpenChange={setSuggestionsOpen}
           onChange={(value) => update({ opponentName: value })}
         />
         <Select
-          label="Liga"
-          options={TYPE_CHOICES}
+          label={m.matchday_form_league()}
+          options={typeChoices()}
           value={form.type}
           onChange={(value) => update({ type: value })}
         />
         {form.type === 'other' ? (
           <TextInput
-            label="Label"
-            placeholder="Wiesbadener Cup"
+            label={m.matchday_form_type_label()}
+            placeholder={m.matchday_form_type_placeholder()}
             value={form.typeLabel}
             onChange={(event) => update({ typeLabel: event.currentTarget.value })}
           />
@@ -87,18 +88,18 @@ export function NewMatchdayForm({
 
       <Group grow align="flex-end" wrap="wrap">
         <DatePicker
-          label="Date"
+          label={m.matchday_form_date()}
           value={form.playDate === '' ? null : form.playDate}
           onChange={(value) => update({ playDate: value ?? '' })}
         />
         <TimePicker
-          label="Start time"
+          label={m.matchday_form_start_time()}
           value={form.startTime === '' ? null : form.startTime}
           onChange={(value) => update({ startTime: value ?? '' })}
           onInvalidChange={setTimeInvalid}
         />
         <Select
-          label="Serie"
+          label={m.matchday_form_series()}
           options={BEST_OF_CHOICES.map((value) => ({ value, label: `Bo${value}` }))}
           value={form.bestOf}
           onChange={(value) => update({ bestOf: value })}
@@ -108,17 +109,15 @@ export function NewMatchdayForm({
       {/* §19 #8: the link is the one thing typed before the game — one paste here instead of a
           second one in the import box after the fact. Optional; a filled one must parse. */}
       <TextInput
-        label="OP.gg-Multisearch-Link"
-        placeholder="https://op.gg/de/lol/multisearch/euw2?summoners=…"
+        label={m.matchday_form_multisearch()}
+        placeholder={m.matchday_form_multisearch_placeholder()}
         value={form.multisearchUrl}
         onChange={(event) => update({ multisearchUrl: event.currentTarget.value })}
       />
 
       <Group justify="space-between" align="center" wrap="wrap">
         <Text size="xs" c={errors.length > 0 ? 'red' : 'dimmed'}>
-          {errors.length > 0
-            ? errors.join(' ')
-            : 'The game rows arrive with the matchday — you enter the results later.'}
+          {errors.length > 0 ? errors.join(' ') : m.matchday_form_hint()}
         </Text>
         <Button
           disabled={!isSubmittable(form) || timeInvalid || create.isPending}
@@ -133,7 +132,7 @@ export function NewMatchdayForm({
             })
           }
         >
-          Anlegen
+          {m.matchday_form_create()}
         </Button>
       </Group>
 
