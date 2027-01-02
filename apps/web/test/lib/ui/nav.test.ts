@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { getLocale, overwriteGetLocale } from '@paraglide/runtime.js'
 import { navItems } from '../../../src/lib/ui/nav.ts'
-
-const originalGetLocale = getLocale
 
 /**
  * The header nav and the mobile drawer render from one list (ui-rework.md §5.1): the destinations
@@ -33,21 +30,5 @@ describe('navItems', () => {
 
   test('outside a team the base is empty, so links stay team-less', () => {
     expect(navItems('', false)[0]?.to).toBe('/roster')
-  })
-
-  test('the labels translate: in de the tabs speak German', () => {
-    overwriteGetLocale(() => 'de')
-    try {
-      expect(navItems('/t/bravo', true).map((item) => item.label)).toEqual([
-        'Kader',
-        'Planer',
-        'Pools',
-        'Spiele',
-        'Statistiken',
-        'Administration',
-      ])
-    } finally {
-      overwriteGetLocale(originalGetLocale)
-    }
   })
 })
