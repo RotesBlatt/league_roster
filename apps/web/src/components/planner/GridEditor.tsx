@@ -1,6 +1,7 @@
 import type { PlayWindow } from '@lol/shared'
 import { Stack, Text } from '@mantine/core'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
+import { setDirty } from '../../lib/i18n/dirty-guard.ts'
 import type { Cell, Grid } from '../../lib/planner/availability-grid.ts'
 import { AvailabilityGrid } from './AvailabilityGrid.tsx'
 
@@ -59,6 +60,16 @@ export function GridEditor({
   // One autosave per revision: a failed save must not retry in a loop behind the user's back,
   // while the next paint (a new revision) still schedules one.
   const attempted = useRef<number | null>(null)
+  // The dirty guard asks whether any editor holds unsaved work before the language switcher
+  // navigates away; this instance registers under its own id, and both planner grids render it.
+  const owner = useId()
+
+  useEffect(() => {
+    setDirty(owner, dirty)
+  }, [owner, dirty])
+
+  // Unmounting clears this owner's flag: a grid that is gone cannot hold unsaved work.
+  useEffect(() => () => setDirty(owner, false), [owner])
 
   useEffect(() => {
     if (!dirty || saving || attempted.current === revision) return

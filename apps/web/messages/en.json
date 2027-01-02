@@ -28,5 +28,12 @@
   "matchday_type_scrim": "Scrim",
   "matchday_type_ace_league": "ACE League",
   "matchday_type_prime_league": "Prime League",
-  "matchday_type_other": "Other"
+  "matchday_type_other": "Other",
+  "language_label": "Language",
+  "language_en": "English",
+  "language_de": "Deutsch",
+  "unsaved_warning_title": "Unsaved changes",
+  "unsaved_warning_body": "Your planner changes are not saved yet. Switching the language discards them.",
+  "unsaved_warning_cancel": "Cancel",
+  "unsaved_warning_confirm": "Switch anyway"
 }
