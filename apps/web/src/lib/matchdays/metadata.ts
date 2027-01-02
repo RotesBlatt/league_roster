@@ -1,4 +1,5 @@
 import type { MatchdayStatus } from '@lol/shared'
+import { m } from '../../../paraglide/messages.js'
 
 /**
  * Editing a matchday's own text fields (matchdays.md §8.2, §9, §12).
@@ -55,6 +56,6 @@ export function metaPatch(draft: MetaDraft, original: MetaFields): Partial<MetaF
  */
 export function archiveAction(status: string): { next: MatchdayStatus; label: string } {
   return status === 'archived'
-    ? { next: 'scheduled', label: 'Unarchive' }
-    : { next: 'archived', label: 'Archive' }
+    ? { next: 'scheduled', label: m.matchday_unarchive() }
+    : { next: 'archived', label: m.matchday_archive() }
 }

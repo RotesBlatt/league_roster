@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "bun check"
+    "i18n:compile": "paraglide-js compile --project ./project.inlang",
+    "prepare": "bun run i18n:compile",
+    "test": "bun run i18n:compile && bun test",
+    "typecheck": "bun run i18n:compile && bun check"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -33,6 +36,7 @@
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
+    "@inlang/paraglide-js": "3.5.2",
     "@lol/api": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

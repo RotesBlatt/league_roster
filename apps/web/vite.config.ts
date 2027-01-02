@@ -1,10 +1,11 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:3001'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), paraglideVitePlugin({ project: './project.inlang' })],
   server: {
     port: 5173,
     strictPort: true,

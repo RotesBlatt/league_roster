@@ -3,6 +3,7 @@ import { Loader, Menu, Modal, Paper, Progress, Stack, Text } from '@mantine/core
 import { IconCalendarWeek, IconSwords } from '@tabler/icons-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
+import { m } from '../../paraglide/messages.js'
 import { useDeleteMatchday, useMatchdays, useMe, useUpdateMatchday } from '../api/hooks.ts'
 import { messageOf } from '../api/result.ts'
 import { MatchdayDetail } from '../components/matchdays/MatchdayDetail.tsx'
@@ -87,21 +88,24 @@ export function MatchesPage() {
     <Stack gap="lg">
       {/* the page's identity: title left, the window toggle and the create action right */}
       <PageHeader
-        title="Matches"
+        title={m.matchday_page_title()}
         testId="matches-header"
         actions={
           <>
             <SegmentedControl
               value={showAll ? 'all' : 'window'}
               onChange={(value) => setShowAll(value === 'all')}
-              ariaLabel="Matchday window"
+              ariaLabel={m.matchday_window_aria_label()}
               items={[
-                { label: `Last ${DEFAULT_WINDOW_DAYS} days`, value: 'window' },
-                { label: 'All', value: 'all' },
+                {
+                  label: m.matchday_window_last_days({ days: DEFAULT_WINDOW_DAYS }),
+                  value: 'window',
+                },
+                { label: m.matchday_window_all(), value: 'all' },
               ]}
             />
             <Button variant="primary" onClick={() => setCreating(true)}>
-              + Match
+              {m.matchday_add_match()}
             </Button>
           </>
         }
@@ -123,16 +127,20 @@ export function MatchesPage() {
             meta={
               <>
                 <span>
-                  {`Games ${row.gamesText} · ${row.winrateText}${
-                    row.unplayedText ? ` · ${row.unplayedText}` : ''
-                  }`}
+                  {row.unplayedText === null
+                    ? m.matchday_bilanz_games({ games: row.gamesText, winrate: row.winrateText })
+                    : m.matchday_bilanz_games_unplayed({
+                        games: row.gamesText,
+                        winrate: row.winrateText,
+                        unplayed: row.unplayedText,
+                      })}
                 </span>
                 <Progress
                   value={(row.winrate ?? 0) * 100}
                   size={3}
                   radius="xl"
                   color="brand"
-                  aria-label={`${row.label} Game-Winrate`}
+                  aria-label={m.matchday_game_winrate_aria({ label: row.label })}
                 />
               </>
             }
@@ -142,9 +150,15 @@ export function MatchesPage() {
           <MetricCard
             accent="cyan"
             icon={<IconCalendarWeek size={16} />}
-            label="Next fixture"
-            value={`${formatDayLabel(next.playDate)} · ${formatMinute(next.startMinute)}`}
-            meta={`vs. ${next.opponentName ?? '—'} · Bo${next.bestOf}`}
+            label={m.matchday_next_fixture()}
+            value={m.matchday_next_fixture_value({
+              date: formatDayLabel(next.playDate),
+              time: formatMinute(next.startMinute),
+            })}
+            meta={m.matchday_next_fixture_meta({
+              opponent: next.opponentName ?? '—',
+              bestOf: next.bestOf,
+            })}
           />
         ) : null}
       </div>
@@ -156,11 +170,11 @@ export function MatchesPage() {
       <div className={styles.layout}>
         <Panel className={styles.list} data-testid="match-list">
           <SectionLabel as="div" className={styles.listLabel}>
-            Upcoming
+            {m.matchday_upcoming()}
           </SectionLabel>
           {upcoming.length === 0 ? (
             <Text size="sm" c="dimmed" className={styles.empty}>
-              Nothing scheduled.
+              {m.matchday_nothing_scheduled()}
             </Text>
           ) : (
             upcoming.map((row) => (
@@ -177,11 +191,11 @@ export function MatchesPage() {
           )}
 
           <SectionLabel as="div" className={`${styles.listLabel} ${styles.sectionSpacer}`}>
-            Past
+            {m.matchday_past()}
           </SectionLabel>
           {past.length === 0 ? (
             <Text size="sm" c="dimmed" className={styles.empty}>
-              No played matchdays in this window.
+              {m.matchday_no_past_in_window()}
             </Text>
           ) : (
             past.map((row) => (
@@ -204,7 +218,7 @@ export function MatchesPage() {
           ) : (
             <Paper withBorder p="md">
               <Text size="sm" c="dimmed">
-                No matchdays yet — „+ Match“ creates the first one.
+                {m.matchday_no_matchdays_yet()}
               </Text>
             </Paper>
           )}
@@ -214,7 +228,7 @@ export function MatchesPage() {
       <Modal
         opened={creating}
         onClose={() => setCreating(false)}
-        title="Neuer Matchday"
+        title={m.matchday_new_matchday()}
         size="lg"
         classNames={{ content: styles.modalContent, body: styles.modalBody }}
       >
@@ -289,7 +303,7 @@ function FixtureItem({
           <span className={styles.opponent}>{row.opponentName ?? '—'}</span>
           {upcoming ? (
             <Tag tone="muted" shape="chip">
-              upcoming
+              {m.matchday_upcoming_tag()}
             </Tag>
           ) : (
             <Tag tone={badge.tone} shape="chip">
@@ -298,14 +312,19 @@ function FixtureItem({
           )}
         </span>
         <span className={styles.meta}>
-          {`${typeLabel(row.type, row.typeLabel)} · ${formatDayLabel(row.playDate)} · ${formatMinute(
-            row.startMinute,
-          )} · Bo${row.bestOf}`}
+          {m.matchday_row_meta({
+            type: typeLabel(row.type, row.typeLabel),
+            date: formatDayLabel(row.playDate),
+            time: formatMinute(row.startMinute),
+            bestOf: row.bestOf,
+          })}
         </span>
       </button>
 
-      <OverflowMenu label={`Row actions for ${row.opponentName ?? 'matchday'}`}>
-        <Menu.Item onClick={() => onSelect(row.id)}>View</Menu.Item>
+      <OverflowMenu
+        label={m.matchday_row_actions_aria({ opponent: row.opponentName ?? 'matchday' })}
+      >
+        <Menu.Item onClick={() => onSelect(row.id)}>{m.matchday_view()}</Menu.Item>
         <Menu.Item disabled={!mayDelete} onClick={() => update.mutate({ status: archive.next })}>
           {archive.label}
         </Menu.Item>
@@ -322,7 +341,7 @@ function FixtureItem({
             }
           }}
         >
-          {confirmDelete ? 'Confirm delete' : 'Delete'}
+          {confirmDelete ? m.matchday_confirm_delete() : m.matchday_delete()}
         </Menu.Item>
       </OverflowMenu>
     </div>

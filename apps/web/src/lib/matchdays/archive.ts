@@ -1,4 +1,5 @@
 import { MATCHDAY_TYPES, type TypeSummary } from '@lol/shared'
+import { m } from '../../../paraglide/messages.js'
 import type { Tone } from '../ui/tone.ts'
 
 /**
@@ -32,11 +33,11 @@ export function bilanzRange(
   return { from: start.toISOString().slice(0, 10), to: null }
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  scrim: 'Scrim',
-  ace_league: 'ACE League',
-  prime_league: 'Prime League',
-  other: 'Other',
+const TYPE_MESSAGES: Record<string, () => string> = {
+  scrim: () => m.matchday_type_scrim(),
+  ace_league: () => m.matchday_type_ace_league(),
+  prime_league: () => m.matchday_type_prime_league(),
+  other: () => m.matchday_type_other(),
 }
 
 /**
@@ -45,7 +46,8 @@ const TYPE_LABELS: Record<string, string> = {
  */
 export function typeLabel(type: string, label: string | null): string {
   if (type === 'other' && label !== null && label.trim() !== '') return label.trim()
-  return TYPE_LABELS[type] ?? type
+  const message = TYPE_MESSAGES[type]
+  return message === undefined ? type : message()
 }
 
 export interface OutcomeBadge {
