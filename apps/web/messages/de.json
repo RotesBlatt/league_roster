@@ -208,5 +208,20 @@
   "pools_unassigned": "nicht zugewiesen",
   "pools_you_tag": "du",
   "pools_no_pool_yet": "noch kein Pool",
-  "pools_trash_drop_hint": "Hier ablegen zum Entfernen"
+  "pools_trash_drop_hint": "Hier ablegen zum Entfernen",
+  "pools_completion_none": "Noch kein Pool ausgefüllt",
+  "pools_completion_some": "{filled} von {total} haben ihren Pool ausgefüllt",
+  "pools_age_just_now": "gerade aktualisiert",
+  "pools_age_min": "vor {count} Min. aktualisiert",
+  "pools_age_h": "vor {count} Std. aktualisiert",
+  "pools_age_yesterday": "gestern aktualisiert",
+  "pools_age_days": "vor {count} Tagen aktualisiert",
+  "pools_age_on": "aktualisiert am {date}",
+  "pools_action_up": "Nach oben",
+  "pools_action_down": "Nach unten",
+  "pools_action_remove": "Entfernen",
+  "pools_action_to_blind": "Auch blind-pickbar",
+  "pools_action_move_to": "Verschieben nach {section}",
+  "pools_save_conflict": "Jemand hat diesen Pool in einem anderen Tab geändert — die neueste Version wird angezeigt.",
+  "pools_save_failed": "Der Pool konnte nicht gespeichert werden."
 }

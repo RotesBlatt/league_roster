@@ -1,4 +1,7 @@
 import type { PoolPersonDto } from '@lol/api/schema-types'
+import { m } from '@paraglide/messages.js'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
+import { formatDate } from '../i18n/format.ts'
 
 /**
  * The pool page's small decisions, as plain functions (champion-pools.md §7).
@@ -27,7 +30,10 @@ export function hasAnyChampion(lists: Lists): boolean {
  * `null` when there is nobody to count (a team with no roster must not read "0 of 0 filled") **and
  * when everybody is done** — a finished chase is not information, it is furniture.
  */
-export function poolCompletion(people: readonly Pick<PoolPersonDto, 'lists'>[]): {
+export function poolCompletion(
+  people: readonly Pick<PoolPersonDto, 'lists'>[],
+  locale: Locale = getLocale(),
+): {
   filled: number
   total: number
   text: string | null
@@ -39,9 +45,13 @@ export function poolCompletion(people: readonly Pick<PoolPersonDto, 'lists'>[]):
   // filled their pool" is a status line for a state nobody has to act on, sitting in the same space
   // as the sentence that does matter.
   if (total === 0 || filled === total) return { filled, total, text: null }
-  if (filled === 0) return { filled, total, text: 'no pool filled yet' }
+  if (filled === 0) return { filled, total, text: m.pools_completion_none({}, { locale }) }
 
-  return { filled, total, text: `${filled} of ${total} filled their pool` }
+  return {
+    filled,
+    total,
+    text: m.pools_completion_some({ filled, total }, { locale }),
+  }
 }
 
 /**
@@ -66,8 +76,6 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-const pad = (value: number) => String(value).padStart(2, '0')
-
 /**
  * "updated …" for one column, or `null` when the player never saved.
  *
@@ -75,20 +83,28 @@ const pad = (value: number) => String(value).padStart(2, '0')
  * last touched is part of reading it correctly, which is why the pool header keeps `updatedAt` even
  * after a clear.
  */
-export function poolAgeText(updatedAt: number | null, now: number): string | null {
+export function poolAgeText(
+  updatedAt: number | null,
+  now: number,
+  locale: Locale = getLocale(),
+): string | null {
   if (updatedAt === null) return null
 
   const elapsed = now - updatedAt
   // a clock that disagrees with the server (or a save one second in the future) is not an age
-  if (elapsed < MINUTE) return 'updated just now'
-  if (elapsed < HOUR) return `updated ${Math.floor(elapsed / MINUTE)} min ago`
-  if (elapsed < DAY) return `updated ${Math.floor(elapsed / HOUR)} h ago`
+  if (elapsed < MINUTE) return m.pools_age_just_now({}, { locale })
+  if (elapsed < HOUR) return m.pools_age_min({ count: Math.floor(elapsed / MINUTE) }, { locale })
+  if (elapsed < DAY) return m.pools_age_h({ count: Math.floor(elapsed / HOUR) }, { locale })
 
   const days = Math.floor(elapsed / DAY)
-  if (days === 1) return 'updated yesterday'
-  if (days <= 14) return `updated ${days} days ago`
+  if (days === 1) return m.pools_age_yesterday({}, { locale })
+  if (days <= 14) return m.pools_age_days({ count: days }, { locale })
 
   // older than two weeks: the exact day is clearer than a bigger number
-  const date = new Date(updatedAt)
-  return `updated on ${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`
+  const date = formatDate(updatedAt, locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+  return m.pools_age_on({ date }, { locale })
 }

@@ -1,3 +1,5 @@
+import { m } from '@paraglide/messages.js'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
 import { ApiError, messageOf } from '../../api/result.ts'
 
 /**
@@ -25,12 +27,12 @@ export type SaveFailure = {
  *   field, and inventing our own wording would drift from the rule.
  * - anything else: keep the draft, say what happened.
  */
-export function saveFailure(error: unknown): SaveFailure {
+export function saveFailure(error: unknown, locale: Locale = getLocale()): SaveFailure {
   const status = error instanceof ApiError ? error.status : 0
 
   if (status === 409) {
     return {
-      message: 'Somebody changed this pool in another tab — showing the latest version.',
+      message: m.pools_save_conflict({}, { locale }),
       color: 'yellow',
       reload: true,
     }
@@ -38,7 +40,7 @@ export function saveFailure(error: unknown): SaveFailure {
 
   const message = error instanceof ApiError ? error.message : messageOf(error)
   return {
-    message: message.length > 0 ? message : 'The pool could not be saved.',
+    message: message.length > 0 ? message : m.pools_save_failed({}, { locale }),
     color: 'red',
     reload: false,
   }

@@ -136,7 +136,7 @@ describe('poolAgeText', () => {
   })
 
   test('older than two weeks turns into a date, because a bigger number stops meaning anything', () => {
-    expect(poolAgeText(ago(20 * 86_400_000), now)).toBe('updated on 05.11.2026')
+    expect(poolAgeText(ago(20 * 86_400_000), now)).toBe('updated on 05/11/2026')
   })
 
   test('a timestamp in the future is "just now", not a negative age', () => {

@@ -208,5 +208,20 @@
   "pools_unassigned": "unassigned",
   "pools_you_tag": "you",
   "pools_no_pool_yet": "no pool yet",
-  "pools_trash_drop_hint": "Drop here to remove"
+  "pools_trash_drop_hint": "Drop here to remove",
+  "pools_completion_none": "no pool filled yet",
+  "pools_completion_some": "{filled} of {total} filled their pool",
+  "pools_age_just_now": "updated just now",
+  "pools_age_min": "updated {count} min ago",
+  "pools_age_h": "updated {count} h ago",
+  "pools_age_yesterday": "updated yesterday",
+  "pools_age_days": "updated {count} days ago",
+  "pools_age_on": "updated on {date}",
+  "pools_action_up": "Move up",
+  "pools_action_down": "Move down",
+  "pools_action_remove": "Remove",
+  "pools_action_to_blind": "Also blind-pickable",
+  "pools_action_move_to": "Move to {section}",
+  "pools_save_conflict": "Somebody changed this pool in another tab — showing the latest version.",
+  "pools_save_failed": "The pool could not be saved."
 }

@@ -1,4 +1,6 @@
 import type { PoolKind, PoolLists } from '@lol/shared'
+import { m } from '@paraglide/messages.js'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
 import { POOL_KIND_LABELS } from '../labels.ts'
 import { moveAcross, moveWithin, removeChampion } from './pool-edit.ts'
 
@@ -38,6 +40,7 @@ export function chipActions(
   kind: PoolKind,
   championId: number,
   index: number,
+  locale: Locale = getLocale(),
 ): ChipAction[] {
   const count = lists[kind].length
   // main <-> situational is a real move; blind and wip are second opinions about the same champion (§6)
@@ -46,13 +49,13 @@ export function chipActions(
   const actions: ChipAction[] = [
     {
       key: 'up',
-      label: 'Move up',
+      label: m.pools_action_up({}, { locale }),
       disabled: index <= 0,
       apply: () => moveWithin(lists, kind, index, index - 1),
     },
     {
       key: 'down',
-      label: 'Move down',
+      label: m.pools_action_down({}, { locale }),
       disabled: index >= count - 1,
       apply: () => moveWithin(lists, kind, index, index + 1),
     },
@@ -61,7 +64,8 @@ export function chipActions(
   if (otherSection) {
     actions.push({
       key: 'to-other-section',
-      label: `Move to ${POOL_KIND_LABELS[otherSection]}`,
+      // the section name comes from POOL_KIND_LABELS (labels.ts)
+      label: m.pools_action_move_to({ section: POOL_KIND_LABELS[otherSection] }, { locale }),
       disabled: false,
       apply: () => moveAcross(lists, kind, championId, otherSection),
     })
@@ -70,7 +74,7 @@ export function chipActions(
   if (kind !== 'blind' && !lists.blind.includes(championId)) {
     actions.push({
       key: 'to-blind',
-      label: 'Also blind-pickable',
+      label: m.pools_action_to_blind({}, { locale }),
       disabled: false,
       apply: () => moveAcross(lists, kind, championId, 'blind'),
     })
@@ -78,7 +82,7 @@ export function chipActions(
 
   actions.push({
     key: 'remove',
-    label: 'Remove',
+    label: m.pools_action_remove({}, { locale }),
     disabled: false,
     danger: true,
     apply: () => removeChampion(lists, kind, championId),
