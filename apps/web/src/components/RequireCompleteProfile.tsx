@@ -1,5 +1,6 @@
 import { missingProfileFields } from '@lol/shared'
 import { Card, Center, Loader, Text, Title } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { Navigate, Outlet } from 'react-router'
 import { isUnauthorized, useMe, useProfile, useRiotAccounts } from '../api/hooks.ts'
 
@@ -33,7 +34,7 @@ export function RequireCompleteProfile() {
     return (
       <Center h="100vh">
         <Card maw={420}>
-          <Title order={3}>Something broke</Title>
+          <Title order={3}>{m.errors_something_broke()}</Title>
           <Text c="dimmed" mt="xs">
             {me.error.message}
           </Text>
@@ -57,9 +58,9 @@ export function RequireCompleteProfile() {
     return (
       <Center h="100vh">
         <Card maw={420}>
-          <Title order={3}>Could not load your profile</Title>
+          <Title order={3}>{m.errors_profile_load()}</Title>
           <Text c="dimmed" mt="xs">
-            {failure?.message ?? 'Request failed'}
+            {failure?.message ?? m.errors_request_failed()}
           </Text>
         </Card>
       </Center>

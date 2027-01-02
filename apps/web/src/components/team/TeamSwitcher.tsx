@@ -1,5 +1,6 @@
 import type { Me } from '@lol/api/schema-types'
 import { Button, Group, Menu, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { IconChevronDown, IconPlus, IconUsersGroup } from '@tabler/icons-react'
 import { useLocation, useNavigate } from 'react-router'
 import { useMyTeams } from '../../api/hooks.ts'
@@ -27,7 +28,7 @@ export function TeamSwitcher({ me }: { me: Me }) {
   const others = otherTeams(teams, slug)
 
   // while the list loads (or if it fails) the URL still knows which team this is
-  const label = current?.name ?? slug ?? 'Team'
+  const label = current?.name ?? slug ?? m.shell_team_fallback()
 
   return (
     <Menu position="bottom-start" width={260} withinPortal>
@@ -59,7 +60,7 @@ export function TeamSwitcher({ me }: { me: Me }) {
             <Group justify="space-between" gap="xs">
               <Text size="xs">{current.name}</Text>
               <Tag tone="primary" shape="chip">
-                current
+                {m.shell_team_current()}
               </Tag>
             </Group>
           </Menu.Label>
@@ -85,7 +86,7 @@ export function TeamSwitcher({ me }: { me: Me }) {
 
         <Menu.Divider />
         <Menu.Item leftSection={<IconPlus size={16} />} onClick={() => navigate('/new-team')}>
-          Create another team
+          {m.shell_team_create_another()}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

@@ -1,3 +1,4 @@
+import { m } from '@paraglide/messages.js'
 import styles from './BrandWordmark.module.css'
 import { Crest } from './Crest.tsx'
 
@@ -8,8 +9,8 @@ import { Crest } from './Crest.tsx'
 export function BrandWordmark() {
   return (
     <div className={styles.wordmark}>
-      <Crest name="League Roster" size={30} />
-      <span>League Roster</span>
+      <Crest name={m.app_name()} size={30} />
+      <span>{m.app_name()}</span>
     </div>
   )
 }

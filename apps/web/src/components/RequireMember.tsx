@@ -1,4 +1,5 @@
 import { Button, Card, Center, Loader, Stack, Text, Title } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { Navigate } from 'react-router'
 import { signOut } from '../api/auth.ts'
 import { isUnauthorized, useMe } from '../api/hooks.ts'
@@ -22,7 +23,7 @@ export function RequireMember() {
     return (
       <Center h="100vh">
         <Card maw={420}>
-          <Title order={3}>Something broke</Title>
+          <Title order={3}>{m.errors_something_broke()}</Title>
           <Text c="dimmed" mt="xs">
             {me.error.message}
           </Text>
@@ -39,12 +40,12 @@ export function RequireMember() {
       <Center h="100vh" p="md">
         <Card maw={460} w="100%">
           <Stack>
-            <Title order={3}>Access disabled</Title>
+            <Title order={3}>{m.errors_access_disabled()}</Title>
             <Text size="sm" c="dimmed">
-              A captain disabled your account. Ask them to re-enable it.
+              {m.errors_access_disabled_body()}
             </Text>
             <Button variant="default" onClick={() => void signOut().then(() => location.reload())}>
-              Log out
+              {m.common_log_out()}
             </Button>
           </Stack>
         </Card>

@@ -4,6 +4,8 @@
  * icons stay with the components that render them.
  */
 
+import { m } from '@paraglide/messages.js'
+
 export type NavItem = {
   /** stable key for the icon mapping at the call site */
   key: string
@@ -13,13 +15,13 @@ export type NavItem = {
 
 export function navItems(base: string, isAdmin: boolean): NavItem[] {
   const items: NavItem[] = [
-    { key: 'roster', to: `${base}/roster`, label: 'Roster' },
-    { key: 'planner', to: `${base}/planner`, label: 'Planner' },
-    { key: 'pools', to: `${base}/pools`, label: 'Pools' },
-    { key: 'matches', to: `${base}/matches`, label: 'Matches' },
-    { key: 'stats', to: `${base}/stats`, label: 'Stats' },
+    { key: 'roster', to: `${base}/roster`, label: m.nav_roster() },
+    { key: 'planner', to: `${base}/planner`, label: m.nav_planner() },
+    { key: 'pools', to: `${base}/pools`, label: m.nav_pools() },
+    { key: 'matches', to: `${base}/matches`, label: m.nav_matches() },
+    { key: 'stats', to: `${base}/stats`, label: m.nav_stats() },
   ]
   // Admin is a destination, not a page anyone stumbles into: captain only, and last
-  if (isAdmin) items.push({ key: 'admin', to: `${base}/admin`, label: 'Admin' })
+  if (isAdmin) items.push({ key: 'admin', to: `${base}/admin`, label: m.nav_admin() })
   return items
 }

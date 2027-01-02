@@ -101,7 +101,8 @@ export function AppLayout({ me }: { me: Me }) {
   const width = pageWidthFor(pathname)
   const base = slug ? `/t/${slug}` : ''
   // the wordmark and the crest monogram name the team in the URL, same source as the switcher
-  const teamName = currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? 'Team'
+  const teamName =
+    currentTeam(useMyTeams().data ?? [], slug)?.name ?? slug ?? m.shell_team_fallback()
   const isMobile = useIsMobile()
   const [drawerOpened, setDrawerOpened] = useState(false)
   // the locale the user picked while unsaved work blocked the switch; null while no warning is up
@@ -147,7 +148,7 @@ export function AppLayout({ me }: { me: Me }) {
     <Group gap="md" wrap="nowrap" className={styles.profile}>
       <Menu position="bottom-end" width={220} withinPortal>
         <Menu.Target>
-          <Button variant="subtle" px="xs" aria-label={`Account menu for ${me.name}`}>
+          <Button variant="subtle" px="xs" aria-label={m.account_menu_aria({ name: me.name })}>
             <Group gap="xs">
               <Avatar src={me.image} name={me.name} size="sm" color="brand" />
               <Text size="sm" visibleFrom="xs">
@@ -170,7 +171,7 @@ export function AppLayout({ me }: { me: Me }) {
             // membership and silently switch the shell to another team
             onClick={() => navigate(`${base}/profile`)}
           >
-            My profile
+            {m.account_my_profile()}
           </Menu.Item>
           <Menu.Sub>
             <Menu.Sub.Target>
@@ -193,7 +194,7 @@ export function AppLayout({ me }: { me: Me }) {
             </Menu.Sub.Dropdown>
           </Menu.Sub>
           <Menu.Item leftSection={<IconLogout size={16} />} onClick={logout}>
-            Log out
+            {m.common_log_out()}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
@@ -212,7 +213,7 @@ export function AppLayout({ me }: { me: Me }) {
                 <ActionIcon
                   variant="subtle"
                   size="lg"
-                  aria-label="Open navigation"
+                  aria-label={m.shell_open_navigation()}
                   aria-expanded={drawerOpened}
                   onClick={() => setDrawerOpened(true)}
                 >
@@ -229,7 +230,7 @@ export function AppLayout({ me }: { me: Me }) {
                     <Crest name={teamName} />
                     <span>{teamName}</span>
                   </RouterNavLink>
-                  <nav className={styles.nav} aria-label="Main">
+                  <nav className={styles.nav} aria-label={m.shell_main_aria()}>
                     {items.map((item) => (
                       <NavTab
                         key={item.key}
@@ -265,7 +266,7 @@ export function AppLayout({ me }: { me: Me }) {
         opened={drawerOpened}
         onClose={() => setDrawerOpened(false)}
         position="left"
-        title="Menu"
+        title={m.shell_menu_title()}
         // as wide as it has to be, with a margin: the panel hugs the nav instead of the
         // default ~75vw, bounded so it never overflows a narrow phone
         styles={{ content: { width: 'fit-content', minWidth: 200, maxWidth: '85vw' } }}

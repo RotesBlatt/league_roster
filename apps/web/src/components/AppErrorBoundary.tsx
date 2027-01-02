@@ -1,4 +1,5 @@
 import { Button, Card, Center, Code, Stack, Text, Title } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 /**
@@ -31,7 +32,7 @@ export class AppErrorBoundary extends Component<Props, State> {
       <Center h="100vh" p="md">
         <Card maw={760} w="100%">
           <Stack>
-            <Title order={3}>Something broke while rendering</Title>
+            <Title order={3}>{m.errors_something_broke_rendering()}</Title>
             <Text size="sm" c="dimmed">
               {error.name}: {error.message}
             </Text>
@@ -40,7 +41,7 @@ export class AppErrorBoundary extends Component<Props, State> {
                 {error.stack}
               </Code>
             ) : null}
-            <Button onClick={() => location.reload()}>Reload</Button>
+            <Button onClick={() => location.reload()}>{m.errors_reload()}</Button>
           </Stack>
         </Card>
       </Center>
