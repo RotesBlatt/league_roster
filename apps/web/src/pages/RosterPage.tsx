@@ -14,6 +14,7 @@ import {
   TextInput,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { m } from '@paraglide/messages.js'
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { useState } from 'react'
@@ -210,13 +211,13 @@ export function RosterPage() {
   return (
     <Stack gap="md">
       <PageHeader
-        title="Roster"
+        title={m.roster_page_title()}
         actions={
           <>
             {rows.length > 0 && <StatusPill tone="success">{rosterStatusSummary(rows)}</StatusPill>}
             {isCaptain && (
               <UiButton variant="primary" onClick={openAdd}>
-                <IconPlus size={15} /> Add from team
+                <IconPlus size={15} /> {m.roster_add_from_team()}
               </UiButton>
             )}
           </>
@@ -224,9 +225,7 @@ export function RosterPage() {
       />
 
       {rows.length === 0 ? (
-        <Text c="dimmed">
-          Nobody on the roster yet. Members join the team with an invite link; then add them here.
-        </Text>
+        <Text c="dimmed">{m.roster_empty()}</Text>
       ) : isMobile ? (
         <RosterList
           rows={rows}
@@ -243,11 +242,11 @@ export function RosterPage() {
             <Table verticalSpacing="sm">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Player</Table.Th>
-                  <Table.Th>Role</Table.Th>
-                  <Table.Th>Account</Table.Th>
-                  <Table.Th>Note</Table.Th>
-                  <Table.Th w={72}>Active</Table.Th>
+                  <Table.Th>{m.roster_col_player()}</Table.Th>
+                  <Table.Th>{m.roster_col_role()}</Table.Th>
+                  <Table.Th>{m.roster_col_account()}</Table.Th>
+                  <Table.Th>{m.roster_col_note()}</Table.Th>
+                  <Table.Th w={72}>{m.roster_col_active()}</Table.Th>
                   {isCaptain && <Table.Th w={44} />}
                 </Table.Tr>
               </Table.Thead>
@@ -268,8 +267,10 @@ export function RosterPage() {
                       {entry.role ? (
                         <RoleTag role={entry.role} />
                       ) : (
+                        // the cell says "unassigned" lowercase; the inspector's meta line
+                        // capitalizes it, so the two casings are two messages
                         <Text size="sm" c="dimmed">
-                          unassigned
+                          {m.roster_role_unassigned()}
                         </Text>
                       )}
                     </Table.Td>
@@ -285,7 +286,7 @@ export function RosterPage() {
                         </Group>
                       ) : (
                         <Text size="sm" c="dimmed">
-                          no account
+                          {m.roster_no_account()}
                         </Text>
                       )}
                     </Table.Td>
@@ -304,29 +305,31 @@ export function RosterPage() {
                               { onError },
                             )
                           }
-                          aria-label={`${entry.displayName} active`}
+                          aria-label={m.roster_active_aria({ name: entry.displayName })}
                         />
                       ) : (
                         <Text size="sm" c="dimmed">
-                          {entry.isActive ? 'yes' : 'no'}
+                          {entry.isActive ? m.roster_active_yes() : m.roster_active_no()}
                         </Text>
                       )}
                     </Table.Td>
                     {isCaptain && (
                       <Table.Td align="right">
-                        <OverflowMenu label={`Row actions for ${entry.displayName}`}>
+                        <OverflowMenu
+                          label={m.roster_row_actions_aria({ name: entry.displayName })}
+                        >
                           <Menu.Item
                             leftSection={<IconPencil size={14} />}
                             onClick={() => openEdit(entry)}
                           >
-                            Edit
+                            {m.roster_edit()}
                           </Menu.Item>
                           <Menu.Item
                             color="red"
                             leftSection={<IconTrash size={14} />}
                             onClick={() => setModal({ kind: 'remove', entry })}
                           >
-                            Remove
+                            {m.roster_remove()}
                           </Menu.Item>
                         </OverflowMenu>
                       </Table.Td>
@@ -338,8 +341,8 @@ export function RosterPage() {
           </DataTable>
 
           {selected && (
-            <Inspector role="region" aria-label="Selected player">
-              <InspectorLabel>Selected player</InspectorLabel>
+            <Inspector role="region" aria-label={m.roster_selected_player()}>
+              <InspectorLabel>{m.roster_selected_player()}</InspectorLabel>
               <div className={styles.inspectHead}>
                 <span className={styles.avatar} aria-hidden="true">
                   {selected.displayName.charAt(0)}
@@ -347,16 +350,16 @@ export function RosterPage() {
                 <div>
                   <div className={styles.inspectName}>{selected.displayName}</div>
                   <div className={styles.inspectMeta}>
-                    {selected.role ? ROLE_LABELS[selected.role] : 'Unassigned'} ·{' '}
+                    {selected.role ? ROLE_LABELS[selected.role] : m.roster_role_unassigned_meta()} ·{' '}
                     {selected.account
                       ? `${selected.account.gameName}#${selected.account.tagLine}`
-                      : 'no account'}
+                      : m.roster_no_account()}
                   </div>
                 </div>
               </div>
 
               <InspectorBlock>
-                <InspectorLabel>Ranks</InspectorLabel>
+                <InspectorLabel>{m.roster_ranks()}</InspectorLabel>
                 {hasRank ? (
                   <div className={styles.rankCols}>
                     {QUEUES.map((queue) => {
@@ -374,24 +377,26 @@ export function RosterPage() {
                               {lp ? <span className={styles.rankLp}>{lp}</span> : null}
                             </span>
                           ) : (
-                            <span className={styles.rankEmpty}>no rank in this queue</span>
+                            <span className={styles.rankEmpty}>{m.roster_no_rank_in_queue()}</span>
                           )}
                         </div>
                       )
                     })}
                   </div>
                 ) : (
-                  <span className={styles.mono}>{selected.account ? 'Unranked' : '—'}</span>
+                  <span className={styles.mono}>
+                    {selected.account ? m.roster_unranked() : '—'}
+                  </span>
                 )}
               </InspectorBlock>
 
               <InspectorBlock>
-                <InspectorLabel>Team note</InspectorLabel>
+                <InspectorLabel>{m.roster_team_note()}</InspectorLabel>
                 <p className={styles.note}>{selected.note ?? '—'}</p>
               </InspectorBlock>
 
               <InspectorBlock>
-                <InspectorLabel>Marks</InspectorLabel>
+                <InspectorLabel>{m.roster_marks()}</InspectorLabel>
                 {selected.account ? (
                   <Group gap={4} wrap="wrap">
                     {selected.account.isMain ? <MainTag /> : null}
@@ -400,7 +405,7 @@ export function RosterPage() {
                   </Group>
                 ) : (
                   <Text size="sm" c="dimmed">
-                    no account on this team
+                    {m.roster_no_account_on_team()}
                   </Text>
                 )}
               </InspectorBlock>

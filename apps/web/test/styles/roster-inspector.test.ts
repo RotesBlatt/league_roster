@@ -27,7 +27,7 @@ describe('roster inspector layout', () => {
   })
 
   test('the trailing table columns are compact', () => {
-    expect(page).toContain('<Table.Th w={72}>Active</Table.Th>')
+    expect(page).toContain('<Table.Th w={72}>{m.roster_col_active()}</Table.Th>')
     expect(page).toContain('<Table.Th w={44} />')
   })
 })
