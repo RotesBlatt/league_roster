@@ -1,4 +1,5 @@
 import { Button, Group, Loader, Stack, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import {
   IconArrowBackUp,
   IconCalendarWeek,
@@ -105,7 +106,7 @@ export function WeekPlannerPage() {
   return (
     <Stack gap="lg" mx="auto" w="100%">
       <PageHeader
-        title="Week planner"
+        title={m.planner_page_title()}
         meta={data.timezone}
         actions={
           <>
@@ -120,7 +121,7 @@ export function WeekPlannerPage() {
               }}
             >
               <IconCalendarWeek size={15} aria-hidden />
-              This week
+              {m.planner_this_week()}
             </ConsoleButton>
           </>
         }
@@ -149,18 +150,18 @@ export function WeekPlannerPage() {
                 // reload. Asking again is cheap and makes the view switch the refresh.
                 if (next === 'playable') void planner.refetch()
               }}
-              ariaLabel="Planner view"
+              ariaLabel={m.planner_view_aria_label()}
               items={[
-                { label: 'My availability', value: 'paint' },
-                { label: 'Team view', value: 'playable' },
-                { label: 'Regular times', value: 'regular' },
+                { label: m.planner_view_paint(), value: 'paint' },
+                { label: m.planner_view_playable(), value: 'playable' },
+                { label: m.planner_view_regular(), value: 'regular' },
               ]}
             />
           )}
           {pastWeek ? (
             <Group gap="xs" align="center">
               <Tag tone="muted" shape="chip">
-                past week
+                {m.planner_past_week_chip()}
               </Tag>
               <Text fw={500}>{weekHeading(pastWeek, data.windowStart)}</Text>
               {/* the way out of history is the point of being in it: filled, not a third ghost */}
@@ -170,7 +171,7 @@ export function WeekPlannerPage() {
                 leftSection={<IconArrowBackUp size={14} />}
                 onClick={() => setPastWeek(null)}
               >
-                Back to the live week
+                {m.planner_back_to_live_week()}
               </Button>
             </Group>
           ) : view === 'regular' ? (
@@ -180,24 +181,24 @@ export function WeekPlannerPage() {
           */
             <Group gap="xs" align="center">
               <Tag tone="muted" shape="chip">
-                every week
+                {m.planner_every_week_chip()}
               </Tag>
               <Text size="sm" c="dimmed">
-                Applies to any week you have not answered yet
+                {m.planner_regular_applies_hint()}
               </Text>
             </Group>
           ) : (
             <WeekTabs
               value={selected}
               onChange={setSelected}
-              ariaLabel="Planning week"
+              ariaLabel={m.planner_week_tabs_aria_label()}
               items={data.weeks.map((entry, index) => ({
                 label: weekHeading(entry.startsOn, data.windowStart),
                 value: String(index),
                 marker:
                   entry.startsOn === currentWeek ? (
                     <Tag tone="gold" shape="chip">
-                      now
+                      {m.planner_now_tag()}
                     </Tag>
                   ) : undefined,
               }))}
@@ -211,8 +212,8 @@ export function WeekPlannerPage() {
           {!pastWeek && view === 'regular' && (
             <Select
               width={210}
-              label="Past week"
-              options={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
+              label={m.planner_past_week_select_label()}
+              options={[{ value: '', label: m.planner_past_week_option() }, ...pastWeeks]}
               value={pastWeek ?? ''}
               onChange={(value) => setPastWeek(value || null)}
             />
@@ -228,8 +229,10 @@ export function WeekPlannerPage() {
         view !== 'regular' &&
         !data.weeks.some((entry) => entry.startsOn === currentWeek) && (
           <Text size="sm" c="dimmed">
-            This window starts later than the current week ({weekRange(currentWeek)} · Week{' '}
-            {isoWeekNumber(currentWeek)}).
+            {m.planner_window_later_note({
+              range: weekRange(currentWeek),
+              week: isoWeekNumber(currentWeek),
+            })}
           </Text>
         )}
 
@@ -246,7 +249,7 @@ export function WeekPlannerPage() {
             px={6}
             onClick={() => setSelectedDay(Math.max(0, day - 1))}
             disabled={day === 0}
-            aria-label="Previous day"
+            aria-label={m.planner_previous_day_aria()}
           >
             <IconChevronLeft size={16} />
           </Button>
@@ -254,7 +257,7 @@ export function WeekPlannerPage() {
             <WeekTabs
               value={String(day)}
               onChange={(value) => setSelectedDay(Number(value))}
-              ariaLabel="Day"
+              ariaLabel={m.planner_day_aria_label()}
               items={DAY_LABELS.map((label, dayIndex) => ({
                 label,
                 value: String(dayIndex),
@@ -267,7 +270,7 @@ export function WeekPlannerPage() {
             px={6}
             onClick={() => setSelectedDay(Math.min(DAY_LABELS.length - 1, day + 1))}
             disabled={day === DAY_LABELS.length - 1}
-            aria-label="Next day"
+            aria-label={m.planner_next_day_aria()}
           >
             <IconChevronRight size={16} />
           </Button>
