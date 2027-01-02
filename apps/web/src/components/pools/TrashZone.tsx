@@ -1,5 +1,6 @@
 import { useDroppable } from '@dnd-kit/core'
 import { Box, Group, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { IconTrash } from '@tabler/icons-react'
 import { TRASH_ID } from '../../lib/pools/drag.ts'
 import styles from './TrashZone.module.css'
@@ -28,7 +29,7 @@ export function TrashZone({ visible }: { visible: boolean }) {
     <Box ref={setNodeRef} className={styles.zone} data-over={isOver ? 'true' : undefined}>
       <Group justify="center" gap="xs">
         <IconTrash size={20} />
-        <Text size="sm">Drop here to remove</Text>
+        <Text size="sm">{m.pools_trash_drop_hint()}</Text>
       </Group>
     </Box>
   )

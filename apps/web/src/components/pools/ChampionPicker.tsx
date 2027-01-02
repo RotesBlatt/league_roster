@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
@@ -93,7 +94,7 @@ export function ChampionPicker({
         <ActionIcon
           variant="light"
           size="sm"
-          aria-label={`Add a champion to ${POOL_KIND_LABELS[kind]}`}
+          aria-label={m.pools_add_champion_aria({ kind: POOL_KIND_LABELS[kind] })}
           onClick={() => change(!opened)}
         >
           <IconPlus size={12} />
@@ -104,7 +105,7 @@ export function ChampionPicker({
         <Stack gap="xs">
           <TextInput
             size="xs"
-            placeholder="Search a champion…"
+            placeholder={m.pools_search_placeholder()}
             value={query}
             onChange={(event) => {
               setQuery(event.currentTarget.value)
@@ -134,13 +135,13 @@ export function ChampionPicker({
 
           {data === undefined ? (
             <Text size="xs" c="dimmed">
-              Loading champions…
+              {m.pools_search_loading()}
             </Text>
           ) : null}
 
           {data !== undefined && results.length === 0 ? (
             <Text size="xs" c="dimmed">
-              No champion matches “{query}”.
+              {m.pools_search_no_match({ query })}
             </Text>
           ) : null}
 
@@ -182,7 +183,7 @@ export function ChampionPicker({
                       <span>{champion.name}</span>
                       {taken ? (
                         <Text size="xs" c="dimmed">
-                          Already in this list
+                          {m.pools_already_in_list()}
                         </Text>
                       ) : null}
                     </Group>

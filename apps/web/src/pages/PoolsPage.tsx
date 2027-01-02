@@ -10,6 +10,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { Loader, Stack, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { type CSSProperties, useState } from 'react'
 import { useParams } from 'react-router'
 import { useMe, usePools } from '../api/hooks.ts'
@@ -81,31 +82,31 @@ export function PoolsPage() {
     // with three 56px chips to a row, and the page carries no width of its own
     <Stack gap="md">
       <PageHeader
-        title="Champion pools"
+        title={m.pools_page_title()}
         actions={
           <>
-            <HelpPopover label="How pool bands work">
-              <div className={styles.legendTitle}>How a pool reads</div>
+            <HelpPopover label={m.pools_help_label()}>
+              <div className={styles.legendTitle}>{m.pools_help_title()}</div>
               <div className={styles.legendRow}>
-                <span className={styles.legendDot} /> Main — your default answer
+                <span className={styles.legendDot} /> {m.pools_help_main()}
               </div>
               <div className={styles.legendRow}>
-                <span className={styles.legendDot} /> Situational — into specific matchups
+                <span className={styles.legendDot} /> {m.pools_help_situational()}
               </div>
               <div className={styles.legendRow}>
-                <span className={styles.legendDot} /> Blind-pickable — safe into anything
+                <span className={styles.legendDot} /> {m.pools_help_blind()}
               </div>
               <div className={styles.legendRow}>
-                <span className={styles.legendDot} /> Learning — what they want to learn
+                <span className={styles.legendDot} /> {m.pools_help_learning()}
               </div>
-              <p className={styles.legendNote}>
-                Up to 15 champions per list. Every player keeps their own.
-              </p>
+              <p className={styles.legendNote}>{m.pools_help_note()}</p>
             </HelpPopover>
             {/* the pill is the autosave state: the team's pick count when quiet, "saving…" while a
                 write is in flight */}
             <StatusPill tone="info">
-              {editor.saving ? 'saving…' : `${poolPickTotal(people)} picks`}
+              {editor.saving
+                ? m.pools_saving()
+                : m.pools_picks_count({ count: poolPickTotal(people) })}
             </StatusPill>
           </>
         }
@@ -121,11 +122,11 @@ export function PoolsPage() {
 
       {pools.isError ? (
         <Text size="sm" c="red">
-          The pools could not be loaded.
+          {m.pools_load_error()}
         </Text>
       ) : null}
 
-      <p className={styles.hint}>Drag to reorder inside a band.</p>
+      <p className={styles.hint}>{m.pools_drag_hint()}</p>
 
       {/* always five role slots: an empty column says "nobody here", a missing one changes the
           shape of the page as people join (and the layout is the answer to "who plays what") */}

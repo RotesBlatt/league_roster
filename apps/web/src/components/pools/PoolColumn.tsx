@@ -4,6 +4,7 @@ import { CSS } from '@dnd-kit/utilities'
 import type { PoolPersonDto } from '@lol/api/schema-types'
 import type { PoolKind, PoolLists } from '@lol/shared'
 import { Box, Divider, Group, Stack, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { Fragment, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
 import { championLabelFor, unknownChampionName } from '../../lib/champions/labels.ts'
@@ -320,17 +321,17 @@ export function PoolColumn({
           </span>
         ) : null}
         <span className={styles.roleName}>
-          {person.role ? ROLE_LABELS[person.role] : 'unassigned'}
+          {person.role ? ROLE_LABELS[person.role] : m.pools_unassigned()}
         </span>
         <span className={styles.playerName}>{person.displayName}</span>
         {/* the column that is yours says so; everyone else's is a read */}
         {isMine ? (
           <Tag tone="primary" shape="chip">
-            you
+            {m.pools_you_tag()}
           </Tag>
         ) : null}
         {/* the number alone is meaningless to assistive tech, so the span carries the label */}
-        <span className={styles.count} role="img" aria-label={`${count} picks`}>
+        <span className={styles.count} role="img" aria-label={m.pools_picks_count({ count })}>
           {count}
         </span>
       </div>
@@ -338,7 +339,7 @@ export function PoolColumn({
       {bands}
 
       <Text size="xs" c="dimmed">
-        {age ?? 'no pool yet'}
+        {age ?? m.pools_no_pool_yet()}
       </Text>
     </div>
   )
