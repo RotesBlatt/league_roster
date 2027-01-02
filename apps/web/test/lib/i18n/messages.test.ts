@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { m } from '../../../paraglide/messages.js'
+import { m } from '@paraglide/messages.js'
 
 /**
  * The generated message API resolves under `bun test` with no Vite and no browser: the strategy

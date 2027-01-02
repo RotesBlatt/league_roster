@@ -1,5 +1,5 @@
 import type { MatchdayStatus } from '@lol/shared'
-import { m } from '../../../paraglide/messages.js'
+import { m } from '@paraglide/messages.js'
 
 /**
  * Editing a matchday's own text fields (matchdays.md §8.2, §9, §12).

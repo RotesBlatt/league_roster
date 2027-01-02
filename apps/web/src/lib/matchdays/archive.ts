@@ -1,5 +1,5 @@
 import { MATCHDAY_TYPES, type TypeSummary } from '@lol/shared'
-import { m } from '../../../paraglide/messages.js'
+import { m } from '@paraglide/messages.js'
 import type { Tone } from '../ui/tone.ts'
 
 /**
