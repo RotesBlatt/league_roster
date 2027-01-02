@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { GameResult, GameSide } from '@lol/shared'
 import { MantineProvider } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { GameDraft } from '../../../src/lib/matchdays/game-row.ts'
 
@@ -43,7 +44,7 @@ describe('GamesTable W/L control', () => {
   test('is a segmented control showing the row result as active', () => {
     ui(<GamesTable games={[game()]} savingId={null} onSave={() => undefined} />)
 
-    const group = screen.getByRole('radiogroup', { name: 'Ergebnis' })
+    const group = screen.getByRole('radiogroup', { name: m.matchday_games_result_aria() })
     expect(group).toBeDefined()
 
     const win = screen.getByRole('radio', { name: 'W' }) as HTMLInputElement
@@ -104,7 +105,8 @@ describe('GamesTable Side control', () => {
   test('is a console select named Side showing the row side', () => {
     ui(<GamesTable games={[game()]} savingId={null} onSave={() => undefined} />)
 
-    expect(screen.getByRole('button', { name: 'Side' }).textContent).toContain('Blau')
+    const sideSelect = screen.getByRole('button', { name: m.matchday_games_side_aria() })
+    expect(sideSelect.textContent).toContain(m.matchday_games_side_blue())
   })
 
   test('picking a side saves the whole row with that side', () => {
@@ -117,8 +119,8 @@ describe('GamesTable Side control', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Side' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Rot' }))
+    fireEvent.click(screen.getByRole('button', { name: m.matchday_games_side_aria() }))
+    fireEvent.click(screen.getByRole('option', { name: m.matchday_games_side_red() }))
 
     expect(calls).toHaveLength(1)
     expect(calls[0]!.gameId).toBe('g1')
@@ -142,7 +144,7 @@ describe('GamesTable Side control', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Side' }))
+    fireEvent.click(screen.getByRole('button', { name: m.matchday_games_side_aria() }))
     fireEvent.click(screen.getByRole('option', { name: '–' }))
 
     expect(calls).toHaveLength(1)

@@ -5,6 +5,7 @@ import {
   type MatchdayStatus,
 } from '@lol/shared'
 import { Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -28,6 +29,22 @@ import { GamesTable } from './GamesTable.tsx'
 import styles from './MatchdayDetail.module.css'
 import { MetadataPanel } from './MetadataPanel.tsx'
 import { ScoutingPanel } from './ScoutingPanel.tsx'
+
+/**
+ * The status tag's word: the lifecycle enum rendered through the catalog, so the tag reads in the
+ * member's language instead of showing the raw `scheduled`/`played`/`archived` value. An unknown
+ * value still renders something rather than an empty tag.
+ */
+const STATUS_MESSAGES: Record<string, () => string> = {
+  scheduled: () => m.matchday_detail_status_scheduled(),
+  played: () => m.matchday_detail_status_played(),
+  archived: () => m.matchday_detail_status_archived(),
+}
+
+function statusLabel(status: string): string {
+  const message = STATUS_MESSAGES[status]
+  return message === undefined ? status : message()
+}
 
 /**
  * One matchday (matchdays.md §1.1, §14): the sheet as stacked blocks — header, games, scouting,
@@ -106,9 +123,9 @@ export function MatchdayDetail({
           <div className={styles.headerMain}>
             <div className={styles.tags}>
               <Tag>{typeLabel(matchday.type, matchday.typeLabel)}</Tag>
-              <Tag>Bo{matchday.bestOf}</Tag>
+              <Tag>{m.matchday_detail_best_of({ bestOf: matchday.bestOf })}</Tag>
               <Tag tone={matchday.status === 'archived' ? 'muted' : undefined}>
-                {matchday.status === 'archived' ? 'archived' : matchday.status}
+                {statusLabel(matchday.status)}
               </Tag>
               {matchday.draftUrl ? (
                 <a
@@ -117,22 +134,27 @@ export function MatchdayDetail({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Draft ↗
+                  {m.matchday_detail_draft_link()}
                 </a>
               ) : null}
             </div>
 
             <div className={styles.titleRow}>
               <Title order={2}>
-                {teamName} vs. {matchday.opponentName ?? 'Unknown opponent'}
+                {m.matchday_detail_title({
+                  team: teamName,
+                  opponent: matchday.opponentName ?? m.matchday_detail_unknown_opponent(),
+                })}
               </Title>
               {h2h ? (
                 <>
                   <Tag tone="info" shape="chip">
-                    H2H {h2h.wins}–{h2h.losses}
+                    {m.matchday_detail_h2h_score({ wins: h2h.wins, losses: h2h.losses })}
                   </Tag>
                   <Text size="xs" c="dimmed">
-                    {h2h.considered} {h2h.considered === 1 ? 'matchday' : 'matchdays'}
+                    {h2h.considered === 1
+                      ? m.matchday_detail_h2h_considered_one({ count: h2h.considered })
+                      : m.matchday_detail_h2h_considered_other({ count: h2h.considered })}
                   </Text>
                 </>
               ) : null}
@@ -147,7 +169,7 @@ export function MatchdayDetail({
             {matchday.score.played > 0 ? (
               <span className={styles.score}>{scoreText(matchday.score)}</span>
             ) : (
-              <span className={styles.scoreTbd}>TBD</span>
+              <span className={styles.scoreTbd}>{m.matchday_detail_tbd()}</span>
             )}
             <Tag tone={badge.tone} shape="chip">
               {badge.label}
@@ -165,7 +187,7 @@ export function MatchdayDetail({
       {/* the series itself */}
       <Paper withBorder p="md">
         <Stack gap="sm">
-          <Text fw={600}>Games</Text>
+          <Text fw={600}>{m.matchday_detail_games_heading()}</Text>
           <GamesTable
             games={matchday.games}
             savingId={record.isPending ? (record.variables?.gameId ?? null) : null}
@@ -221,10 +243,10 @@ export function MatchdayDetail({
                   })
                 }
               >
-                Confirm delete
+                {m.matchday_confirm_delete()}
               </Button>
               <Button size="compact-xs" variant="subtle" onClick={() => setConfirmDelete(false)}>
-                Cancel
+                {m.matchday_cancel()}
               </Button>
             </>
           ) : (
@@ -234,7 +256,7 @@ export function MatchdayDetail({
               color="red"
               onClick={() => setConfirmDelete(true)}
             >
-              Delete
+              {m.matchday_delete()}
             </Button>
           )}
         </Group>

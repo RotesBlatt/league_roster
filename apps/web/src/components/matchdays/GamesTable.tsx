@@ -1,5 +1,6 @@
 import type { GameSide } from '@lol/shared'
 import { Anchor, Group, SegmentedControl, Table, Text, TextInput } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { useEffect, useState } from 'react'
 import {
   draftFromGame,
@@ -35,7 +36,7 @@ export function GamesTable({
   if (games.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        Keine Spielzeilen.
+        {m.matchday_games_empty()}
       </Text>
     )
   }
@@ -45,11 +46,11 @@ export function GamesTable({
       <Table verticalSpacing="xs" horizontalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
-            <Table.Th w={96}>Game</Table.Th>
-            <Table.Th w={72}>W/L</Table.Th>
-            <Table.Th w={96}>Side</Table.Th>
-            <Table.Th w={260}>VOD</Table.Th>
-            <Table.Th>Note / timestamps</Table.Th>
+            <Table.Th w={96}>{m.matchday_games_col_game()}</Table.Th>
+            <Table.Th w={72}>{m.matchday_games_col_wl()}</Table.Th>
+            <Table.Th w={96}>{m.matchday_games_col_side()}</Table.Th>
+            <Table.Th w={260}>{m.matchday_games_col_vod()}</Table.Th>
+            <Table.Th>{m.matchday_games_col_note()}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -97,7 +98,7 @@ function GameTableRow({
     <Table.Tr>
       <Table.Td style={{ whiteSpace: 'nowrap' }}>
         <Text size="sm" fw={600}>
-          Game {game.idx}
+          {m.matchday_games_row({ idx: game.idx })}
           {saving ? (
             <Text span size="xs" c="dimmed" ml={6}>
               •
@@ -111,7 +112,7 @@ function GameTableRow({
             tap is the whole change — what happens at 23:40 on a phone. */}
         <SegmentedControl
           size="xs"
-          aria-label="Ergebnis"
+          aria-label={m.matchday_games_result_aria()}
           disabled={!canEdit}
           value={draft.result ?? 'none'}
           onChange={(value) => {
@@ -129,7 +130,7 @@ function GameTableRow({
 
       <Table.Td>
         <Select
-          ariaLabel="Side"
+          ariaLabel={m.matchday_games_side_aria()}
           disabled={!canEdit}
           value={draft.side ?? 'none'}
           onChange={(value) => {
@@ -139,8 +140,8 @@ function GameTableRow({
           }}
           options={[
             { value: 'none', label: '–' },
-            { value: 'blue', label: 'Blau' },
-            { value: 'red', label: 'Rot' },
+            { value: 'blue', label: m.matchday_games_side_blue() },
+            { value: 'red', label: m.matchday_games_side_red() },
           ]}
         />
       </Table.Td>
@@ -150,7 +151,7 @@ function GameTableRow({
           <TextInput
             size="xs"
             disabled={!canEdit}
-            placeholder="VOD-Link"
+            placeholder={m.matchday_games_vod_placeholder()}
             style={{ flex: 1 }}
             value={draft.vodUrl}
             onChange={(event) => update({ vodUrl: event.currentTarget.value })}
@@ -164,7 +165,9 @@ function GameTableRow({
               size="xs"
               style={{ whiteSpace: 'nowrap' }}
             >
-              {label === null ? 'VOD ansehen ↗' : `ab ${label} ↗`}
+              {label === null
+                ? m.matchday_games_watch_vod()
+                : m.matchday_games_watch_from({ label })}
             </Anchor>
           ) : null}
         </Group>
@@ -174,7 +177,7 @@ function GameTableRow({
         <TextInput
           size="xs"
           disabled={!canEdit}
-          placeholder="Note, e.g. 19:42 first blood"
+          placeholder={m.matchday_games_note_placeholder()}
           value={draft.vodNote}
           onChange={(event) => update({ vodNote: event.currentTarget.value })}
           onBlur={() => onSave(draft)}

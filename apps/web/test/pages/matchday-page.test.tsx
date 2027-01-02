@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import type { Me } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -102,6 +103,26 @@ function renderPage(h2h?: { wins: number; losses: number; considered: number } |
   )
 }
 
+// The labels rendered through the catalog, resolved once here so the assertions follow the copy
+// instead of pinning one language's text.
+const headerTitle = m.matchday_detail_title({ team: 'Alpha Five', opponent: 'Anes' })
+const bestOf2 = m.matchday_detail_best_of({ bestOf: 2 })
+const statusPlayed = m.matchday_detail_status_played()
+const h2hScore = m.matchday_detail_h2h_score({ wins: 2, losses: 1 })
+const h2hConsidered = m.matchday_detail_h2h_considered_other({ count: 3 })
+const draftLink = m.matchday_detail_draft_link()
+const watchFrom = m.matchday_games_watch_from({ label: '19:42' })
+const gameRow1 = m.matchday_games_row({ idx: 1 })
+const gameRow2 = m.matchday_games_row({ idx: 2 })
+const sideAria = m.matchday_games_side_aria()
+const sideBlue = m.matchday_games_side_blue()
+const sideRed = m.matchday_games_side_red()
+const gameNotePlaceholder = m.matchday_games_note_placeholder()
+const archiveLabel = m.matchday_archive()
+const deleteLabel = m.matchday_delete()
+const confirmDeleteLabel = m.matchday_confirm_delete()
+const unarchiveLabel = m.matchday_unarchive()
+
 beforeEach(() => {
   resetApiState()
   apiState.me = { data: me, error: null, status: 200 }
@@ -118,48 +139,48 @@ describe('what the page shows', () => {
     renderPage()
 
     // the sheet's header: type tag, "<team> vs. X", derived score, outcome, and the meta line
-    expect(await screen.findByText('Alpha Five vs. Anes')).toBeDefined()
+    expect(await screen.findByText(headerTitle)).toBeDefined()
     expect(await screen.findByText('2:0')).toBeDefined()
     expect(await screen.findByText('Win')).toBeDefined()
     expect(await screen.findByText('Scrim')).toBeDefined()
     // the day, the time, the series and the state stay visible — as the meta line and the tags,
     // not as a four-fact grid
-    expect(await screen.findByText('Bo2')).toBeDefined()
+    expect(await screen.findByText(bestOf2)).toBeDefined()
     expect(screen.getByText(/19:00/)).toBeDefined()
-    expect(screen.getByText('played')).toBeDefined()
+    expect(screen.getByText(statusPlayed)).toBeDefined()
   })
 
   test('the header is one block: tags, title, meta line, and the score box beside them', async () => {
     renderPage()
-    await screen.findByText('Alpha Five vs. Anes')
+    await screen.findByText(headerTitle)
 
     const header = screen.getByTestId('matchday-header')
-    const title = within(header).getByRole('heading', { level: 2, name: 'Alpha Five vs. Anes' })
+    const title = within(header).getByRole('heading', { level: 2, name: headerTitle })
     const score = within(header).getByText('2:0')
     expect(title).toBeDefined()
     // the score box sits beside the title cluster, inside the same header block
     expect(header.contains(score)).toBe(true)
     expect(within(header).getByText('Win')).toBeDefined()
-    expect(within(header).getByText('Bo2')).toBeDefined()
+    expect(within(header).getByText(bestOf2)).toBeDefined()
   })
 
   test('the H2H tag appears beside the title when there is a rivalry', async () => {
     renderPage({ wins: 2, losses: 1, considered: 3 })
 
-    expect(await screen.findByText('H2H 2–1')).toBeDefined()
+    expect(await screen.findByText(h2hScore)).toBeDefined()
   })
 
   test('the head-to-head count is visible text, not a hover-only title', async () => {
     renderPage({ wins: 2, losses: 1, considered: 3 })
 
-    const h2h = await screen.findByText('H2H 2–1')
+    const h2h = await screen.findByText(h2hScore)
     expect(h2h.hasAttribute('title')).toBe(false)
-    expect(screen.getByText('3 matchdays')).toBeDefined()
+    expect(screen.getByText(h2hConsidered)).toBeDefined()
   })
 
   test('no H2H tag without a decided history', async () => {
     renderPage()
-    await screen.findByText('Alpha Five vs. Anes')
+    await screen.findByText(headerTitle)
 
     expect(screen.queryByText(/H2H/)).toBeNull()
   })
@@ -172,7 +193,7 @@ describe('what the page shows', () => {
     }
     renderPage()
 
-    const link = (await screen.findByText('Draft ↗')) as HTMLAnchorElement
+    const link = (await screen.findByText(draftLink)) as HTMLAnchorElement
     expect(link.getAttribute('href')).toBe('https://drafter.lol/draft/alpha-vs-anes')
     expect(link.getAttribute('target')).toBe('_blank')
   })
@@ -249,17 +270,17 @@ describe('what the page shows', () => {
 
   test('a VOD link with a timestamped note points at that moment (§8.3)', async () => {
     renderPage()
-    const jump = (await screen.findByText('ab 19:42 ↗')) as HTMLAnchorElement
+    const jump = (await screen.findByText(watchFrom)) as HTMLAnchorElement
     expect(jump.getAttribute('href')).toBe('https://youtu.be/abc?t=1182')
   })
 
   test('the games are numbered, and a recorded one keeps its side', async () => {
     renderPage()
-    expect(await screen.findByText('Game 1')).toBeDefined()
-    expect(await screen.findByText('Game 2')).toBeDefined()
+    expect(await screen.findByText(gameRow1)).toBeDefined()
+    expect(await screen.findByText(gameRow2)).toBeDefined()
     // game 2 was played on blue, and the row shows it without opening anything
-    const sides = screen.getAllByRole('button', { name: 'Side' })
-    expect(sides[1]?.textContent).toContain('Blau')
+    const sides = screen.getAllByRole('button', { name: sideAria })
+    expect(sides[1]?.textContent).toContain(sideBlue)
   })
 
   test('a failed read shows the API’s sentence', async () => {
@@ -274,7 +295,7 @@ describe('what the page shows', () => {
 
   test('the games and enemy tables scroll inside their own container, not the page', async () => {
     renderPage()
-    await screen.findByText('Game 1')
+    await screen.findByText(gameRow1)
 
     for (const table of screen.getAllByRole('table')) {
       expect(table.closest('.mantine-TableScrollContainer-scrollContainer')).not.toBeNull()
@@ -285,7 +306,7 @@ describe('what the page shows', () => {
 describe('recording a game (§2.1, §12)', () => {
   test('a tap on W saves the whole row, with the untouched fields as null', async () => {
     renderPage()
-    await screen.findByText('Game 1')
+    await screen.findByText(gameRow1)
 
     // B5: the W/L control is a segmented control now — one tap on the letter, not a dropdown
     fireEvent.click(screen.getAllByRole('radio', { name: 'W' })[0]!)
@@ -305,9 +326,9 @@ describe('recording a game (§2.1, §12)', () => {
 
   test('clearing the VOD note saves null, not an empty string', async () => {
     renderPage()
-    await screen.findByText('Game 1')
+    await screen.findByText(gameRow1)
 
-    const note = screen.getAllByPlaceholderText(/Note, e.g./)[0]!
+    const note = screen.getAllByPlaceholderText(gameNotePlaceholder)[0]!
     fireEvent.change(note, { target: { value: '   ' } })
     fireEvent.blur(note)
 
@@ -319,10 +340,10 @@ describe('recording a game (§2.1, §12)', () => {
 
   test('choosing a side saves it without touching the result', async () => {
     renderPage()
-    await screen.findByText('Game 1')
+    await screen.findByText(gameRow1)
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Side' })[0]!)
-    fireEvent.click(screen.getByRole('option', { name: 'Rot' }))
+    fireEvent.click(screen.getAllByRole('button', { name: sideAria })[0]!)
+    fireEvent.click(screen.getByRole('option', { name: sideRed }))
 
     await waitFor(() => expect(apiState.sentGamePatch).toBeDefined())
     expect(apiState.sentGamePatch?.body).toMatchObject({ side: 'red', result: null })
@@ -462,8 +483,8 @@ describe('metadata, archive and delete (§9, §12)', () => {
     renderPage()
     await screen.findByText('Notes & links')
 
-    const archive = screen.getByRole('button', { name: 'Archive' })
-    const remove = screen.getByRole('button', { name: 'Delete' })
+    const archive = screen.getByRole('button', { name: archiveLabel })
+    const remove = screen.getByRole('button', { name: deleteLabel })
 
     // the note strip: the smallest ancestor of the note input that also holds the strip's title
     const noteInput = screen.getByLabelText('Note for this matchday')
@@ -518,10 +539,10 @@ describe('metadata, archive and delete (§9, §12)', () => {
     renderPage()
     await screen.findByText('Notes & links')
 
-    expect(screen.getByRole('button', { name: 'Archive' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeDefined()
+    expect(screen.getByRole('button', { name: archiveLabel })).toBeDefined()
+    expect(screen.getByRole('button', { name: deleteLabel })).toBeDefined()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
+    fireEvent.click(screen.getByRole('button', { name: archiveLabel }))
     await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
     expect(apiState.sentMatchdayPatch?.body).toEqual({ status: 'archived' })
   })
@@ -535,8 +556,8 @@ describe('metadata, archive and delete (§9, §12)', () => {
     renderPage()
     await screen.findByText('Notes & links')
 
-    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(screen.queryByRole('button', { name: archiveLabel })).toBeNull()
+    expect(screen.queryByRole('button', { name: deleteLabel })).toBeNull()
     expect((screen.getByLabelText('Note for this matchday') as HTMLTextAreaElement).disabled).toBe(
       false,
     )
@@ -546,9 +567,9 @@ describe('metadata, archive and delete (§9, §12)', () => {
     renderPage()
     await screen.findByText('Notes & links')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: deleteLabel }))
     // two taps: the second one is the confirm, and nothing is sent before it
-    const confirm = await screen.findByRole('button', { name: 'Confirm delete' })
+    const confirm = await screen.findByRole('button', { name: confirmDeleteLabel })
     expect(apiState.sentMatchdayDelete).toBeUndefined()
 
     fireEvent.click(confirm)
@@ -582,9 +603,9 @@ describe('metadata, archive and delete (§9, §12)', () => {
 
     const result = screen.getAllByRole('radio', { name: 'W' })[0] as HTMLInputElement
     expect(result.disabled).toBe(true)
-    const side = screen.getAllByRole('button', { name: 'Side' })[0] as HTMLButtonElement
+    const side = screen.getAllByRole('button', { name: sideAria })[0] as HTMLButtonElement
     expect(side.disabled).toBe(true)
-    const note = screen.getAllByPlaceholderText(/Note, e.g./)[0] as HTMLInputElement
+    const note = screen.getAllByPlaceholderText(gameNotePlaceholder)[0] as HTMLInputElement
     expect(note.disabled).toBe(true)
 
     const role = screen.getAllByRole('combobox', { name: 'Role' })[0] as HTMLInputElement
@@ -615,7 +636,7 @@ describe('metadata, archive and delete (§9, §12)', () => {
       (screen.getAllByRole('combobox', { name: 'Role' })[0] as HTMLInputElement).disabled,
     ).toBe(true)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Unarchive' }))
+    fireEvent.click(screen.getByRole('button', { name: unarchiveLabel }))
     await waitFor(() => expect(apiState.sentMatchdayPatch).toBeDefined())
     expect(apiState.sentMatchdayPatch?.body).toEqual({ status: 'scheduled' })
   })
