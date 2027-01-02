@@ -1,5 +1,6 @@
 import type { Me } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
+import { m } from '@paraglide/messages.js'
 import { ROLE_LABELS } from '../lib/labels.ts'
 import { reResolvedLabel, UNREADABLE_NOTICE } from '../lib/profile/account-state.ts'
 import type { RankPair } from '../lib/profile/rank.ts'
@@ -30,7 +31,7 @@ export function MainTag() {
   const Icon = iconFor('main')
   return (
     <Tag icon={<Icon size={12} />} tone="gold" shape="marker">
-      main
+      {m.tags_main()}
     </Tag>
   )
 }
@@ -45,7 +46,7 @@ export function UnverifiedTag({ verifiedAt }: { verifiedAt: number | null }) {
   const Icon = iconFor('unverified')
   return (
     <Tag icon={<Icon size={12} />} tone="muted" shape="chip">
-      unverified
+      {m.tags_unverified()}
     </Tag>
   )
 }
@@ -58,7 +59,7 @@ export function ReResolvedTag({ reResolvedAt }: { reResolvedAt: number | null })
   if (reResolvedAt === null) return null
 
   return (
-    <Tag tone="info" title="Riot returned a new puuid for this Riot ID.">
+    <Tag tone="info" title={m.tags_reresolved_title()}>
       {reResolvedLabel(reResolvedAt)}
     </Tag>
   )
@@ -73,7 +74,7 @@ export function UnreadableTag({ unreadable }: { unreadable: boolean }) {
 
   return (
     <Tag tone="danger" shape="chip" title={UNREADABLE_NOTICE}>
-      unreadable
+      {m.tags_unreadable()}
     </Tag>
   )
 }
@@ -88,14 +89,14 @@ export function StatusTag({ me }: { me: Me }) {
   if (!me.status)
     return (
       <Tag tone="muted" shape="chip">
-        no team
+        {m.tags_no_team()}
       </Tag>
     )
   if (me.status === 'disabled') {
     const Icon = iconFor('disabled')
     return (
       <Tag icon={<Icon size={12} />} tone="danger" shape="chip">
-        disabled
+        {m.tags_disabled()}
       </Tag>
     )
   }

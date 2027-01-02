@@ -1,5 +1,6 @@
 import type { RosterEntryDto } from '@lol/api/schema-types'
 import { Box, Group, Menu, Paper, Stack, Switch, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { MainTag, RankTags, RoleTag, UnreadableTag, UnverifiedTag } from '../Tags.tsx'
 import { OverflowMenu } from '../ui/OverflowMenu.tsx'
 import { Tag } from '../ui/Tag.tsx'
@@ -36,20 +37,23 @@ export function RosterList({
                 <RoleTag role={entry.role} />
               ) : (
                 <Text size="sm" c="dimmed">
-                  unassigned
+                  {m.roster_role_unassigned()}
                 </Text>
               )}
               <Text fw={500}>{entry.displayName}</Text>
               <RankTags ranks={entry.account?.ranks} />
               {!entry.isActive && (
                 <Tag tone="muted" shape="chip">
-                  inactive
+                  {m.roster_inactive()}
                 </Tag>
               )}
             </Group>
 
-            <OverflowMenu label={`${entry.displayName} row actions`} width={280}>
-              <Menu.Label>Account for this team</Menu.Label>
+            <OverflowMenu
+              label={m.roster_list_row_actions_aria({ name: entry.displayName })}
+              width={280}
+            >
+              <Menu.Label>{m.roster_account_for_team()}</Menu.Label>
               <Box px="sm" pb="xs">
                 {entry.account ? (
                   <Group gap="xs" wrap="wrap">
@@ -60,12 +64,12 @@ export function RosterList({
                   </Group>
                 ) : (
                   <Text size="sm" c="dimmed">
-                    no account
+                    {m.roster_no_account()}
                   </Text>
                 )}
               </Box>
 
-              <Menu.Label>Note</Menu.Label>
+              <Menu.Label>{m.roster_col_note()}</Menu.Label>
               <Box px="sm" pb="xs">
                 <Text size="sm" c={entry.note ? undefined : 'dimmed'}>
                   {entry.note ?? '—'}
@@ -75,16 +79,18 @@ export function RosterList({
               {isCaptain ? (
                 <Box px="sm" pb="xs">
                   <Switch
-                    label="On the roster"
+                    label={m.roster_on_roster()}
                     checked={entry.isActive}
                     onChange={(event) => onToggleActive(entry, event.currentTarget.checked)}
                   />
                 </Box>
               ) : (
                 <>
-                  <Menu.Label>Active</Menu.Label>
+                  <Menu.Label>{m.roster_col_active()}</Menu.Label>
                   <Box px="sm" pb="xs">
-                    <Text size="sm">{entry.isActive ? 'yes' : 'no'}</Text>
+                    <Text size="sm">
+                      {entry.isActive ? m.roster_active_yes() : m.roster_active_no()}
+                    </Text>
                   </Box>
                 </>
               )}
@@ -92,9 +98,9 @@ export function RosterList({
               {isCaptain && (
                 <>
                   <Menu.Divider />
-                  <Menu.Item onClick={() => onEdit(entry)}>Edit</Menu.Item>
+                  <Menu.Item onClick={() => onEdit(entry)}>{m.roster_edit()}</Menu.Item>
                   <Menu.Item color="red" onClick={() => onRemove(entry)}>
-                    Remove from roster
+                    {m.roster_remove_from_roster()}
                   </Menu.Item>
                 </>
               )}

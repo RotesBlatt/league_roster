@@ -10,7 +10,7 @@ import { parseSync } from 'vite'
  * strings fail here, and migrating a page lowers BASELINE in the same patch.
  */
 
-const BASELINE = 365
+const BASELINE = 327
 
 const SRC_DIR = join(import.meta.dir, '../../../src')
 const USER_FACING_PROPS = new Set([

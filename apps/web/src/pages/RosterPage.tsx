@@ -166,7 +166,7 @@ export function RosterPage() {
       {
         onSuccess: () => {
           setModal(null)
-          notifications.show({ message: 'Added to the roster', color: 'brand' })
+          notifications.show({ message: m.roster_notify_added(), color: 'brand' })
         },
         onError,
       },
@@ -186,7 +186,7 @@ export function RosterPage() {
       {
         onSuccess: () => {
           setModal(null)
-          notifications.show({ message: 'Roster entry updated', color: 'brand' })
+          notifications.show({ message: m.roster_notify_updated(), color: 'brand' })
         },
         onError,
       },
@@ -198,7 +198,7 @@ export function RosterPage() {
     remove.mutate(modal.entry.id, {
       onSuccess: () => {
         setModal(null)
-        notifications.show({ message: 'Removed from the roster', color: 'brand' })
+        notifications.show({ message: m.roster_notify_removed(), color: 'brand' })
       },
       onError,
     })
@@ -414,81 +414,87 @@ export function RosterPage() {
         </div>
       )}
 
-      <Modal opened={adding} onClose={() => setModal(null)} title="Add a team member">
+      <Modal opened={adding} onClose={() => setModal(null)} title={m.roster_add_member_title()}>
         <Stack>
           <Select
-            label="Member"
-            description="Only people who already joined this team can be added"
+            label={m.roster_member()}
+            description={m.roster_member_hint()}
             data={pickable}
             value={draft.userId}
             onChange={pickMember}
             searchable
-            nothingFoundMessage="Everyone on the team is already on the roster"
+            nothingFoundMessage={m.roster_nothing_found()}
           />
           <Select
-            label="Account for this team"
-            description="Defaults to his main — pick another if he plays on a different account here"
+            label={m.roster_account_for_team()}
+            description={m.roster_account_hint_add()}
             data={accountOptions(draft.userId)}
             value={draft.accountId}
             onChange={(accountId) => patchDraft({ accountId })}
             clearable
-            placeholder={draft.userId ? 'His main account' : 'Pick a member first'}
+            placeholder={
+              draft.userId ? m.roster_account_placeholder() : m.roster_pick_member_first()
+            }
             disabled={!draft.userId}
           />
           <Select
-            label="Role override"
-            description="Optional — blank uses the position the player stated"
+            label={m.roster_role_override()}
+            description={m.roster_role_hint_add()}
             data={roleData}
             value={draft.roleOverride}
             onChange={(value) => patchDraft({ roleOverride: value as Role | null })}
             clearable
           />
           <TextInput
-            label="Note"
-            placeholder="sub, coach, …"
+            label={m.roster_col_note()}
+            placeholder={m.roster_note_placeholder()}
             value={draft.note}
             onChange={(event) => patchDraft({ note: event.currentTarget.value })}
           />
           <Group justify="flex-end">
             <Button onClick={submitAdd} disabled={!draft.userId} loading={add.isPending}>
-              Add
+              {m.roster_add()}
             </Button>
           </Group>
         </Stack>
       </Modal>
 
-      <Modal opened={editing !== null} onClose={() => setModal(null)} title="Edit roster entry">
+      <Modal
+        opened={editing !== null}
+        onClose={() => setModal(null)}
+        title={m.roster_edit_entry_title()}
+      >
         <Stack>
           <Select
-            label="Account for this team"
-            description="Blank follows his main account"
+            label={m.roster_account_for_team()}
+            description={m.roster_account_hint_edit()}
             data={accountOptions(editing?.userId ?? null)}
             value={draft.accountId}
             onChange={(accountId) => patchDraft({ accountId })}
             clearable
-            placeholder="His main account"
+            placeholder={m.roster_account_placeholder()}
           />
           <Select
-            label="Role override"
-            description="Blank uses the position the player stated"
+            label={m.roster_role_override()}
+            description={m.roster_role_hint_edit()}
             data={roleData}
             value={draft.roleOverride}
             onChange={(value) => patchDraft({ roleOverride: value as Role | null })}
             clearable
           />
           <TextInput
-            label="Note"
+            label={m.roster_col_note()}
             value={draft.note}
             onChange={(event) => patchDraft({ note: event.currentTarget.value })}
           />
           <Switch
-            label="On the roster"
+            label={m.roster_on_roster()}
             checked={draft.isActive}
             onChange={(event) => patchDraft({ isActive: event.currentTarget.checked })}
           />
           <Group justify="flex-end">
             <Button onClick={submitEdit} loading={update.isPending}>
-              Save
+              {m.roster_save()}
             </Button>
           </Group>
         </Stack>
@@ -497,19 +503,18 @@ export function RosterPage() {
       <Modal
         opened={confirming !== null}
         onClose={() => setModal(null)}
-        title="Remove from the roster?"
+        title={m.roster_remove_confirm_title()}
       >
         <Stack>
           <Text size="sm">
-            {confirming?.displayName} will be removed from this team’s roster. His profile and
-            accounts stay untouched.
+            {m.roster_remove_confirm_body({ name: confirming?.displayName ?? '' })}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setModal(null)}>
-              Cancel
+              {m.roster_cancel()}
             </Button>
             <Button color="red" onClick={confirmRemove} loading={remove.isPending}>
-              Remove from roster
+              {m.roster_remove_from_roster()}
             </Button>
           </Group>
         </Stack>

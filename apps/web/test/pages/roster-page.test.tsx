@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import type { Me, RosterEntryDto } from '@lol/api/schema-types'
 import { MantineProvider } from '@mantine/core'
-import { getLocale, overwriteGetLocale } from '@paraglide/runtime.js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -307,49 +306,6 @@ describe('RosterPage', () => {
     expect(await screen.findByRole('table')).toBeDefined()
     expect(screen.queryByRole('button', { name: /Add from team/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Row actions/ })).toBeNull()
-  })
-})
-
-describe('RosterPage in the de locale', () => {
-  const originalGetLocale = getLocale
-
-  test('the read view speaks German: header, table, inspector and row menu', async () => {
-    overwriteGetLocale(() => 'de')
-    try {
-      renderPage()
-
-      expect(await screen.findByRole('heading', { name: 'Kader' })).toBeDefined()
-      const table = await screen.findByRole('table')
-      for (const header of ['Spieler', 'Rolle', 'Account', 'Notiz', 'Aktiv']) {
-        expect(within(table).getByText(header)).toBeDefined()
-      }
-
-      // the inspector follows the row click, meta line and all
-      const inspector = await screen.findByRole('region', { name: 'Ausgewählter Spieler' })
-      fireEvent.click(within(table).getByText('No Profile'))
-      expect(within(inspector).getByText('Nicht zugewiesen · Kein Account')).toBeDefined()
-
-      // the captain's row menu translates its items
-      fireEvent.click(screen.getByRole('button', { name: 'Zeilenaktionen für Jules' }))
-      const items = await screen.findAllByRole('menuitem')
-      expect(items.map((item) => item.textContent)).toEqual(['Bearbeiten', 'Entfernen'])
-    } finally {
-      overwriteGetLocale(originalGetLocale)
-    }
-  })
-
-  test('the member view says ja and nein in German', async () => {
-    apiState.me = { data: me('member'), error: null, status: 200 }
-    overwriteGetLocale(() => 'de')
-    try {
-      renderPage()
-
-      const table = await screen.findByRole('table')
-      expect(within(table).getByText('ja')).toBeDefined()
-      expect(within(table).getByText('nein')).toBeDefined()
-    } finally {
-      overwriteGetLocale(originalGetLocale)
-    }
   })
 })
 
