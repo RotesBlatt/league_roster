@@ -1,6 +1,7 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { Group, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
+import { formatWeekday } from '../../lib/i18n/format.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
 import {
   dateOfWeekDay,
@@ -11,7 +12,6 @@ import {
 import { SectionLabel } from '../ui/SectionLabel.tsx'
 import { Tag } from '../ui/Tag.tsx'
 import styles from './PlannerPage.module.css'
-import { DAY_LABELS } from './WeekGridFrame.tsx'
 
 /**
  * The planner's side column (ui-rework.md §11.3 slice 5): the week's state beside the grid, in
@@ -53,7 +53,7 @@ export function PlannerAside({
             <div key={`${entry.dayOfWeek}-${entry.start}`} className={styles.windowRow}>
               <div>
                 <div className={styles.windowDay}>
-                  {DAY_LABELS[entry.dayOfWeek]} {dateOfWeekDay(week.startsOn, entry.dayOfWeek)}
+                  {formatWeekday(entry.dayOfWeek)} {dateOfWeekDay(week.startsOn, entry.dayOfWeek)}
                 </div>
                 <div className={styles.windowTime}>
                   {formatMinute(entry.start)}–{formatMinute(entry.end)}

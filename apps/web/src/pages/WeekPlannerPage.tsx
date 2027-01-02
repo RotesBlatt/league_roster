@@ -24,6 +24,7 @@ import { Select } from '../components/ui/Select.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
 import { WeekTabs } from '../components/ui/WeekTabs.tsx'
+import { weekdayLabels } from '../lib/i18n/format.ts'
 import {
   currentWeekStart,
   isoWeekNumber,
@@ -34,8 +35,6 @@ import {
 } from '../lib/planner/planner.ts'
 import { weekdayOf } from '../lib/planner/week-view.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
-
-const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /**
  * The week planner (availability-planner.md §9).
@@ -64,6 +63,7 @@ export function WeekPlannerPage() {
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   /** Below the `md` breakpoint the planner is a day view (ui-rework.md §9.1). */
   const isMobile = useIsMobile()
+  const dayLabels = weekdayLabels()
 
   const data = planner.data
   const weeks = data?.weeks ?? []
@@ -258,7 +258,7 @@ export function WeekPlannerPage() {
               value={String(day)}
               onChange={(value) => setSelectedDay(Number(value))}
               ariaLabel={m.planner_day_aria_label()}
-              items={DAY_LABELS.map((label, dayIndex) => ({
+              items={dayLabels.map((label, dayIndex) => ({
                 label,
                 value: String(dayIndex),
               }))}
@@ -268,8 +268,8 @@ export function WeekPlannerPage() {
             variant="subtle"
             size="xs"
             px={6}
-            onClick={() => setSelectedDay(Math.min(DAY_LABELS.length - 1, day + 1))}
-            disabled={day === DAY_LABELS.length - 1}
+            onClick={() => setSelectedDay(Math.min(dayLabels.length - 1, day + 1))}
+            disabled={day === dayLabels.length - 1}
             aria-label={m.planner_next_day_aria()}
           >
             <IconChevronRight size={16} />

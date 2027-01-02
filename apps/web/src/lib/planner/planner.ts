@@ -1,5 +1,8 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
 import { type Interval, mergeIntervals, type PlayWindow } from '@lol/shared'
+import { m } from '@paraglide/messages.js'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
+import { formatDate } from '../i18n/format.ts'
 import { DAYS_PER_WEEK, type DayIntervals } from './availability-grid.ts'
 
 /**
@@ -13,8 +16,6 @@ import { DAYS_PER_WEEK, type DayIntervals } from './availability-grid.ts'
  *   - who is missing, and is the summary still provisional?
  *   - what do we call this week?
  */
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** Intervals merged and sorted, and all seven days present — the shape the grid paints. */
 function normaliseDays(days: readonly DayIntervals[]): DayIntervals[] {
@@ -64,9 +65,10 @@ export function playableWindowCount(week: PlannerWeekDto): number {
 }
 
 /** The pill's sentence: the count with the noun agreeing, so the header never says "1 windows". */
-export function playableWindowLabel(week: PlannerWeekDto): string {
+export function playableWindowLabel(week: PlannerWeekDto, locale: Locale = getLocale()): string {
   const count = playableWindowCount(week)
-  return `${count} playable window${count === 1 ? '' : 's'}`
+  const message = count === 1 ? m.planner_playable_window_one : m.planner_playable_window_other
+  return message({ count }, { locale }) as string
 }
 
 /** One ranked list: more people first, then the longer session, then the earlier evening. */
@@ -131,21 +133,43 @@ export function currentWeekStart(today: string): string {
  * The week as a range of dates: `23–29 Nov`, `30 Nov – 6 Dec`, or `28 Dec 2026 – 3 Jan 2027`.
  *
  * A planner labelled only "this week" forces the reader to work out which Monday it means from
- * today's date; the dates are the answer, so they are always shown.
+ * today's date; the dates are the answer, so they are always shown. The formatting is `Intl`'s,
+ * so the same range reads naturally in every locale.
  */
-export function weekRange(startsOn: string): string {
+export function weekRange(startsOn: string, locale: Locale = getLocale()): string {
   const endsOn = addDays(startsOn, 6)
-  const [startYear, startMonth, startDay] = startsOn.split('-')
-  const [endYear, endMonth, endDay] = endsOn.split('-')
-
-  const start = `${Number(startDay)} ${MONTHS[Number(startMonth) - 1] ?? startMonth}`
-  const end = `${Number(endDay)} ${MONTHS[Number(endMonth) - 1] ?? endMonth}`
+  const startMs = Date.parse(`${startsOn}T00:00:00Z`)
+  const endMs = Date.parse(`${endsOn}T00:00:00Z`)
+  const startYear = startsOn.slice(0, 4)
+  const endYear = endsOn.slice(0, 4)
+  const startMonth = startsOn.slice(5, 7)
+  const endMonth = endsOn.slice(5, 7)
 
   // the year is only worth the width when it changes; a range inside one month only needs it once
-  if (startYear !== endYear) return `${start} ${startYear} – ${end} ${endYear}`
-  if (startMonth !== endMonth) return `${start} – ${end}`
+  if (startYear !== endYear) {
+    const withYear: Intl.DateTimeFormatOptions = {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }
+    return `${formatDate(startMs, locale, withYear)} – ${formatDate(endMs, locale, withYear)}`
+  }
 
-  return `${Number(startDay)}–${Number(endDay)} ${MONTHS[Number(startMonth) - 1] ?? startMonth}`
+  const dayMonth: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }
+  if (startMonth !== endMonth) {
+    return `${formatDate(startMs, locale, dayMonth)} – ${formatDate(endMs, locale, dayMonth)}`
+  }
+
+  return `${formatDate(startMs, locale, { day: 'numeric', timeZone: 'UTC' })}–${formatDate(
+    endMs,
+    locale,
+    { day: 'numeric', timeZone: 'UTC' },
+  )} ${formatDate(startMs, locale, { month: 'short', timeZone: 'UTC' })}`
 }
 
 /**
@@ -166,15 +190,23 @@ export function isoWeekNumber(startsOn: string): number {
  * Everything a week tab needs to be unambiguous: its relative name when it has one, the dates it
  * covers, and its ISO week. A past week has no relative name — the dates carry it.
  */
-export function weekHeading(startsOn: string, windowStart: string): string {
+export function weekHeading(
+  startsOn: string,
+  windowStart: string,
+  locale: Locale = getLocale(),
+): string {
   const relative =
     startsOn === windowStart
-      ? 'This week'
+      ? m.planner_this_week({}, { locale })
       : startsOn === addDays(windowStart, 7)
-        ? 'Next week'
+        ? m.planner_week_next({}, { locale })
         : null
 
-  const parts = [relative, weekRange(startsOn), `Week ${isoWeekNumber(startsOn)}`]
+  const parts = [
+    relative,
+    weekRange(startsOn, locale),
+    m.planner_week_label({ week: isoWeekNumber(startsOn) }, { locale }),
+  ]
   return parts.filter((part) => part !== null).join(' · ')
 }
 

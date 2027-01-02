@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { formatWeekday } from '../../lib/i18n/format.ts'
 import { formatMinute, SLOT_MINUTES } from '../../lib/planner/availability-grid.ts'
 import { dateOfWeekDay } from '../../lib/planner/planner.ts'
 import { columnsFor, rowHeightFor, visibleDays } from '../../lib/planner/week-view.ts'
@@ -20,12 +21,11 @@ import styles from './PlannerGrid.module.css'
  * paint gestures and the stored intervals never learn about the slice.
  */
 
-export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 
 /** `Tue 19:00` — the name of a cell, used for labels, tooltips and test queries alike. */
 export function cellName(dayOfWeek: number, minute: number): string {
-  return `${DAY_LABELS[dayOfWeek]} ${formatMinute(minute)}`
+  return `${formatWeekday(dayOfWeek)} ${formatMinute(minute)}`
 }
 
 export function WeekGridFrame({
@@ -62,7 +62,7 @@ export function WeekGridFrame({
       <div />
       {days.map((dayOfWeek) => (
         <div key={DAY_KEYS[dayOfWeek]} className={styles.dayHead}>
-          <span className={styles.dayName}>{DAY_LABELS[dayOfWeek]}</span>
+          <span className={styles.dayName}>{formatWeekday(dayOfWeek)}</span>
           {startsOn && <span className={styles.dayDate}>{dateOfWeekDay(startsOn, dayOfWeek)}</span>}
         </div>
       ))}

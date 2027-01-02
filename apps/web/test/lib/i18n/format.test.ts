@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { getLocale, overwriteGetLocale } from '@paraglide/runtime.js'
-import { formatDate, formatTime, formatWinrate } from '../../../src/lib/i18n/format.ts'
+import {
+  formatDate,
+  formatTime,
+  formatWeekday,
+  formatWinrate,
+  weekdayLabels,
+} from '../../../src/lib/i18n/format.ts'
 
 const originalGetLocale = getLocale
 
@@ -57,6 +63,32 @@ describe('formatTime', () => {
   test('24-hour clock in both locales', () => {
     expect(formatTime(instant, 'en', 'UTC')).toBe('18:04')
     expect(formatTime(instant, 'de', 'UTC')).toBe('18:04')
+  })
+})
+
+describe('formatWeekday', () => {
+  test('the Monday-based index reads as the short weekday in each locale', () => {
+    expect(formatWeekday(0, 'en')).toBe('Mon')
+    expect(formatWeekday(0, 'de')).toBe('Mo')
+    expect(formatWeekday(6, 'en')).toBe('Sun')
+    expect(formatWeekday(6, 'de')).toBe('So')
+  })
+
+  test('without a locale argument the reader’s locale is used', () => {
+    overwriteGetLocale(() => 'de')
+    expect(formatWeekday(1)).toBe('Di')
+  })
+})
+
+describe('weekdayLabels', () => {
+  test('seven labels, Monday first, in the reader’s locale', () => {
+    expect(weekdayLabels('en')).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+    expect(weekdayLabels('de')).toEqual(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+  })
+
+  test('without a locale argument the reader’s locale is used', () => {
+    overwriteGetLocale(() => 'de')
+    expect(weekdayLabels()).toEqual(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
   })
 })
 

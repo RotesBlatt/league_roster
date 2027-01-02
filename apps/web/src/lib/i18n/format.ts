@@ -37,3 +37,22 @@ export function formatWinrate(winrate: number | null, locale: Locale = getLocale
   if (winrate === null) return '–'
   return m.stats_winrate({ value: winrate }, { locale }) as string
 }
+
+/**
+ * A fixed Monday-based UTC date, so a weekday label never depends on the reader's calendar: the
+ * index is the planner's own (0 = Monday … 6 = Sunday), formatted as the short weekday.
+ */
+const MONDAY_ANCHOR = Date.UTC(2024, 0, 1) // 2024-01-01 was a Monday
+
+/** `Mon` / `Mo` — the short weekday name for the planner's Monday-based day index. */
+export function formatWeekday(dayOfWeek: number, locale: Locale = getLocale()): string {
+  return formatDate(MONDAY_ANCHOR + dayOfWeek * 86_400_000, locale, {
+    weekday: 'short',
+    timeZone: 'UTC',
+  })
+}
+
+/** The seven weekday labels, Monday first — the day axis and the day tabs share one source. */
+export function weekdayLabels(locale: Locale = getLocale()): string[] {
+  return Array.from({ length: 7 }, (_, dayOfWeek) => formatWeekday(dayOfWeek, locale))
+}
