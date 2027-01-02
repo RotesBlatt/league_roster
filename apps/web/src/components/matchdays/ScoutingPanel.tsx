@@ -1,4 +1,5 @@
 import { Alert, Anchor, Button, Group, Paper, Stack, Text, Textarea } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { useState } from 'react'
 import { useImportEnemyPlayers, useUpdateEnemyPlayer } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
@@ -68,11 +69,11 @@ export function ScoutingPanel({
     <Paper withBorder p="md">
       <Stack gap="sm">
         <Group justify="space-between" align="baseline" wrap="wrap">
-          <Text fw={600}>Opponent</Text>
+          <Text fw={600}>{m.matchday_scouting_opponent()}</Text>
           <Group gap="sm" wrap="wrap">
             {teamMultisearchUrl ? (
               <Anchor href={teamMultisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-                Our multisearch ↗
+                {m.matchday_scouting_our_multisearch()}
               </Anchor>
             ) : null}
           </Group>
@@ -90,7 +91,7 @@ export function ScoutingPanel({
         {!showPaste && multisearchUrl ? (
           <Group gap="sm" align="center" wrap="wrap">
             <Anchor href={multisearchUrl} target="_blank" rel="noopener noreferrer" size="xs">
-              Opponent multisearch ↗
+              {m.matchday_scouting_opponent_multisearch()}
             </Anchor>
             {players.length === 0 ? (
               <Button
@@ -100,11 +101,11 @@ export function ScoutingPanel({
                 loading={importPlayers.isPending}
                 onClick={() => importPlayers.mutate({ multisearchUrl })}
               >
-                Import accounts from the link
+                {m.matchday_scouting_import_from_link()}
               </Button>
             ) : (
               <Text size="xs" c="dimmed">
-                Accounts are imported.
+                {m.matchday_scouting_accounts_imported()}
               </Text>
             )}
             <Button
@@ -113,7 +114,7 @@ export function ScoutingPanel({
               disabled={!canEdit}
               onClick={() => setEditing(true)}
             >
-              Change link
+              {m.matchday_scouting_change_link()}
             </Button>
           </Group>
         ) : null}
@@ -125,7 +126,7 @@ export function ScoutingPanel({
             size="xs"
             minRows={3}
             disabled={!canEdit}
-            placeholder="op.gg multisearch link or Name#TAG per line"
+            placeholder={m.matchday_scouting_paste_placeholder()}
             value={text}
             onChange={(event) => setText(event.currentTarget.value)}
           />
@@ -163,11 +164,11 @@ export function ScoutingPanel({
               loading={importPlayers.isPending}
               onClick={submit}
             >
-              Import ({previewAccounts.length})
+              {m.matchday_scouting_import_count({ count: previewAccounts.length })}
             </Button>
             {trimmed !== '' ? (
               <Button size="xs" variant="subtle" disabled={!canEdit} onClick={() => setText('')}>
-                Clear
+                {m.matchday_scouting_clear()}
               </Button>
             ) : null}
             {multisearchUrl ? (
@@ -180,7 +181,7 @@ export function ScoutingPanel({
                   setText('')
                 }}
               >
-                Cancel
+                {m.matchday_scouting_cancel()}
               </Button>
             ) : null}
           </Group>
@@ -194,15 +195,18 @@ export function ScoutingPanel({
         {importPlayers.isSuccess ? (
           <Alert color="teal" variant="light" p="xs">
             <Text size="xs">
-              {importPlayers.data.added} new · {importPlayers.data.kept} known ·{' '}
-              {importPlayers.data.ignored} hidden
+              {m.matchday_scouting_import_summary({
+                added: importPlayers.data.added,
+                kept: importPlayers.data.kept,
+                ignored: importPlayers.data.ignored,
+              })}
             </Text>
           </Alert>
         ) : null}
 
         {players.length === 0 ? (
           <Text size="sm" c="dimmed">
-            No players recorded yet.
+            {m.matchday_scouting_no_players()}
           </Text>
         ) : (
           <EnemyTable
@@ -216,7 +220,7 @@ export function ScoutingPanel({
         {opponentNote ? (
           <Stack gap={0}>
             <Text size="xs" fw={600}>
-              Note about the opponent
+              {m.matchday_scouting_opponent_note()}
             </Text>
             <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
               {opponentNote}

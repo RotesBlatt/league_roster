@@ -1,5 +1,6 @@
 import { buildEnemyProfileLinks } from '@lol/shared'
 import { Anchor, Table, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { applyEnemyChange, type EnemyState } from '../../lib/matchdays/scouting.ts'
 import { RoleSelect } from '../ui/RoleSelect.tsx'
 import { Select } from '../ui/Select.tsx'
@@ -49,10 +50,10 @@ export function EnemyTable({
       <Table verticalSpacing="xs" horizontalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
-            <Table.Th w={130}>Rolle</Table.Th>
-            <Table.Th>Account</Table.Th>
-            <Table.Th w={140}>Profile</Table.Th>
-            <Table.Th w={110}>Kind</Table.Th>
+            <Table.Th w={130}>{m.matchday_scouting_col_role()}</Table.Th>
+            <Table.Th>{m.matchday_scouting_col_account()}</Table.Th>
+            <Table.Th w={140}>{m.matchday_scouting_col_profile()}</Table.Th>
+            <Table.Th w={110}>{m.matchday_scouting_col_kind()}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -68,7 +69,7 @@ export function EnemyTable({
                 <Table.Td>
                   <RoleSelect
                     compact
-                    ariaLabel="Rolle"
+                    ariaLabel={m.matchday_scouting_col_role()}
                     disabled={disabled}
                     value={player.position}
                     onChange={(position) => change(player, { position })}
@@ -79,7 +80,7 @@ export function EnemyTable({
                   <Text size="sm">
                     {player.gameName === null
                       ? player.kind === 'coach'
-                        ? 'Coach'
+                        ? m.matchday_scouting_kind_coach()
                         : '—'
                       : `${player.gameName}#${player.tagLine}`}
                   </Text>
@@ -93,7 +94,7 @@ export function EnemyTable({
                   ) : (
                     <Text size="xs">
                       <Anchor href={links.opgg} target="_blank" rel="noopener noreferrer">
-                        OP.gg
+                        {m.matchday_scouting_opgg()}
                       </Anchor>
                       {' · '}
                       <Anchor
@@ -101,7 +102,7 @@ export function EnemyTable({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        DeepLoL
+                        {m.matchday_scouting_deeplol()}
                       </Anchor>
                     </Text>
                   )}
@@ -109,14 +110,14 @@ export function EnemyTable({
 
                 <Table.Td>
                   <Select
-                    ariaLabel="Kind"
+                    ariaLabel={m.matchday_scouting_col_kind()}
                     disabled={disabled}
                     value={player.kind}
                     onChange={(value) => change(player, { kind: value as EnemyState['kind'] })}
                     options={[
-                      { value: 'player', label: 'Player' },
-                      { value: 'sub', label: 'Sub' },
-                      { value: 'coach', label: 'Coach' },
+                      { value: 'player', label: m.matchday_scouting_kind_player() },
+                      { value: 'sub', label: m.matchday_scouting_kind_sub() },
+                      { value: 'coach', label: m.matchday_scouting_kind_coach() },
                     ]}
                   />
                 </Table.Td>

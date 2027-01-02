@@ -407,7 +407,7 @@ describe('the scouting panel (§5, §6)', () => {
 
   test('a coach with no account renders no profile link — not a dead one (§6.1)', async () => {
     renderPage()
-    // wait on the player row, not on "Coach": that word is also an option in the `Kind` select
+    // wait on the player row, not on "Coach": that word is also an option in the `Type` select
     await screen.findByText('Chimmi Changa#POA')
 
     // one player row, one coach row: exactly one pair of links
@@ -420,7 +420,7 @@ describe('the scouting panel (§5, §6)', () => {
     await screen.findByText('Chimmi Changa#POA')
 
     // the first player is TOP; give them JGL
-    const roleSelect = screen.getAllByRole('combobox', { name: 'Rolle' })[0]!
+    const roleSelect = screen.getAllByRole('combobox', { name: 'Role' })[0]!
     fireEvent.click(roleSelect)
     // Mantine keeps every select's dropdown mounted, so scope the option to this select's listbox
     const listbox = document.getElementById(roleSelect.getAttribute('aria-controls')!)!
@@ -440,7 +440,7 @@ describe('the scouting panel (§5, §6)', () => {
     renderPage()
     await screen.findByText('Chimmi Changa#POA')
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Kind' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Type' })[0]!)
     fireEvent.click(screen.getByRole('option', { name: 'Coach' }))
 
     await waitFor(() => expect(apiState.sentEnemyPatch).toBeDefined())
@@ -587,9 +587,9 @@ describe('metadata, archive and delete (§9, §12)', () => {
     const note = screen.getAllByPlaceholderText(/Note, e.g./)[0] as HTMLInputElement
     expect(note.disabled).toBe(true)
 
-    const role = screen.getAllByRole('combobox', { name: 'Rolle' })[0] as HTMLInputElement
+    const role = screen.getAllByRole('combobox', { name: 'Role' })[0] as HTMLInputElement
     expect(role.disabled).toBe(true)
-    const kind = screen.getAllByRole('button', { name: 'Kind' })[0] as HTMLButtonElement
+    const kind = screen.getAllByRole('button', { name: 'Type' })[0] as HTMLButtonElement
     expect(kind.disabled).toBe(true)
     const paste = screen.getByPlaceholderText(/multisearch link or Name#TAG/) as HTMLTextAreaElement
     expect(paste.disabled).toBe(true)
@@ -612,7 +612,7 @@ describe('metadata, archive and delete (§9, §12)', () => {
       true,
     )
     expect(
-      (screen.getAllByRole('combobox', { name: 'Rolle' })[0] as HTMLInputElement).disabled,
+      (screen.getAllByRole('combobox', { name: 'Role' })[0] as HTMLInputElement).disabled,
     ).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Unarchive' }))
