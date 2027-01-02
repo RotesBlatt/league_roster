@@ -15,6 +15,7 @@ const options = {
   width: 120,
   height: 60,
   margin: { top: 10, right: 10, bottom: 10, left: 10 },
+  locale: 'en' as const,
 }
 
 describe('buildRankChart', () => {
@@ -177,7 +178,12 @@ describe('buildRankChart', () => {
           lp: 0,
         }),
       ],
-      { width: 200, height: 120, margin: { top: 10, right: 10, bottom: 20, left: 40 } },
+      {
+        width: 200,
+        height: 120,
+        margin: { top: 10, right: 10, bottom: 20, left: 40 },
+        locale: 'en',
+      },
     )
 
     expect(chart?.yTicks.map((tick) => tick.label)).toEqual([

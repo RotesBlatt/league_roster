@@ -1,4 +1,6 @@
 import type { Division, Queue, Tier } from '@lol/shared'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
+import { formatDate } from '../i18n/format.ts'
 import { rankLabel, rankLpText } from './rank.ts'
 
 /**
@@ -12,26 +14,25 @@ export const RANK_QUEUE_LABELS: Record<Queue, string> = {
   ranked5: 'Ranked 5v5',
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-const shortDateFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-export function rankHistoryDateLabel(recordedAt: number): string {
-  return dateFormatter.format(recordedAt)
+export function rankHistoryDateLabel(recordedAt: number, locale: Locale = getLocale()): string {
+  return formatDate(recordedAt, locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 }
 
 /** Short axis tick date, without the year the tooltip already carries. */
-export function rankHistoryShortDateLabel(recordedAt: number): string {
-  return shortDateFormatter.format(recordedAt)
+export function rankHistoryShortDateLabel(
+  recordedAt: number,
+  locale: Locale = getLocale(),
+): string {
+  return formatDate(recordedAt, locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  })
 }
 
 /** "Platinum IV · 20 LP" — LP for every tier here, unlike the profile account row. */
@@ -57,6 +58,7 @@ export function rankHistoryEntryLabel(
     lp: number | null
     recordedAt: number
   },
+  locale: Locale = getLocale(),
 ): string {
-  return `${RANK_QUEUE_LABELS[queue]} · ${rankHistoryRankLabel(entry)} · ${rankHistoryDateLabel(entry.recordedAt)}`
+  return `${RANK_QUEUE_LABELS[queue]} · ${rankHistoryRankLabel(entry)} · ${rankHistoryDateLabel(entry.recordedAt, locale)}`
 }

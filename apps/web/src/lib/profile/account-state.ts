@@ -6,23 +6,26 @@
  * components only decide *where* it goes.
  */
 
+import { getLocale, type Locale } from '@paraglide/runtime.js'
+import { formatDate } from '../i18n/format.ts'
+
 /** The sentence the profile alert uses; the badge tooltip reuses it, so the two cannot disagree. */
 export const UNREADABLE_NOTICE =
   'Riot can no longer read this account. Remove it here and add it again.'
 
 /**
- * "re-resolved 29 Nov 2026".
+ * "re-resolved 29 Nov 2026" (en) / "re-resolved 29. Nov. 2026" (de).
  *
  * UTC on purpose: the stamp is a server event, and a viewer in another zone must not see it move by
- * a day. Month names are `en-GB` like the rest of the app's badge copy.
+ * a day.
  */
-export function reResolvedLabel(ms: number): string {
-  const date = new Intl.DateTimeFormat('en-GB', {
+export function reResolvedLabel(ms: number, locale: Locale = getLocale()): string {
+  const date = formatDate(ms, locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(ms)
+  })
 
   return `re-resolved ${date}`
 }

@@ -13,7 +13,10 @@ import {
 describe('reResolvedLabel', () => {
   test('names the day Riot handed back a new puuid', () => {
     // UTC on purpose: the stamp is a server event, and the badge must not move by a day per viewer
-    expect(reResolvedLabel(Date.UTC(2026, 10, 29, 12, 0, 0))).toBe('re-resolved 29 Nov 2026')
+    expect(reResolvedLabel(Date.UTC(2026, 10, 29, 12, 0, 0), 'en')).toBe('re-resolved 29 Nov 2026')
+    expect(reResolvedLabel(Date.UTC(2026, 10, 29, 12, 0, 0), 'de')).toBe(
+      're-resolved 29. Nov. 2026',
+    )
   })
 })
 

@@ -1,5 +1,6 @@
 import type { MemberDto } from '@lol/api/schema-types'
 import { Box, Group, Menu, Stack, Text } from '@mantine/core'
+import { formatDate } from '../../lib/i18n/format.ts'
 import type { MemberPatch } from '../../lib/team/members.ts'
 import { OverflowMenu } from '../ui/OverflowMenu.tsx'
 import { Tag } from '../ui/Tag.tsx'
@@ -55,7 +56,7 @@ export function MemberList({
               <Menu.Label>Joined</Menu.Label>
               <Box px="sm" pb="xs">
                 <Text size="sm" c="dimmed" ff="monospace">
-                  {new Date(member.createdAt).toLocaleDateString()}
+                  {formatDate(member.createdAt)}
                 </Text>
               </Box>
 

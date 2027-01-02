@@ -35,5 +35,6 @@
   "unsaved_warning_title": "Unsaved changes",
   "unsaved_warning_body": "Your planner changes are not saved yet. Switching the language discards them.",
   "unsaved_warning_cancel": "Cancel",
-  "unsaved_warning_confirm": "Switch anyway"
+  "unsaved_warning_confirm": "Switch anyway",
+  "stats_winrate": "{value}%"
 }

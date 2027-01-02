@@ -278,7 +278,7 @@ describe('StatsPage player table', () => {
     fireEvent.click(row)
     const detail = await screen.findByTestId('player-detail-u1')
     expect(await screen.findByText('scrim note')).toBeDefined()
-    expect(detail.textContent).toContain('25.11.2026')
+    expect(detail.textContent).toContain('25/11/2026')
     expect(screen.getByRole('button', { name: /Enter a game/ })).toBeDefined()
   })
 
@@ -362,6 +362,6 @@ describe('StatsPage player table', () => {
     expect(strip.textContent).toContain('W / L')
     expect(strip.textContent).toContain('38 / 25')
     expect(strip.textContent).toContain('Last played')
-    expect(strip.textContent).toContain('25.11.2026')
+    expect(strip.textContent).toContain('25/11/2026')
   })
 })

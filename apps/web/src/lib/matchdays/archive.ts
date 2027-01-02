@@ -1,5 +1,7 @@
 import { MATCHDAY_TYPES, type TypeSummary } from '@lol/shared'
 import { m } from '@paraglide/messages.js'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
+import { formatDate } from '../i18n/format.ts'
 import type { Tone } from '../ui/tone.ts'
 
 /**
@@ -238,18 +240,19 @@ export function rolesAssigned(
 }
 
 /**
- * `2026-12-06` → `So. 06.12.` — the header's date, in the shape people write it.
+ * `2026-12-06` → `Sun 06 Dec` (en) / `So., 06. Dez.` (de) — the header's date, in the shape people
+ * write it.
  *
  * Formatted in **UTC on purpose**: the value is a calendar date, not an instant, so letting the
  * browser's zone shift it would turn a Sunday matchday into a Saturday one for a member abroad (§7).
  */
-export function formatDayLabel(playDate: string): string {
+export function formatDayLabel(playDate: string, locale: Locale = getLocale()): string {
   const date = new Date(`${playDate}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return playDate
-  return new Intl.DateTimeFormat('en-GB', {
+  return formatDate(date.getTime(), locale, {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
     timeZone: 'UTC',
-  }).format(date)
+  })
 }

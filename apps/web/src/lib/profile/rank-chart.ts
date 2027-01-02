@@ -1,5 +1,6 @@
 import type { RankHistoryDto } from '@lol/api/schema-types'
 import { type Division, ladderScore, QUEUES, type Queue, TIERS, type Tier } from '@lol/shared'
+import type { Locale } from '@paraglide/runtime.js'
 import { TIER_LABELS } from './rank.ts'
 import { rankHistoryShortDateLabel } from './rank-history.ts'
 
@@ -74,6 +75,8 @@ export type RankChartOptions = {
   margin?: Partial<RankChartMargin>
   /** Shared across per-queue graphs so their date axes line up. */
   timeDomain?: { minTime: number; maxTime: number }
+  /** The axis dates read in this locale; omitted means the reader's. */
+  locale?: Locale
 }
 
 const DEFAULT_MARGIN: RankChartMargin = { top: 20, right: 16, bottom: 32, left: 56 }
@@ -103,7 +106,7 @@ export function buildRankCharts(
 
 export function buildRankChart(
   rows: readonly RankHistoryDto[],
-  { width, height, margin: marginOverrides, timeDomain }: RankChartOptions,
+  { width, height, margin: marginOverrides, timeDomain, locale }: RankChartOptions,
 ): RankChart | null {
   if (rows.length === 0) return null
 
@@ -206,7 +209,7 @@ export function buildRankChart(
     return { queue, segments }
   })
 
-  const xTicks = buildXTicks({ minTime, maxTime, xFor })
+  const xTicks = buildXTicks({ minTime, maxTime, xFor, locale })
   const yTicks = buildYTicks({ yMin, yMax, yFor })
 
   return {
@@ -227,10 +230,12 @@ function buildXTicks({
   minTime,
   maxTime,
   xFor,
+  locale,
 }: {
   minTime: number
   maxTime: number
   xFor: (recordedAt: number) => number
+  locale?: Locale
 }): RankChartXTick[] {
   const span = maxTime - minTime
   const tickCount = span === 0 ? 1 : span < 2 * DAY_MS ? 2 : 4
@@ -240,7 +245,7 @@ function buildXTicks({
     const recordedAt = minTime + span * fraction
     return {
       x: xFor(recordedAt),
-      label: rankHistoryShortDateLabel(Math.round(recordedAt)),
+      label: rankHistoryShortDateLabel(Math.round(recordedAt), locale),
     }
   })
 }

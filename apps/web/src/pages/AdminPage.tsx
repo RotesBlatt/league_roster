@@ -27,6 +27,7 @@ import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Panel } from '../components/ui/Panel.tsx'
 import { SectionPanel } from '../components/ui/SectionPanel.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
+import { formatDate } from '../lib/i18n/format.ts'
 import { INVITE_TONES, inviteState } from '../lib/team/invites.ts'
 import type { MemberPatch } from '../lib/team/members.ts'
 import { teamRole } from '../lib/team/route.ts'
@@ -184,9 +185,7 @@ export function AdminPage() {
                         </Table.Td>
                         <Table.Td>
                           <Text size="sm" c="dimmed" ff="monospace">
-                            {invite.expiresAt
-                              ? new Date(invite.expiresAt).toLocaleDateString()
-                              : 'never'}
+                            {invite.expiresAt ? formatDate(invite.expiresAt) : 'never'}
                           </Text>
                         </Table.Td>
                         <Table.Td>
@@ -285,7 +284,7 @@ export function AdminPage() {
                       </Table.Td>
                       <Table.Td>
                         <Text size="sm" c="dimmed" ff="monospace">
-                          {new Date(member.createdAt).toLocaleDateString()}
+                          {formatDate(member.createdAt)}
                         </Text>
                       </Table.Td>
                       <Table.Td align="right">

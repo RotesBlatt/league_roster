@@ -165,7 +165,7 @@ describe('StatsPage on mobile', () => {
     const detail = await screen.findByTestId('player-detail-u1')
 
     expect(await within(detail).findByText('scrim note')).toBeDefined()
-    expect(detail.textContent).toContain('25.11.2026')
+    expect(detail.textContent).toContain('25/11/2026')
     const logTable = within(detail)
       .getAllByRole('table')
       .find((table) => within(table).queryByRole('columnheader', { name: 'Note' }))

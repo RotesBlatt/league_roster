@@ -32,29 +32,39 @@ describe('rank history labels', () => {
   })
 
   test('the date is a readable UTC day', () => {
-    expect(rankHistoryDateLabel(at)).toBe('2 Dec 2026')
+    expect(rankHistoryDateLabel(at, 'en')).toBe('2 Dec 2026')
+    expect(rankHistoryDateLabel(at, 'de')).toBe('2. Dez. 2026')
   })
 
   test('the axis date keeps the day and month only', () => {
-    expect(rankHistoryShortDateLabel(at)).toBe('2 Dec')
+    expect(rankHistoryShortDateLabel(at, 'en')).toBe('2 Dec')
+    expect(rankHistoryShortDateLabel(at, 'de')).toBe('2. Dez.')
   })
 
   test('a hover detail names queue, rank, LP and date', () => {
     expect(
-      rankHistoryEntryLabel('solo', {
-        tier: 'PLATINUM',
-        division: 'IV',
-        lp: 20,
-        recordedAt: at,
-      }),
+      rankHistoryEntryLabel(
+        'solo',
+        {
+          tier: 'PLATINUM',
+          division: 'IV',
+          lp: 20,
+          recordedAt: at,
+        },
+        'en',
+      ),
     ).toBe('Solo · Platinum IV · 20 LP · 2 Dec 2026')
     expect(
-      rankHistoryEntryLabel('flex', {
-        tier: null,
-        division: null,
-        lp: null,
-        recordedAt: at,
-      }),
-    ).toBe('Flex · Unranked · 2 Dec 2026')
+      rankHistoryEntryLabel(
+        'flex',
+        {
+          tier: null,
+          division: null,
+          lp: null,
+          recordedAt: at,
+        },
+        'de',
+      ),
+    ).toBe('Flex · Unranked · 2. Dez. 2026')
   })
 })

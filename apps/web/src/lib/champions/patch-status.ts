@@ -1,4 +1,6 @@
 import type { ChampionsDto } from '@lol/api/schema-types'
+import { getLocale, type Locale } from '@paraglide/runtime.js'
+import { formatDate } from '../i18n/format.ts'
 
 /**
  * What the header says about the champion cache (hexserve-champion-data.md §5).
@@ -23,30 +25,34 @@ export type PatchStatusView =
       tooltip: string
     }
 
-/** "19.11." — `de-DE` already carries the trailing dot. */
-function shortDate(ms: number, timeZone?: string): string {
-  return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', timeZone }).format(ms)
+/** "19/11" (en) / "19.11." (de) — the locale's own short date. */
+function shortDate(ms: number, locale: Locale, timeZone?: string): string {
+  return formatDate(ms, locale, { day: '2-digit', month: '2-digit', timeZone })
 }
 
-/** "19.11.2026, 18:40" */
-function exactTime(ms: number, timeZone?: string): string {
-  return new Intl.DateTimeFormat('de-DE', {
+/** "19/11/2026, 18:40" (en) / "19.11.2026, 18:40" (de) */
+function exactTime(ms: number, locale: Locale, timeZone?: string): string {
+  return formatDate(ms, locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     timeZone,
-  }).format(ms)
+  })
 }
 
-export function patchStatusView(dto: ChampionsDto, timeZone?: string): PatchStatusView {
+export function patchStatusView(
+  dto: ChampionsDto,
+  locale: Locale = getLocale(),
+  timeZone?: string,
+): PatchStatusView {
   if (dto.patch === null) return { kind: 'empty' }
 
   const tone = dto.state === 'current' ? 'current' : 'previous'
   const text = [
     `Patch ${dto.patch}`,
-    dto.patchPublishedAt === null ? null : shortDate(dto.patchPublishedAt, timeZone),
+    dto.patchPublishedAt === null ? null : shortDate(dto.patchPublishedAt, locale, timeZone),
     // the patch label alone would read identically one patch behind; the reader is allowed to know
     tone === 'previous' ? 'stale' : null,
   ]
@@ -54,8 +60,10 @@ export function patchStatusView(dto: ChampionsDto, timeZone?: string): PatchStat
     .join(' · ')
 
   const tooltip = [
-    dto.patchPublishedAt === null ? null : `published ${exactTime(dto.patchPublishedAt, timeZone)}`,
-    dto.fetchedAt === null ? null : `fetched ${exactTime(dto.fetchedAt, timeZone)}`,
+    dto.patchPublishedAt === null
+      ? null
+      : `published ${exactTime(dto.patchPublishedAt, locale, timeZone)}`,
+    dto.fetchedAt === null ? null : `fetched ${exactTime(dto.fetchedAt, locale, timeZone)}`,
   ]
     .filter((part): part is string => part !== null)
     .join(' · ')

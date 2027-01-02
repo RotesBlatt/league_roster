@@ -28,25 +28,35 @@ const snapshot = (overrides: Partial<ChampionsDto> = {}): ChampionsDto => ({
 
 describe('patchStatusView', () => {
   test('the current patch reads as patch plus the day it was published', () => {
-    const view = patchStatusView(snapshot(), 'UTC')
+    const view = patchStatusView(snapshot(), 'de', 'UTC')
 
     expect(view).toMatchObject({
       kind: 'patch',
       tone: 'current',
       text: 'Patch 16.23.1 · 19.11.',
     })
+
+    const enView = patchStatusView(snapshot(), 'en', 'UTC')
+    expect(enView).toMatchObject({
+      kind: 'patch',
+      tone: 'current',
+      text: 'Patch 16.23.1 · 19/11',
+    })
   })
 
   test('the tooltip carries both exact instants, so "why does it say that" is answerable', () => {
-    const view = patchStatusView(snapshot(), 'UTC')
+    const view = patchStatusView(snapshot(), 'de', 'UTC')
 
     expect(view.kind === 'patch' && view.tooltip).toContain('19.11.2026')
     expect(view.kind === 'patch' && view.tooltip).toContain('18:40')
     expect(view.kind === 'patch' && view.tooltip).toContain('18:45')
+
+    const enView = patchStatusView(snapshot(), 'en', 'UTC')
+    expect(enView.kind === 'patch' && enView.tooltip).toContain('19/11/2026, 18:40')
   })
 
   test('the same labels from an older patch are marked stale, not silently identical', () => {
-    const view = patchStatusView(snapshot({ state: 'previous' }), 'UTC')
+    const view = patchStatusView(snapshot({ state: 'previous' }), 'de', 'UTC')
 
     expect(view).toMatchObject({ kind: 'patch', tone: 'previous' })
     expect(view.kind === 'patch' && view.text).toContain('stale')
@@ -54,19 +64,23 @@ describe('patchStatusView', () => {
 
   test('no cache at all is its own answer, not a patch with a blank date', () => {
     expect(
-      patchStatusView(snapshot({ patch: null, state: 'empty', patchPublishedAt: null }), 'UTC'),
+      patchStatusView(
+        snapshot({ patch: null, state: 'empty', patchPublishedAt: null }),
+        'en',
+        'UTC',
+      ),
     ).toEqual({ kind: 'empty' })
   })
 
   test('a patch row without a publication date still renders the patch, minus the date', () => {
-    const view = patchStatusView(snapshot({ patchPublishedAt: null }), 'UTC')
+    const view = patchStatusView(snapshot({ patchPublishedAt: null }), 'en', 'UTC')
 
     expect(view).toMatchObject({ kind: 'patch', text: 'Patch 16.23.1' })
   })
 
   test('the date follows the injected zone, so it can be shown where the team lives', () => {
     // 18:40Z is 19:40 in Berlin — the day is the same, the tooltip time is not
-    const view = patchStatusView(snapshot(), 'Europe/Berlin')
+    const view = patchStatusView(snapshot(), 'de', 'Europe/Berlin')
 
     expect(view.kind === 'patch' && view.tooltip).toContain('19:40')
   })

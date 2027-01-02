@@ -1,6 +1,7 @@
 import type { InviteDto } from '@lol/api/schema-types'
 import { Box, CopyButton, Group, Menu, Stack, Text } from '@mantine/core'
 import { IconCheck, IconCopy } from '@tabler/icons-react'
+import { formatDate } from '../../lib/i18n/format.ts'
 import { INVITE_TONES, inviteState } from '../../lib/team/invites.ts'
 import { OverflowMenu } from '../ui/OverflowMenu.tsx'
 import { Tag } from '../ui/Tag.tsx'
@@ -69,7 +70,7 @@ export function InviteList({
                 <Menu.Label>Expires</Menu.Label>
                 <Box px="sm" pb="xs">
                   <Text size="sm" c="dimmed" ff="monospace">
-                    {invite.expiresAt ? new Date(invite.expiresAt).toLocaleDateString() : 'never'}
+                    {invite.expiresAt ? formatDate(invite.expiresAt) : 'never'}
                   </Text>
                 </Box>
 

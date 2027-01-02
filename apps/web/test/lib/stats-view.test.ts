@@ -44,24 +44,28 @@ const game = (overrides: Partial<MatchGameDto> = {}): MatchGameDto =>
   }) as MatchGameDto
 
 describe('formatStatsDate', () => {
-  test('renders the day, month and year the screenshot shows', () => {
-    expect(formatStatsDate('2026-11-25T18:04:00.000Z', 'Europe/Berlin')).toBe('25.11.2026')
+  test('renders the day, month and year in each locale’s own style', () => {
+    expect(formatStatsDate('2026-11-25T18:04:00.000Z', 'en', 'Europe/Berlin')).toBe('25/11/2026')
+    expect(formatStatsDate('2026-11-25T18:04:00.000Z', 'de', 'Europe/Berlin')).toBe('25.11.2026')
   })
 
   test('an unparseable instant is a dash', () => {
-    expect(formatStatsDate('nope')).toBe('–')
+    expect(formatStatsDate('nope', 'en')).toBe('–')
+    expect(formatStatsDate('nope', 'de')).toBe('–')
   })
 })
 
 describe('formatWinrate', () => {
-  test('is a whole percent', () => {
-    expect(formatWinrate(64)).toBe('64%')
-    expect(formatWinrate(100)).toBe('100%')
+  test('is a whole percent, spaced the way German writes it', () => {
+    expect(formatWinrate(64, 'en')).toBe('64%')
+    expect(formatWinrate(100, 'en')).toBe('100%')
+    expect(formatWinrate(64, 'de')).toBe('64 %')
   })
 
   test('no games is a dash, not 0%', () => {
     // the single most misleading cell this page could produce
-    expect(formatWinrate(null)).toBe('–')
+    expect(formatWinrate(null, 'en')).toBe('–')
+    expect(formatWinrate(null, 'de')).toBe('–')
   })
 })
 
@@ -120,39 +124,45 @@ describe('gameLine', () => {
 
 describe('playerKpis', () => {
   test('turns a player row into the four cards', () => {
-    const kpis = playerKpis({
-      userId: 'u1',
-      displayName: 'Joni',
-      role: 'MID',
-      isActive: true,
-      games: 14,
-      wins: 9,
-      losses: 5,
-      winrate: 64,
-      lastPlayedAt: '2026-11-25T18:04:00.000Z',
-      champions: [],
-    })
+    const kpis = playerKpis(
+      {
+        userId: 'u1',
+        displayName: 'Joni',
+        role: 'MID',
+        isActive: true,
+        games: 14,
+        wins: 9,
+        losses: 5,
+        winrate: 64,
+        lastPlayedAt: '2026-11-25T18:04:00.000Z',
+        champions: [],
+      },
+      'en',
+    )
     expect(kpis).toEqual({
       games: '14',
       winrate: '64%',
       record: '9 / 5',
-      lastPlayed: '25.11.2026',
+      lastPlayed: '25/11/2026',
     })
   })
 
   test('a player with no games shows dashes where a number would be a lie', () => {
-    const kpis = playerKpis({
-      userId: 'u2',
-      displayName: 'New',
-      role: null,
-      isActive: true,
-      games: 0,
-      wins: 0,
-      losses: 0,
-      winrate: null,
-      lastPlayedAt: null,
-      champions: [],
-    })
+    const kpis = playerKpis(
+      {
+        userId: 'u2',
+        displayName: 'New',
+        role: null,
+        isActive: true,
+        games: 0,
+        wins: 0,
+        losses: 0,
+        winrate: null,
+        lastPlayedAt: null,
+        champions: [],
+      },
+      'de',
+    )
     expect(kpis).toEqual({ games: '0', winrate: '–', record: '0 / 0', lastPlayed: '–' })
   })
 })

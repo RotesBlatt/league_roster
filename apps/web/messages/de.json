@@ -35,5 +35,6 @@
   "unsaved_warning_title": "Nicht gespeicherte Änderungen",
   "unsaved_warning_body": "Deine Planer-Änderungen sind noch nicht gespeichert. Beim Sprachwechsel gehen sie verloren.",
   "unsaved_warning_cancel": "Abbrechen",
-  "unsaved_warning_confirm": "Trotzdem wechseln"
+  "unsaved_warning_confirm": "Trotzdem wechseln",
+  "stats_winrate": "{value} %"
 }

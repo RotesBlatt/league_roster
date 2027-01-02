@@ -236,10 +236,12 @@ describe('defaultMatchdayId / rolesAssigned (§6, §14)', () => {
 describe('formatDayLabel (§7)', () => {
   test('a calendar date keeps its own weekday, whatever the reader’s zone', () => {
     // 2026-12-06 is a Sunday; formatting in the browser's zone could call it Saturday
-    expect(formatDayLabel('2026-12-06')).toBe('Sun 06 Dec')
+    expect(formatDayLabel('2026-12-06', 'en')).toBe('Sun 06 Dec')
+    expect(formatDayLabel('2026-12-06', 'de')).toBe('So., 06. Dez.')
   })
 
   test('a value that is not a date comes back unchanged instead of "Invalid Date"', () => {
-    expect(formatDayLabel('morgen')).toBe('morgen')
+    expect(formatDayLabel('morgen', 'en')).toBe('morgen')
+    expect(formatDayLabel('morgen', 'de')).toBe('morgen')
   })
 })
