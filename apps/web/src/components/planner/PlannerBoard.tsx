@@ -1,6 +1,7 @@
 import type { PlannerTemplateDto, PlannerWeekDto } from '@lol/api/schema-types'
 import { Group } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { m } from '@paraglide/messages.js'
 import type { ReactNode } from 'react'
 import { useSaveWeek } from '../../api/hooks.ts'
 import { daysFromGrid, gridFromDays } from '../../lib/planner/availability-grid.ts'
@@ -42,7 +43,7 @@ export function PlannerBoard({
       {
         onSuccess: () => {
           paint.markSaved(revision)
-          notifications.show({ message: 'Week saved', color: 'green' })
+          notifications.show({ message: m.planner_week_saved(), color: 'green' })
         },
         onError: (error: Error) => notifications.show({ message: error.message, color: 'red' }),
       },
@@ -53,15 +54,11 @@ export function PlannerBoard({
     <div className={plannerStyles.layout}>
       <div className={plannerStyles.card}>
         <GridEditor
-          label="Your availability"
+          label={m.planner_grid_availability_label()}
           startsOn={week.startsOn}
           days={days}
           windows={flattenWindows(week)}
-          description={
-            answered
-              ? 'Your week as saved — repaint to change it.'
-              : 'Starting from your regular times. Changes save themselves a moment after you stop.'
-          }
+          description={answered ? m.planner_grid_answered_desc() : m.planner_grid_unanswered_desc()}
           grid={paint.grid}
           onBegin={paint.begin}
           onDrag={paint.drag}
@@ -77,21 +74,21 @@ export function PlannerBoard({
               className={`${plannerStyles.legendSwatch} ${plannerStyles.legendFree}`}
               aria-hidden="true"
             />
-            my availability
+            {m.planner_legend_availability()}
           </span>
           <span className={plannerStyles.legendItem}>
             <span
               className={`${plannerStyles.legendSwatch} ${plannerStyles.legendPlayable}`}
               aria-hidden="true"
             />
-            playable window
+            {m.planner_legend_playable()}
           </span>
           <span className={plannerStyles.legendItem}>
             <span
               className={`${plannerStyles.legendSwatch} ${plannerStyles.legendEmpty}`}
               aria-hidden="true"
             />
-            not free
+            {m.planner_legend_not_free()}
           </span>
         </Group>
       </div>

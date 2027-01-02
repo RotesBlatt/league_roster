@@ -1,6 +1,7 @@
 import type { PlannerTemplateDto } from '@lol/api/schema-types'
 import { Loader } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { m } from '@paraglide/messages.js'
 import { usePlannerTemplate, useSaveTemplate } from '../../api/hooks.ts'
 import { daysFromGrid, gridFromDays } from '../../lib/planner/availability-grid.ts'
 import { usePaintGrid } from '../../lib/planner/use-paint-grid.ts'
@@ -35,7 +36,7 @@ function SlotsEditor({ slug, template }: { slug: string; template: PlannerTempla
     save.mutate(daysFromGrid(paint.grid), {
       onSuccess: () => {
         paint.markSaved(revision)
-        notifications.show({ message: 'Regular times saved', color: 'green' })
+        notifications.show({ message: m.planner_regular_saved(), color: 'green' })
       },
       onError: (error: Error) => notifications.show({ message: error.message, color: 'red' }),
     })
@@ -43,8 +44,8 @@ function SlotsEditor({ slug, template }: { slug: string; template: PlannerTempla
 
   return (
     <GridEditor
-      label="Regular times grid"
-      description="A week you have not answered yet starts from these times. Saving here never changes a week you already answered."
+      label={m.planner_regular_grid_label()}
+      description={m.planner_regular_grid_desc()}
       grid={paint.grid}
       onBegin={paint.begin}
       onDrag={paint.drag}

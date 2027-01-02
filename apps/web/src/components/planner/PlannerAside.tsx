@@ -1,5 +1,6 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { Group, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import type { ReactNode } from 'react'
 import { formatWeekday } from '../../lib/i18n/format.ts'
 import { formatMinute } from '../../lib/planner/availability-grid.ts'
@@ -39,15 +40,13 @@ export function PlannerAside({
   const provisional = provisionalText(week)
 
   return (
-    <aside className={styles.side} aria-label="Week side panel" data-testid="planner-aside">
+    <aside className={styles.side} aria-label={m.planner_aside_aria()} data-testid="planner-aside">
       <section className={styles.sideCard}>
         <SectionLabel as="div" className={styles.cardLabel}>
-          Playable windows
+          {m.planner_playable_windows()}
         </SectionLabel>
         {ranked.length === 0 ? (
-          <p className={styles.noteText}>
-            No session is possible at four players yet. Paint more time, or wait for the others.
-          </p>
+          <p className={styles.noteText}>{m.planner_aside_empty()}</p>
         ) : (
           ranked.slice(0, 4).map((entry) => (
             <div key={`${entry.dayOfWeek}-${entry.start}`} className={styles.windowRow}>
@@ -60,12 +59,12 @@ export function PlannerAside({
                 </div>
                 {entry.missing.length > 0 && (
                   <div className={styles.windowMissing}>
-                    missing: {missingNames(entry, names).join(', ')}
+                    {m.planner_window_missing({ names: missingNames(entry, names).join(', ') })}
                   </div>
                 )}
               </div>
               <Tag tone="info" shape="chip">
-                {entry.count} free
+                {m.planner_window_free({ count: entry.count })}
               </Tag>
             </div>
           ))
@@ -74,13 +73,19 @@ export function PlannerAside({
 
       <section className={styles.sideCard}>
         <SectionLabel as="div" className={styles.cardLabel}>
-          Missing
+          {m.planner_missing_label()}
         </SectionLabel>
         {provisional && <p className={styles.noteText}>{provisional}</p>}
-        <Group gap={6} align="center" wrap="wrap" role="group" aria-label="Waiting on">
+        <Group
+          gap={6}
+          align="center"
+          wrap="wrap"
+          role="group"
+          aria-label={m.planner_waiting_aria()}
+        >
           {stillToAnswer.length === 0 ? (
             <Text size="xs" c="dimmed">
-              everyone has answered
+              {m.planner_everyone_answered()}
             </Text>
           ) : (
             stillToAnswer.map((entry) => (
@@ -95,9 +100,9 @@ export function PlannerAside({
       {autosave && (
         <section className={styles.sideCard}>
           <SectionLabel as="div" className={styles.cardLabel}>
-            Autosave
+            {m.planner_autosave_label()}
           </SectionLabel>
-          <p className={styles.noteText}>Changes are saved as you paint. No button to press.</p>
+          <p className={styles.noteText}>{m.planner_autosave_note()}</p>
         </section>
       )}
       {children}
