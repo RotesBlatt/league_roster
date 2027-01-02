@@ -1,7 +1,7 @@
 import type { Role } from '@lol/shared'
 import { Stack, Text } from '@mantine/core'
 import { m } from '@paraglide/messages.js'
-import { ROLE_LABELS } from '../../lib/labels.ts'
+import { roleLabel } from '../../lib/labels.ts'
 import styles from './EmptyPoolColumn.module.css'
 
 /**
@@ -18,7 +18,7 @@ export function EmptyPoolColumn({ role }: { role: Role | null }) {
     <div className={styles.empty}>
       <Stack gap={4}>
         <Text fw={500} size="sm" c="dimmed">
-          {role ? ROLE_LABELS[role] : m.pools_no_role()}
+          {role ? roleLabel(role) : m.pools_no_role()}
         </Text>
         <Text size="xs" c="dimmed">
           {m.pools_no_player_yet()}

@@ -1,7 +1,7 @@
 import type { ChampionStatDto, MatchGameDto, PlayerStatsDto } from '@lol/api/schema-types'
 import { getLocale, type Locale } from '@paraglide/runtime.js'
 import { formatDate, formatWinrate as formatWinrateMessage } from '../i18n/format.ts'
-import { ROLE_LABELS } from '../labels.ts'
+import { roleLabel } from '../labels.ts'
 
 /**
  * The stats page's cells (match-history.md §8, §9) — plain functions, no React.
@@ -61,7 +61,7 @@ export function gameLine(game: MatchGameDto, _timeZone?: string): string {
   }
   if (game.cs !== null) parts.push(`${game.cs} CS`)
   if (game.durationSeconds !== null) parts.push(minutesLabel(game.durationSeconds))
-  if (game.role !== null) parts.push(ROLE_LABELS[game.role])
+  if (game.role !== null) parts.push(roleLabel(game.role))
 
   return parts.length === 0 ? '–' : parts.join(' · ')
 }

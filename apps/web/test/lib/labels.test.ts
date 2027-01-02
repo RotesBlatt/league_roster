@@ -1,31 +1,34 @@
 import { describe, expect, test } from 'bun:test'
 import { POOL_KINDS, RIOT_PLATFORMS, ROLES } from '@lol/shared'
-import { PLATFORM_LABELS, POOL_KIND_LABELS, ROLE_LABELS } from '../../src/lib/labels.ts'
+import { platformLabel, poolKindLabel, roleLabel } from '../../src/lib/labels.ts'
 
 /**
  * Display labels are web-owned (i18n.md §2b): the enums stay in `shared`, the words that render
- * them live here, and every enum member must have one — a label can never disagree with its enum.
+ * them live here as locale-aware functions, and every enum member must have one — a label can
+ * never disagree with its enum.
  */
-describe('label maps', () => {
+describe('label functions', () => {
   test('every role has a non-empty label', () => {
     for (const role of ROLES) {
-      expect(ROLE_LABELS[role].length).toBeGreaterThan(0)
+      expect(roleLabel(role).length).toBeGreaterThan(0)
     }
   })
 
   test('every pool kind has a non-empty label', () => {
     for (const kind of POOL_KINDS) {
-      expect(POOL_KIND_LABELS[kind].length).toBeGreaterThan(0)
+      expect(poolKindLabel(kind).length).toBeGreaterThan(0)
     }
   })
 
   test('every platform has a non-empty label', () => {
     for (const platform of RIOT_PLATFORMS) {
-      expect(PLATFORM_LABELS[platform].length).toBeGreaterThan(0)
+      expect(platformLabel(platform).length).toBeGreaterThan(0)
     }
   })
 
-  test('the wip list is called Learning on screen', () => {
-    expect(POOL_KIND_LABELS.wip).toBe('Learning')
+  test('an explicit locale yields a label in that locale', () => {
+    expect(roleLabel('MID', 'de').length).toBeGreaterThan(0)
+    expect(poolKindLabel('main', 'en').length).toBeGreaterThan(0)
+    expect(platformLabel('kr', 'de').length).toBeGreaterThan(0)
   })
 })

@@ -36,7 +36,7 @@ import { OverflowMenu } from '../components/ui/OverflowMenu.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { RankEmblem } from '../components/ui/RankEmblem.tsx'
 import { StatusPill } from '../components/ui/StatusPill.tsx'
-import { ROLE_LABELS } from '../lib/labels.ts'
+import { roleLabel } from '../lib/labels.ts'
 import { QUEUE_SHORT_LABELS, rankLabel, rankLpText } from '../lib/profile/rank.ts'
 import {
   defaultAccountId,
@@ -46,8 +46,6 @@ import {
 import { rosterStatusSummary } from '../lib/team/roster-summary.ts'
 import { useIsMobile } from '../lib/ui/mobile.ts'
 import styles from './RosterPage.module.css'
-
-const roleData = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 
 type RosterModal =
   | { kind: 'add' }
@@ -87,6 +85,7 @@ export function RosterPage() {
   const update = useUpdateRosterEntry(slug)
   const remove = useRemoveRosterEntry(slug)
   const isCaptain = me.data?.role === 'captain'
+  const roleData = ROLES.map((role) => ({ value: role, label: roleLabel(role) }))
 
   // the selected row drives the inspector (slice 4); the first row starts selected
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -350,7 +349,7 @@ export function RosterPage() {
                 <div>
                   <div className={styles.inspectName}>{selected.displayName}</div>
                   <div className={styles.inspectMeta}>
-                    {selected.role ? ROLE_LABELS[selected.role] : m.roster_role_unassigned_meta()} ·{' '}
+                    {selected.role ? roleLabel(selected.role) : m.roster_role_unassigned_meta()} ·{' '}
                     {selected.account
                       ? `${selected.account.gameName}#${selected.account.tagLine}`
                       : m.roster_no_account()}

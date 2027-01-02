@@ -15,7 +15,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
 import { searchChampions } from '../../lib/champions/search.ts'
-import { POOL_KIND_LABELS } from '../../lib/labels.ts'
+import { poolKindLabel } from '../../lib/labels.ts'
 import { ChampionIcon } from '../champions/ChampionIcon.tsx'
 
 /**
@@ -94,7 +94,7 @@ export function ChampionPicker({
         <ActionIcon
           variant="light"
           size="sm"
-          aria-label={m.pools_add_champion_aria({ kind: POOL_KIND_LABELS[kind] })}
+          aria-label={m.pools_add_champion_aria({ kind: poolKindLabel(kind) })}
           onClick={() => change(!opened)}
         >
           <IconPlus size={12} />

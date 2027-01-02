@@ -15,7 +15,7 @@ import {
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useChampions, useCreateManualMatch, useMembers, useRoster } from '../../api/hooks.ts'
 import { messageOf } from '../../api/result.ts'
-import { ROLE_LABELS } from '../../lib/labels.ts'
+import { roleLabel } from '../../lib/labels.ts'
 import {
   emptyDraft,
   formErrors,
@@ -307,7 +307,7 @@ const PlayerRow = memo(function PlayerRow({
           clearable
           placeholder="–"
           value={player.role || null}
-          data={ROLES.map((role: Role) => ({ value: role, label: ROLE_LABELS[role] }))}
+          data={ROLES.map((role: Role) => ({ value: role, label: roleLabel(role) }))}
           onChange={(value) => onChange(player.id, { role: value ?? '' })}
         />
       </Table.Td>

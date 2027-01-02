@@ -12,7 +12,7 @@ import {
   UnreadableTag,
   UnverifiedTag,
 } from '../../src/components/Tags.tsx'
-import { ROLE_LABELS } from '../../src/lib/labels.ts'
+import { roleLabel } from '../../src/lib/labels.ts'
 
 function ui(node: React.ReactNode) {
   return render(<MantineProvider>{node}</MantineProvider>)
@@ -28,7 +28,7 @@ describe('RoleTag', () => {
     test(`renders the human label for ${role}`, () => {
       ui(<RoleTag role={role} />)
 
-      expect(screen.getByText(ROLE_LABELS[role])).toBeDefined()
+      expect(screen.getByText(roleLabel(role))).toBeDefined()
     })
   }
 
@@ -36,7 +36,7 @@ describe('RoleTag', () => {
     const mid: Role = 'MID'
     const { container } = ui(<RoleTag role={mid} />)
 
-    const tag = screen.getByText(ROLE_LABELS[mid])
+    const tag = screen.getByText(roleLabel(mid))
     expect(tag.getAttribute('data-shape')).toBe('inline')
     expect(tag.getAttribute('data-tone')).toBe('neutral')
     expect(container.querySelector('[class*="mantine-Badge"]')).toBeNull()
@@ -61,7 +61,7 @@ describe('RoleTag', () => {
     if (img) fireEvent.error(img)
 
     expect(container.querySelector('img')).toBeNull()
-    expect(screen.getByText(ROLE_LABELS[top])).toBeDefined()
+    expect(screen.getByText(roleLabel(top))).toBeDefined()
   })
 
   test('an unknown role has no glyph and still reads as its raw code', () => {

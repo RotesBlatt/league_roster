@@ -1,11 +1,10 @@
 import type { Role } from '@lol/shared'
 import { ROLES } from '@lol/shared'
 import { Group, Select } from '@mantine/core'
-import { ROLE_LABELS } from '../../lib/labels.ts'
+import { roleLabel } from '../../lib/labels.ts'
 import { roleIcon } from '../../lib/ui/role-icons.ts'
 import { AssetIcon } from './AssetIcon.tsx'
 
-const roleOptions = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
 const emptyOption = { value: 'none', label: '–' }
 
 /**
@@ -32,6 +31,7 @@ export function RoleSelect({
 }) {
   const selected = value ? roleIcon(value) : undefined
   const iconSize = compact ? 16 : 18
+  const roleOptions = ROLES.map((role) => ({ value: role, label: roleLabel(role) }))
 
   return (
     <Select

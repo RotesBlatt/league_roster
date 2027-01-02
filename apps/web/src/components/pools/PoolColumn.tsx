@@ -8,7 +8,7 @@ import { m } from '@paraglide/messages.js'
 import { Fragment, useRef, useState } from 'react'
 import { useChampions } from '../../api/hooks.ts'
 import { championLabelFor, unknownChampionName } from '../../lib/champions/labels.ts'
-import { POOL_KIND_LABELS, ROLE_LABELS } from '../../lib/labels.ts'
+import { poolKindLabel, roleLabel } from '../../lib/labels.ts'
 import { chipActions } from '../../lib/pools/chip-actions.ts'
 import { bandDragId, championDragId, type DragTarget } from '../../lib/pools/drag.ts'
 import {
@@ -231,7 +231,7 @@ function PoolBand({
   return (
     <Stack gap={2}>
       <Group justify="space-between" gap={4} wrap="nowrap">
-        <span className={styles.bandLabel}>{POOL_KIND_LABELS[kind]}</span>
+        <span className={styles.bandLabel}>{poolKindLabel(kind)}</span>
         {championIds.length > 0 ? (
           <Text size="xs" c="dimmed">
             {championIds.length}
@@ -321,7 +321,7 @@ export function PoolColumn({
           </span>
         ) : null}
         <span className={styles.roleName}>
-          {person.role ? ROLE_LABELS[person.role] : m.pools_unassigned()}
+          {person.role ? roleLabel(person.role) : m.pools_unassigned()}
         </span>
         <span className={styles.playerName}>{person.displayName}</span>
         {/* the column that is yours says so; everyone else's is a read */}

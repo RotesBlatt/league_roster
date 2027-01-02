@@ -1,7 +1,8 @@
 import type { Me } from '@lol/api/schema-types'
 import type { Role } from '@lol/shared'
+import { ROLES } from '@lol/shared'
 import { m } from '@paraglide/messages.js'
-import { ROLE_LABELS } from '../lib/labels.ts'
+import { roleLabel } from '../lib/labels.ts'
 import { reResolvedLabel, UNREADABLE_NOTICE } from '../lib/profile/account-state.ts'
 import type { RankPair } from '../lib/profile/rank.ts'
 import { rankQueueLabel, ranksToShow } from '../lib/profile/rank.ts'
@@ -21,7 +22,7 @@ export function RoleTag({ role }: { role: Role }) {
   const art = roleIcon(role)
   return (
     <Tag icon={art ? <AssetIcon src={art.src} size={18} /> : undefined}>
-      {ROLE_LABELS[role] ?? role}
+      {ROLES.includes(role) ? roleLabel(role) : role}
     </Tag>
   )
 }

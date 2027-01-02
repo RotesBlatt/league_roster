@@ -8,7 +8,7 @@ import {
   useRiotAccounts,
   useSwitchMainRiotAccount,
 } from '../../api/hooks.ts'
-import { PLATFORM_LABELS } from '../../lib/labels.ts'
+import { platformLabel } from '../../lib/labels.ts'
 import {
   accountLabel,
   UNREADABLE_NOTICE,
@@ -168,7 +168,7 @@ export function AccountsSection({
                 description="Where the account plays — the region is what decides who answers"
                 data={RIOT_PLATFORMS.map((platform) => ({
                   value: platform,
-                  label: PLATFORM_LABELS[platform],
+                  label: platformLabel(platform),
                 }))}
                 value={draft.platform}
                 onChange={(value) =>

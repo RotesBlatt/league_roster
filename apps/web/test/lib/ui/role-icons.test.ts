@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { ROLES } from '@lol/shared'
-import { ROLE_LABELS } from '../../../src/lib/labels.ts'
-import { ROLE_ICONS, roleIcon } from '../../../src/lib/ui/role-icons.ts'
+import { roleLabel } from '../../../src/lib/labels.ts'
+import { roleIcon } from '../../../src/lib/ui/role-icons.ts'
 
 /**
  * Position glyphs are pure data (ui-rework.md §6.1): every role has an icon and a label, the five
@@ -15,14 +15,14 @@ describe('role icons', () => {
       expect(art?.src).toMatch(
         /^https:\/\/raw\.communitydragon\.org\/latest\/.*\/svg\/position-[a-z]+\.svg$/,
       )
-      expect(art?.label).toBe(ROLE_LABELS[role])
+      expect(art?.label).toBe(roleLabel(role))
     }
   })
 
   test('the five roles map to five distinct glyphs', () => {
     const srcs = ROLES.map((role) => roleIcon(role)?.src)
     expect(new Set(srcs).size).toBe(ROLES.length)
-    expect(Object.keys(ROLE_ICONS).sort()).toEqual([...ROLES].sort())
+    expect(ROLES.every((role) => roleIcon(role) !== undefined)).toBe(true)
   })
 
   test('an unknown role falls back to no glyph, never to a broken image', () => {

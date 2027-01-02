@@ -1,7 +1,7 @@
 import type { PoolKind, PoolLists } from '@lol/shared'
 import { m } from '@paraglide/messages.js'
 import { getLocale, type Locale } from '@paraglide/runtime.js'
-import { POOL_KIND_LABELS } from '../labels.ts'
+import { poolKindLabel } from '../labels.ts'
 import { moveAcross, moveWithin, removeChampion } from './pool-edit.ts'
 
 /**
@@ -64,8 +64,8 @@ export function chipActions(
   if (otherSection) {
     actions.push({
       key: 'to-other-section',
-      // the section name comes from POOL_KIND_LABELS (labels.ts)
-      label: m.pools_action_move_to({ section: POOL_KIND_LABELS[otherSection] }, { locale }),
+      // the section name comes from poolKindLabel (labels.ts)
+      label: m.pools_action_move_to({ section: poolKindLabel(otherSection, locale) }, { locale }),
       disabled: false,
       apply: () => moveAcross(lists, kind, championId, otherSection),
     })
