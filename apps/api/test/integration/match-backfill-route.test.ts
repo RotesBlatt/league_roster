@@ -269,7 +269,9 @@ describe('POST /matches/backfill — the kick', () => {
 describe('GET /matches/backfill', () => {
   test('a member may read the progress — seeing that it is running is the point', async () => {
     const fixture = await seed()
-    server = createTestApp(ctx)
+    // the POST kicks a walk in the background; a fake client keeps that walk from racing the
+    // doneAt rows this test seeds, and a real client would contact Riot
+    server = createTestApp(ctx, { riot: createFakeRiotClient() })
     call = server.call
 
     await startBackfillRoute(fixture.slug, fixture.captainCookie, { games: 20 })
