@@ -1,6 +1,7 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { MIN_PLAYABLE } from '@lol/shared'
 import { Group, Stack, Text } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import { formatMinute, SLOT_MINUTES } from '../../lib/planner/availability-grid.ts'
 import { flattenWindows } from '../../lib/planner/planner.ts'
 import { coverageFromWeek, playableFromWeek } from '../../lib/planner/playable-grid.ts'
@@ -83,9 +84,11 @@ export function PlayableGrid({
           const isWindow = playable[dayOfWeek]?.[index] === true
           const span = isWindow ? spansByDay.get(dayOfWeek)?.[index - firstSlot] : undefined
           const name = cellName(dayOfWeek, minute)
-          const description = `${name}–${formatMinute(minute + SLOT_MINUTES)} · ${
-            count === 0 ? 'nobody free' : `${count} free`
-          }${isWindow ? ' · playable' : ''}`
+          const freeText =
+            count === 0 ? m.planner_cell_nobody_free() : m.planner_window_free({ count })
+          const description = `${name}–${formatMinute(minute + SLOT_MINUTES)} · ${freeText}${
+            isWindow ? ` · ${m.planner_cell_playable()}` : ''
+          }`
 
           return (
             <div
@@ -120,9 +123,9 @@ export function PlayableGrid({
       />
 
       <Group gap="lg">
-        <Legend color={BAND_SWATCH.none} text="nobody" />
-        <Legend color={BAND_SWATCH.few} text="1–3" />
-        <Legend color={BAND_SWATCH.many} text="4+" />
+        <Legend color={BAND_SWATCH.none} text={m.planner_legend_nobody()} />
+        <Legend color={BAND_SWATCH.few} text={m.planner_legend_few()} />
+        <Legend color={BAND_SWATCH.many} text={m.planner_legend_many()} />
         <Group gap={6} align="center">
           <div
             style={{
@@ -134,7 +137,7 @@ export function PlayableGrid({
             }}
           />
           <Text size="xs" c="dimmed">
-            playable window
+            {m.planner_legend_playable()}
           </Text>
         </Group>
       </Group>

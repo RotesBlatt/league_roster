@@ -1,6 +1,7 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { m } from '@paraglide/messages.js'
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import { useResetWindow, useSetNoPractice, useSkipWindow } from '../../api/hooks.ts'
 import { currentWeekStart, isoWeekNumber, weekRange } from '../../lib/planner/planner.ts'
@@ -35,15 +36,18 @@ export function CaptainCard({
   return (
     <section className={styles.sideCard}>
       <SectionLabel as="div" className={styles.cardLabel}>
-        Captain
+        {m.planner_captain()}
       </SectionLabel>
       <Stack gap={8}>
         <Group gap="xs" align="center" wrap="wrap">
           <Tag tone="gold" shape="marker">
-            Captain only
+            {m.planner_captain_only()}
           </Tag>
           <Text size="sm" fw={500}>
-            Planning {weekRange(windowStart)} · Week {isoWeekNumber(windowStart)}
+            {m.planner_planning_week({
+              range: weekRange(windowStart),
+              week: isoWeekNumber(windowStart),
+            })}
           </Text>
         </Group>
         <Group gap="xs" wrap="wrap">
@@ -54,7 +58,7 @@ export function CaptainCard({
             onClick={() => skip.mutate(-1, { onError: refuse })}
             loading={skip.isPending}
           >
-            Earlier week
+            {m.planner_earlier_week()}
           </Button>
           <Button
             size="xs"
@@ -63,7 +67,7 @@ export function CaptainCard({
             onClick={() => skip.mutate(1, { onError: refuse })}
             loading={skip.isPending}
           >
-            Later week
+            {m.planner_later_week()}
           </Button>
           <Button
             size="xs"
@@ -72,7 +76,7 @@ export function CaptainCard({
             loading={reset.isPending}
             disabled={atThisWeek}
           >
-            Back to this week
+            {m.planner_back_to_this_week()}
           </Button>
         </Group>
         <Button
@@ -86,12 +90,9 @@ export function CaptainCard({
             )
           }
         >
-          {week.noPractice ? 'Clear no practice' : 'Mark as no practice'}
+          {week.noPractice ? m.planner_clear_no_practice() : m.planner_mark_no_practice()}
         </Button>
-        <p className={styles.noteText}>
-          Moves the two-week view for the whole team. Nothing is deleted — a week that leaves the
-          window stays in History.
-        </p>
+        <p className={styles.noteText}>{m.planner_captain_note()}</p>
       </Stack>
     </section>
   )

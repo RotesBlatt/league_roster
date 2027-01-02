@@ -1,3 +1,4 @@
+import { m } from '@paraglide/messages.js'
 import { SectionLabel } from '../ui/SectionLabel.tsx'
 import { Select } from '../ui/Select.tsx'
 import styles from './PlannerPage.module.css'
@@ -18,12 +19,12 @@ export function ArchiveCard({
   return (
     <section className={styles.sideCard}>
       <SectionLabel as="div" className={styles.cardLabel}>
-        Archive
+        {m.planner_archive()}
       </SectionLabel>
       <Select
         width={210}
-        label="Past week"
-        options={[{ value: '', label: 'Look at a past week' }, ...pastWeeks]}
+        label={m.planner_past_week_select_label()}
+        options={[{ value: '', label: m.planner_past_week_option() }, ...pastWeeks]}
         value={pastWeek ?? ''}
         onChange={(value) => onPick(value || null)}
       />

@@ -1,5 +1,6 @@
 import type { PlannerWeekDto } from '@lol/api/schema-types'
 import { Group, Stack, Title } from '@mantine/core'
+import { m } from '@paraglide/messages.js'
 import type { ReactNode } from 'react'
 import { isProvisional } from '../../lib/planner/planner.ts'
 import { Tag } from '../ui/Tag.tsx'
@@ -30,29 +31,29 @@ export function PlayableView({
 }) {
   return (
     <Stack gap="sm">
-      <Group gap="sm" role="group" aria-label="Week status">
-        <Title order={4}>Playable</Title>
+      <Group gap="sm" role="group" aria-label={m.planner_week_status_aria()}>
+        <Title order={4}>{m.planner_playable_title()}</Title>
         {isProvisional(week) ? (
           <Tag tone="gold" shape="chip">
-            provisional
+            {m.planner_provisional_tag()}
           </Tag>
         ) : (
           <Tag tone="success" shape="chip">
-            complete
+            {m.planner_complete_tag()}
           </Tag>
         )}
         {/* The week's own statement sits with its completeness: both answer "what is this week?".
             Writing it is the captain card's business; the read side is the badge. */}
         {week.noPractice && (
           <Tag tone="muted" shape="chip">
-            No practice this week
+            {m.planner_no_practice_tag()}
           </Tag>
         )}
       </Group>
 
       <div className={plannerStyles.layout}>
         <div className={plannerStyles.card}>
-          <PlayableGrid week={week} label="Everyone’s availability" days={days} />
+          <PlayableGrid week={week} label={m.planner_everyone_availability()} days={days} />
         </div>
         <PlannerAside week={week} names={names}>
           {side}

@@ -1,5 +1,6 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { m } from '@paraglide/messages.js'
 import { useUnlockWeek, useWeek } from '../../api/hooks.ts'
 import { SectionLabel } from '../ui/SectionLabel.tsx'
 import { Tag } from '../ui/Tag.tsx'
@@ -19,15 +20,15 @@ export function PastWeekCaptainCard({ slug, startsOn }: { slug: string; startsOn
   return (
     <section className={styles.sideCard}>
       <SectionLabel as="div" className={styles.cardLabel}>
-        Captain
+        {m.planner_captain()}
       </SectionLabel>
-      <Stack gap={8} role="group" aria-label="Captain controls for a past week">
+      <Stack gap={8} role="group" aria-label={m.planner_past_week_aria()}>
         <Group gap="xs" align="center" wrap="wrap">
           <Tag tone="gold" shape="marker">
-            Captain only
+            {m.planner_captain_only()}
           </Tag>
           <Text size="sm" fw={500}>
-            {open ? 'This past week is open for editing' : 'This past week is closed'}
+            {open ? m.planner_past_week_open_status() : m.planner_past_week_closed_status()}
           </Text>
         </Group>
         <Group gap="xs" wrap="wrap">
@@ -45,18 +46,15 @@ export function PastWeekCaptainCard({ slug, startsOn }: { slug: string; startsOn
               )
             }
           >
-            {open ? 'Close week' : 'Open for editing'}
+            {open ? m.planner_close_week() : m.planner_open_for_editing()}
           </Button>
           {open && (
             <Tag tone="primary" shape="chip">
-              open for edits
+              {m.planner_open_for_edits_tag()}
             </Tag>
           )}
         </Group>
-        <p className={styles.noteText}>
-          Only a captain can reopen a finished week. Reopening lets every member save changes to it
-          again; closing it turns the grid back into something everybody can only read.
-        </p>
+        <p className={styles.noteText}>{m.planner_past_week_note()}</p>
       </Stack>
     </section>
   )
